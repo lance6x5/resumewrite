@@ -128,7 +128,7 @@ test("one bullet can be improved through copy/paste and replaced in the editor",
   await page.click("#cp-apply");
   await expect(bt.locator(".bt-new")).toContainText("Streamed 2B+ claims events monthly");
   await bt.locator("[data-use]").click();
-  await expect(page.locator("#editor textarea").filter({ hasText: "Streamed 2B+ claims events monthly" })).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll("#editor textarea")].some(t => t.value.includes("Streamed 2B+ claims events monthly")))).toBe(true);
   expect(errors).toEqual([]);
 });
 
