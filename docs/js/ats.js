@@ -1,6 +1,6 @@
 // Score a resume against a job description the way an ATS / recruiter search would.
-import { LEXICON } from "./lexicon.js?v=202612021958";
-import { toText } from "./render.js?v=202612021958";
+import { LEXICON } from "./lexicon.js?v=202612022010";
+import { toText } from "./render.js?v=202612022010";
 
 const TOKEN_RE = /[a-z0-9.#+][a-z0-9+#./&-]*[a-z0-9+#]|[a-z0-9]/gi;
 
@@ -131,6 +131,7 @@ const asItems = lst => (lst || []).map(x => typeof x === "string" ? [x, []] : [x
 function keywordSection(kw, text, normed) {
   const lines = [];
   let hit = 0, total = 0, mustFound = 0, mustTotal = 0;
+  const terms = {};
   for (const [label, weight] of [["must_have", 2], ["nice_to_have", 1]]) {
     const items = asItems(kw[label]);
     if (!items.length) continue;
@@ -138,10 +139,11 @@ function keywordSection(kw, text, normed) {
     for (const [t, a] of items) (termFound(t, a, text, normed) ? found : missing).push(t);
     hit += weight * found.length; total += weight * items.length;
     if (label === "must_have") { mustFound = found.length; mustTotal = items.length; }
+    terms[label] = { found, missing };
     lines.push(`**${label === "must_have" ? "Must have" : "Nice to have"}**: ${found.length}/${items.length} matched`);
     if (missing.length) lines.push(`- Missing: ${missing.join(", ")}`);
   }
-  return { pct: total ? 100 * hit / total : null, lines, mustPct: mustTotal ? 100 * mustFound / mustTotal : null };
+  return { pct: total ? 100 * hit / total : null, lines, mustPct: mustTotal ? 100 * mustFound / mustTotal : null, terms };
 }
 
 function bulletChecks(data) {
@@ -176,7 +178,7 @@ export function scoreResume(jd, resume, kw = null) {
   const fmt = [];
   const body = ["## Keyword coverage"];
 
-  const cur = Object.keys(kw).length ? keywordSection(kw, text, normed) : { pct: null, lines: [], mustPct: null };
+  const cur = Object.keys(kw).length ? keywordSection(kw, text, normed) : { pct: null, lines: [], mustPct: null, terms: {} };
   body.push(...cur.lines);
   const heur = extractJdTerms(jd);
   const total = heur.reduce((s, [, v]) => s + v, 0) || 1;
@@ -215,5 +217,5 @@ export function scoreResume(jd, resume, kw = null) {
     `- Keyword match: ${kwPct.toFixed(0)}% (${cur.pct != null ? "curated keywords" : "auto-extracted"})`,
     `- Format/content checks: ${fmtPct.toFixed(0)}% passed`,
     "- Target: 80+ overall with 90%+ of must-haves, without adding anything untrue.", ""];
-  return { report: [...head, ...body].join("\n") + "\n", score: Math.round(score), mustPct: cur.mustPct };
+  return { report: [...head, ...body].join("\n") + "\n", score: Math.round(score), mustPct: cur.mustPct, terms: cur.terms };
 }

@@ -1,9 +1,10 @@
-import * as store from "./store.js?v=202612021958";
-import { extractText } from "./extract.js?v=202612021958";
-import { renderAll } from "./render.js?v=202612021958";
-import { scoreResume } from "./ats.js?v=202612021958";
-import * as ai from "./ai.js?v=202612021958";
-import { SAMPLE } from "./sample.js?v=202612021958";
+import * as store from "./store.js?v=202612022010";
+import { extractText } from "./extract.js?v=202612022010";
+import { renderAll } from "./render.js?v=202612022010";
+import { scoreResume } from "./ats.js?v=202612022010";
+import * as ai from "./ai.js?v=202612022010";
+import { SAMPLE } from "./sample.js?v=202612022010";
+import * as fx from "./fx.js?v=202612022010";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -12,8 +13,11 @@ const state = { id: null, resume: null, files: null, urls: [] };
 
 // ------------------------------------------------------------ utils
 function toast(msg, err = false) {
-  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
-  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", err ? 6000 : 2500);
+  const t = $("#toast"), ms = err ? 6000 : 2600;
+  t.textContent = msg; t.style.setProperty("--dur", ms + "ms");
+  t.className = "toast"; void t.offsetWidth; // restart the countdown bar animation
+  t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", ms);
 }
 function persist() { try { store.save(db); } catch (e) { toast(e.message, true); } }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -39,20 +43,42 @@ function md(src) {
   return html + (inList ? "</ul>" : "");
 }
 
-// progress box for AI work
-function task(sel) {
-  const box = $(sel), t0 = Date.now();
-  box.className = "task show";
-  box.innerHTML = `<div class="head"><div class="spin"></div><span data-l></span><span class="hint" style="margin-left:auto" data-t></span></div><pre></pre>`;
+// progress tracker for AI work: animated stages, with the raw log under "Details"
+const STAGES = {
+  tailor: ["Reading your profile", "Matching job keywords", "Writing your resume", "Scoring & formatting"],
+  revise: ["Reading your feedback", "Rewriting", "Scoring & formatting"],
+  profile: ["Reading your files", "Organizing your history", "Saving your profile"],
+};
+function task(sel, kind = "tailor") {
+  const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
+  let cur = -1;
+  box.className = "task show tracker";
+  box.innerHTML = `<div class="tr-head"><div class="orb"><i></i></div><div class="tr-txt"><b data-l>Working…</b><div class="hint" data-sub></div></div><span class="hint" data-t>0s</span></div>
+    <ol class="tr-steps">${stages.map(s => `<li><span class="dot"></span><span>${esc(s)}</span></li>`).join("")}</ol>
+    <div class="tr-bar"><i></i></div>
+    <details class="adv"><summary>Details</summary><pre></pre></details>`;
+  const lis = $$(".tr-steps li", box), bar = $(".tr-bar i", box), pre = $("pre", box);
+  const go = i => {
+    if (i <= cur) return;
+    cur = Math.min(i, stages.length - 1);
+    lis.forEach((li, k) => li.className = k < cur ? "done" : k === cur ? "now" : "");
+    bar.style.width = `${Math.round(((cur + .5) / stages.length) * 100)}%`;
+  };
+  go(0);
+  // early stages advance on a timer; streamed "Writing…" updates jump to writing; scoring is set explicitly
+  const auto = setInterval(() => { if (cur < stages.length - 2) go(cur + 1); }, 4000);
   const timer = setInterval(() => $("[data-t]", box).textContent = Math.round((Date.now() - t0) / 1000) + "s", 1000);
-  const pre = $("pre", box);
+  const stop = () => { clearInterval(auto); clearInterval(timer); };
   return {
     label: l => $("[data-l]", box).textContent = l,
-    log: l => { pre.textContent += (pre.textContent ? "\n" : "") + l; pre.scrollTop = pre.scrollHeight; },
-    status: l => { const lines = pre.textContent.split("\n"); if (lines.length && /^Writing…/.test(lines.at(-1))) lines.pop(); pre.textContent = [...lines, l].join("\n"); },
-    done: l => { clearInterval(timer); $(".head", box).innerHTML = `✅ <span>${esc(l)}</span>`; },
-    fail: e => { clearInterval(timer); $(".head", box).innerHTML = `❌ <span>Failed</span>`; pre.textContent += "\n\n" + (e?.message || e); },
-    hide: () => { clearInterval(timer); box.className = "task"; },
+    last: () => go(stages.length - 1),
+    log: l => { pre.textContent += (pre.textContent ? "\n" : "") + l; },
+    status: l => { $("[data-sub]", box).textContent = l; if (/^Writing/.test(l)) go(stages.length - 2); },
+    done: l => { stop(); lis.forEach(li => li.className = "done"); bar.style.width = "100%"; box.classList.add("ok");
+      $("[data-l]", box).textContent = l; $("[data-sub]", box).textContent = ""; },
+    fail: e => { stop(); box.classList.add("bad"); $("[data-l]", box).textContent = "Something went wrong";
+      $("[data-sub]", box).textContent = e?.message || String(e); pre.textContent += (pre.textContent ? "\n\n" : "") + (e?.message || e); },
+    hide: () => { stop(); box.className = "task"; },
   };
 }
 
@@ -76,16 +102,25 @@ $$("#fb-chips [data-fb]").forEach(c => c.onclick = () => {
   const f = $("#feedback"); f.value = (f.value.trim() ? f.value.trim() + " " : "") + c.dataset.fb; f.focus();
 });
 
-// small SVG score ring
-function ring(score, size = 64) {
-  const r = size / 2 - 6, c = 2 * Math.PI * r, color = score >= 80 ? "var(--good)" : score >= 60 ? "var(--warn)" : "var(--bad)";
+// SVG score ring; starts empty and fills in (with a counting number) once placed in the page
+function ring(score, size = 72) {
+  const r = size / 2 - 7, c = 2 * Math.PI * r, color = score >= 80 ? "var(--good)" : score >= 60 ? "var(--warn)" : "var(--bad)";
   return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="ATS score ${score} of 100">
-    <circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="6"/>
-    <circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"
-      stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - score / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
-    <text x="50%" y="48%" text-anchor="middle" dominant-baseline="middle">${score}</text>
+    <circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="7"/>
+    <circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${c}" data-to="${c * (1 - score / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"
+      style="filter: drop-shadow(0 0 6px color-mix(in srgb, ${color} 45%, transparent))"/>
+    <text x="50%" y="48%" text-anchor="middle" dominant-baseline="middle" data-n="${score}">0</text>
     <text class="l" x="50%" y="70%" text-anchor="middle">ATS</text></svg>`;
 }
+function animateRing(el) {
+  const fg = $(".fg", el), n = $("[data-n]", el);
+  if (!fg) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => fg.setAttribute("stroke-dashoffset", fg.dataset.to)));
+  fx.countUp(n, +n.dataset.n);
+}
+// small conic-gradient score badge for the sidebar
+const mini = s => `<span class="mini ${scoreClass(s)}" style="--p:${s}" title="ATS score ${s}"><b>${s}</b></span>`;
 
 // how complete the master profile is, with concrete things to add
 function profileStrength(p) {
@@ -307,7 +342,7 @@ $("#btn-build").onclick = async () => {
   const pasted = $("#pasted").value.trim();
   if (!pasted && !db.uploads.length) return toast("Upload a resume or paste some info first", true);
   const btn = $("#btn-build"); btn.disabled = true;
-  const t = hasKey() ? task("#task-profile") : null;
+  const t = hasKey() ? task("#task-profile", "profile") : null;
   try {
     let profile;
     if (hasKey()) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
@@ -330,6 +365,7 @@ async function finalize(it, result, t) {
   }
   const s = scoreResume(it.jd, it.resume, it.keywords);
   it.report = s.report; it.score = s.score; it.modified = Date.now();
+  t?.last();
   t?.log(`ATS score: ${s.score}/100` + (s.mustPct != null ? ` · must-haves ${Math.round(s.mustPct)}%` : ""));
   return s;
 }
@@ -358,7 +394,8 @@ $("#btn-gen").onclick = async () => {
       if (s2.score < s.score) { Object.assign(it, before); t.log("Kept the first version (it scored higher)."); }
     }
     db.resumes.unshift(it); persist(); paintHistory();
-    t?.done("Done");
+    t?.done("Your tailored resume is ready");
+    state.celebrate = true;
     openItem(it.id);
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
   btn.disabled = false;
@@ -375,7 +412,7 @@ $("#btn-qs").onclick = () => {
 function paintHistory() {
   $("#hist").innerHTML = db.resumes.map(r => `<li data-id="${r.id}" class="${r.id === state.id ? "active" : ""}">
       <div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="d">${new Date(r.modified || r.created).toLocaleDateString()}</div></div>
-      ${r.score != null ? `<span class="score ${scoreClass(r.score)}" style="font-size:12px;padding:2px 8px">${r.score}</span>` : ""}</li>`).join("")
+      ${r.score != null ? mini(r.score) : ""}</li>`).join("")
     || `<li class="empty-h">No resumes yet.<br><a href="#" id="load-sample">See an example</a></li>`;
   $$("#hist li[data-id]").forEach(li => li.onclick = () => openItem(li.dataset.id));
   const ls = $("#load-sample");
@@ -405,11 +442,29 @@ function paintReview(it) {
   if (it.score != null) {
     s.textContent = it.score >= 80 ? "Strong match" : it.score >= 60 ? "Decent match: see the ATS report" : "Weak match: see the ATS report";
     s.className = "score " + scoreClass(it.score);
-    $("#r-ring").innerHTML = ring(it.score);
+    $("#r-ring").innerHTML = ring(it.score); animateRing($("#r-ring"));
   } else { s.textContent = ""; s.className = ""; $("#r-ring").innerHTML = ""; }
+  paintKeywords(it);
   $("#p-report").innerHTML = md(it.report);
   $("#p-notes").innerHTML = md(ai.notesMarkdown(it.notes));
   $("#p-jd").innerHTML = md(it.jd);
+}
+// matched / missing must-have keywords as chips; a missing one drafts a revision note
+function paintKeywords(it) {
+  const box = $("#r-kw");
+  const t = it.keywords && Object.keys(it.keywords).length ? scoreResume(it.jd, it.resume, it.keywords).terms : null;
+  const must = t?.must_have, nice = t?.nice_to_have;
+  if (!must) { box.innerHTML = ""; return; }
+  const total = must.found.length + must.missing.length;
+  box.innerHTML = `<div class="kw-h"><b>Must-have keywords</b><span class="hint">${must.found.length} of ${total} in your resume${nice ? ` · nice-to-haves ${nice.found.length}/${nice.found.length + nice.missing.length}` : ""}</span>
+      ${must.missing.length ? '<span class="hint kw-tip">Click a missing one if you really have that experience</span>' : ""}</div>
+    <div class="kw-chips">${must.found.map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${must.missing.map((k, i) =>
+      `<button class="kw miss" style="--i:${must.found.length + i}" data-kw="${esc(k)}" title="Not in your resume. Click to tell the AI about your experience with it.">+ ${esc(k)}</button>`).join("")}</div>`;
+  $$("#r-kw [data-kw]").forEach(b => b.onclick = () => {
+    const f = $("#feedback");
+    f.value = (f.value.trim() ? f.value.trim() + "\n" : "") + `I do have experience with ${b.dataset.kw}: `;
+    f.scrollIntoView({ behavior: "smooth", block: "center" }); f.focus(); f.setSelectionRange(f.value.length, f.value.length);
+  });
 }
 async function openItem(id) {
   const it = item(id); if (!it) return;
@@ -417,6 +472,8 @@ async function openItem(id) {
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
   paintReview(it); buildEditor();
+  // celebrate a freshly generated strong match
+  if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.confetti(), 450); }
   try { await renderFiles(it); } catch (e) { toast("Render failed: " + e.message, true); }
 }
 $$("[data-dl]").forEach(b => b.onclick = () => {
@@ -449,7 +506,7 @@ $("#btn-rev").onclick = async () => {
   if (!fb) return toast("Write some feedback or answers first", true);
   it.resume = structuredClone(state.resume); // include unsaved edits
   const btn = $("#btn-rev"); btn.disabled = true;
-  const t = hasKey() ? task("#task-rev") : null;
+  const t = hasKey() ? task("#task-rev", "revise") : null;
   try {
     let result;
     if (hasKey()) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
@@ -457,6 +514,7 @@ $("#btn-rev").onclick = async () => {
     await finalize(it, result, t);
     persist(); paintHistory(); $("#feedback").value = "";
     t?.done("Revised");
+    state.celebrate = true;
     openItem(it.id);
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
   btn.disabled = false;
@@ -560,6 +618,9 @@ $("#import-file").onchange = async e => {
 
 // ------------------------------------------------------------ init
 paintProfile(); paintHistory(); paintMode();
+// welcome-screen effects
+fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Software Engineer", "Marketing Manager", "Financial Analyst", "UX Designer", "Teacher"]);
+fx.tilt($(".hero-art"), $(".paper"));
 // first visit: show the welcome screen
 if (!db.settings.welcomed && !db.resumes.length && profileEmpty()) show("welcome");
 window.__rw = { get db() { return db; }, scoreResume, renderAll, ai }; // for debugging / self-tests

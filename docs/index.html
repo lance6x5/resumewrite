@@ -10,13 +10,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=202612021958">
+<link rel="stylesheet" href="app.css?v=202612022010">
+<link rel="stylesheet" href="fx.css?v=202612022010">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=202612021958"></script>
+<script type="module" src="js/app.js?v=202612022010"></script>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="topbar">
   <a class="brand" href="#" id="brand" title="Home">
     <span class="logo" aria-hidden="true"></span>
@@ -53,11 +55,16 @@
       <div class="hero">
         <div class="hero-text">
           <span class="eyebrow">✨ Free · Private · Runs in your browser</span>
-          <h1>Land more interviews with a resume <span class="grad">tailored to every job</span></h1>
+          <h1>Land more interviews with a resume tailored to every <span class="rot-wrap"><span class="rot" id="rot-role">Data Engineer</span></span> <span class="grad">job</span></h1>
           <p class="lead">Upload your current resume once. For each job you apply to, ResumeWrite uses AI (Claude, ChatGPT, Gemini and more) to rewrite it around that job's keywords, checks it the way applicant tracking systems do, and gives you a clean Word and PDF file.</p>
           <div class="row">
             <button class="btn primary lg" id="btn-start">Get started →</button>
             <button class="btn lg" id="btn-example">See an example</button>
+          </div>
+          <div class="trust">
+            <span><i>🔒</i> Private: stays in your browser</span>
+            <span><i>✅</i> ATS-safe Word &amp; PDF</span>
+            <span><i>🆓</i> Free with any chatbot</span>
           </div>
           <p class="hint" style="margin-top:14px">Works with free ChatGPT, Gemini, Copilot, Meta AI, or Claude accounts, or a free API key for one-click generation.</p>
         </div>
@@ -179,6 +186,7 @@
           <button class="btn" data-dl="txt" title="For 'paste your resume' boxes">⬇ Text</button>
           <button class="btn ghost danger small" id="btn-del" title="Delete this resume">🗑</button>
         </div>
+        <div class="kw-row" id="r-kw"></div>
       </div>
       <div class="split">
         <div class="stack">
