@@ -1,16 +1,17 @@
-import * as store from "./store.js?v=1.18.0";
-import { extractText } from "./extract.js?v=1.18.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.18.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.18.0";
-import * as ai from "./ai.js?v=1.18.0";
-import { SAMPLE } from "./sample.js?v=1.18.0";
-import * as fx from "./fx.js?v=1.18.0";
-import { createMask } from "./privacy.js?v=1.18.0";
-import * as autosave from "./autosave.js?v=1.18.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.18.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.18.0";
-import { VERSION, RELEASED } from "./version.js?v=1.18.0";
-import { preload } from "./lazy.js?v=1.18.0";
+import * as store from "./store.js?v=1.19.0";
+import { extractText } from "./extract.js?v=1.19.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.19.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.19.0";
+import * as ai from "./ai.js?v=1.19.0";
+import { SAMPLE } from "./sample.js?v=1.19.0";
+import * as fx from "./fx.js?v=1.19.0";
+import { createMask } from "./privacy.js?v=1.19.0";
+import * as autosave from "./autosave.js?v=1.19.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.19.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.19.0";
+import { VERSION, RELEASED } from "./version.js?v=1.19.0";
+import { preload } from "./lazy.js?v=1.19.0";
+import { startTour, STEPS } from "./tour.js?v=1.19.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -206,7 +207,10 @@ function paintSteps() {
 $$("nav.tabs button").forEach(b => b.onclick = () => !b.disabled && show(b.dataset.view));
 $$("[data-goto]").forEach(b => b.onclick = () => show(b.dataset.goto));
 $("#brand").onclick = e => { e.preventDefault(); show("welcome"); };
-$("#btn-start").onclick = () => { db.settings.welcomed = true; persist(); show("profile"); };
+$("#btn-start").onclick = () => { db.settings.welcomed = true; persist(); show("profile"); if (!db.settings.toured) setTimeout(tour, 450); };
+// guided tour: offered once after "Get started", replayable from the sidebar
+function tour() { startTour(STEPS, { show, onEnd: () => { db.settings.toured = true; persist(); show("profile"); } }); }
+$("#btn-tour").onclick = tour;
 $("#btn-example").onclick = () => { db.settings.welcomed = true; persist(); loadSample(); };
 $$("#fb-chips [data-fb]").forEach(c => c.onclick = () => {
   const f = $("#feedback"); f.value = (f.value.trim() ? f.value.trim() + " " : "") + c.dataset.fb; f.focus();

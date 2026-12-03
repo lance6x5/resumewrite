@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-02
+### Added
+- **Guided tour** for first-time visitors: after "Get started", a short spotlight tour shows where to add your history,
+  how to pick an AI option (free chatbots or a key), where to paste the job, the extra tools, and how your data is kept.
+  Skip it any time (or press Esc); replay it from "Take a quick tour" in the sidebar. Works with the keyboard and on phones.
+
 ## [1.18.0] - 2026-12-02
 ### Changed
 - **Faster first load**: the page now downloads about 380 KB before it's ready instead of about 2.2 MB, and is ready
@@ -261,7 +267,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.19.0...HEAD
+[1.19.0]: https://github.com/lance6x5/resumewrite/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/lance6x5/resumewrite/compare/v1.17.1...v1.18.0
 [1.17.1]: https://github.com/lance6x5/resumewrite/compare/v1.17.0...v1.17.1
 [1.16.0]: https://github.com/lance6x5/resumewrite/compare/v1.15.0...v1.16.0

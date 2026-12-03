@@ -43,6 +43,32 @@ test("first visit shows the welcome screen without errors", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./");
+  await page.click("#btn-start");
+  const tip = page.locator(".tour-tip");
+  await expect(tip).toBeVisible();
+  await expect(tip.locator("h3")).toHaveText("Three steps to a tailored resume");
+  await page.keyboard.press("ArrowRight");
+  await expect(tip.locator("h3")).toHaveText("1. Add your history");
+  await page.click('.tour [data-t="back"]');
+  await expect(tip.locator("h3")).toHaveText("Three steps to a tailored resume");
+  for (let k = 0; k < 10 && await tip.locator('[data-t="next"]').textContent() !== "Finish"; k++) await page.click('.tour [data-t="next"]');
+  await expect(tip.locator("h3")).toHaveText("That's it!");
+  await page.click('.tour [data-t="next"]');
+  await expect(page.locator(".tour")).toHaveCount(0);
+  await expect(page.locator("#view-profile")).toHaveClass(/active/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("resumewrite.v1")).settings.toured)).toBe(true);
+  await page.reload(); // seen once: it doesn't start again on its own
+  await expect(page.locator(".tour")).toHaveCount(0);
+  await page.click("#btn-tour");
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".tour")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("the example resume renders, scores 100, and downloads", async ({ page }) => {
   const errors = watchErrors(page);
   await seed(page);
