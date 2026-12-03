@@ -148,13 +148,30 @@ $("#s-save").onclick = async () => {
 $("#s-clear").onclick = () => { db.settings.apiKey = ""; $("#s-key").value = ""; persist(); paintMode(); $("#s-status").textContent = "Key removed. Using copy/paste mode."; };
 
 // copy/paste exchange with claude.ai; resolves with the parsed reply
-function exchange(title, prompt, parse, describe) {
-  const dlg = $("#cp-dlg"), reply = $("#cp-reply"), check = $("#cp-check"), apply = $("#cp-apply");
+// build(lite) returns the prompt; pass liteable=false when there is no lighter variant
+function exchange(title, build, parse, describe, liteable = true) {
+  const dlg = $("#cp-dlg"), reply = $("#cp-reply"), check = $("#cp-check"), apply = $("#cp-apply"), lite = $("#cp-lite");
   const step = (n, done) => $("#cp-s" + n).classList.toggle("done", done);
-  $("#cp-title").textContent = title; $("#cp-prompt").value = prompt; reply.value = "";
-  $("#cp-size").textContent = `${Math.round(prompt.length / 1000)}k characters`;
-  [1, 2, 3].forEach(n => step(n, false));
+  const k = n => `${Math.max(1, Math.round(n / 1000))}k`;
+  let prompt = "";
+  const setPrompt = () => {
+    prompt = build(liteable && lite.checked);
+    $("#cp-prompt").value = prompt;
+    $("#cp-size").textContent = `${k(prompt.length)} characters`;
+    if (liteable) {
+      const full = build(false).length, small = build(true).length;
+      $("#cp-lite-size").textContent = lite.checked ? `(${k(small)} instead of ${k(full)} characters)` : `(would be ${k(small)} instead of ${k(full)} characters)`;
+    }
+    [1, 2].forEach(n => step(n, false)); copied = false; // a changed prompt must be copied again
+  };
+  $("#cp-lite-row").hidden = !liteable;
+  lite.checked = !!db.settings.lite;
+  lite.onchange = () => { db.settings.lite = lite.checked; persist(); setPrompt(); };
+  $("#cp-to-key").onclick = e => { e.preventDefault(); dlg.close(); openSettings(); setTimeout(() => $("#s-key").focus(), 50); };
+  $("#cp-title").textContent = title; reply.value = "";
   let parsed = null, copied = false;
+  [1, 2, 3].forEach(n => step(n, false));
+  setPrompt();
 
   // validate as soon as a reply is present, so problems show before clicking Apply
   const validate = () => {
@@ -240,7 +257,7 @@ $("#btn-build").onclick = async () => {
   try {
     let profile;
     if (hasKey()) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
-    else profile = await exchange("Build your profile with claude.ai", ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile);
+    else profile = await exchange("Build your profile with claude.ai", () => ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile, false);
     if (pasted) db.uploads.push({ name: `Pasted text (${new Date().toLocaleDateString()})`, text: pasted });
     db.uploads.forEach(u => u.merged = true); // now part of the profile; left out of later prompts
     db.profile = profile; db.settings.welcomed = true; persist(); paintProfile(); $("#pasted").value = "";
@@ -278,7 +295,7 @@ $("#btn-gen").onclick = async () => {
                  jd: job.jd ? `# ${title}\n\n${job.jd}` : `# ${title}\n\n> No job description provided; tailored from typical requirements for this role.` };
     let result;
     if (hasKey()) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
-    else result = await exchange("Tailor with claude.ai", ai.copyPasteText("tailor", ai.tailorPrompt(db, job)), ai.parseResult, ai.describeResult);
+    else result = await exchange("Tailor with claude.ai", lite => ai.copyPasteText("tailor", ai.tailorPrompt(db, job, lite), lite), ai.parseResult, ai.describeResult);
     const s = await finalize(it, result, t);
     if (hasKey() && db.settings.autoRefine && (s.score < 80 || (s.mustPct ?? 100) < 90)) {
       t.label("Improving ATS coverage"); t.log("Score under target, so running one improvement pass…");
@@ -382,7 +399,7 @@ $("#btn-rev").onclick = async () => {
   try {
     let result;
     if (hasKey()) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
-    else result = await exchange("Revise with claude.ai", ai.copyPasteText("revise", ai.revisePrompt(db, it, fb)), ai.parseResult, ai.describeResult);
+    else result = await exchange("Revise with claude.ai", lite => ai.copyPasteText("revise", ai.revisePrompt(db, it, fb, lite), lite), ai.parseResult, ai.describeResult);
     await finalize(it, result, t);
     persist(); paintHistory(); $("#feedback").value = "";
     t?.done("Revised");

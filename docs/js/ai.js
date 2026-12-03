@@ -3,10 +3,11 @@
 //  - Copy/paste: builds the same prompt for the user to paste into claude.ai, then parses the reply.
 
 const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.16.0/+esm";
+// Rough cost per tailored resume (~15K input + ~8K output tokens) at list prices; estimates only.
 export const MODELS = [
-  ["claude-opus-5-5", "Claude Opus 5.5 (best quality)"],
-  ["claude-sonnet-5-5", "Claude Sonnet 5.5 (faster, cheaper)"],
-  ["claude-haiku-5-5", "Claude Haiku 5.5 (fastest, cheapest)"],
+  ["claude-opus-5-5", "Claude Opus 5.5 · best quality · ~$0.20 per resume"],
+  ["claude-sonnet-5-5", "Claude Sonnet 5.5 · great quality · ~$0.10 per resume"],
+  ["claude-haiku-5-5", "Claude Haiku 5.5 · fastest · under $0.01 per resume"],
 ];
 
 // ---------------------------------------------------------------- prompts
@@ -60,29 +61,59 @@ export const RESULT_SCHEMA = obj({
   profile_additions: str,
 });
 
+// Shorter rules for the "lighter prompt" option (helps free claude.ai accounts stay within limits).
+const RULES_LITE = `You are an expert resume writer. Tailor the candidate's resume to the job using ONLY facts from the profile.
+- Never invent employers, titles, dates, degrees, certifications, tools, skills, or numbers.
+- Use the job posting's exact keywords for things the candidate really did. List 10-20 must-have skills from the posting in keywords.must_have (exact wording).
+- headline: exact job title + 3-4 top skills. summary: 2-4 lines, no pronouns or cliches.
+- skills: grouped by category, posting wording first. experience: newest first, 3-6 bullets for recent roles, 1-3 for older ones.
+- Each bullet: strong verb + what was done + tools + measurable result, under 230 characters.
+- Use "" or [] when unknown; never placeholders. Must-haves with no evidence go in notes.gaps; ask for missing numbers in notes.questions.
+- profile_additions: new career facts from the user's message as markdown bullets, else "".`;
+
+// Compact example of the reply shape, generated from the schema (much shorter than the full JSON Schema).
+const skeleton = x => x.type === "object" ? Object.fromEntries(Object.entries(x.properties).map(([k, v]) => [k, skeleton(v)]))
+  : x.type === "array" ? (x.items.type === "string" ? [] : [skeleton(x.items)]) : x.type === "integer" ? 1 : "";
+
+// Drop template comments, "<placeholder>" lines, and empty "- Label:" lines so prompts carry only real content.
+export function cleanProfile(p) {
+  const lines = p.replace(/<!--[\s\S]*?-->/g, "").split("\n");
+  const indent = l => l.match(/^\s*/)[0].length;
+  return lines.filter((l, i) => {
+    if (/<[^>]+>/.test(l) || /^\s*-\s*$/.test(l)) return false;
+    // an empty "- Label:" line goes unless real indented items follow it
+    if (/^\s*-\s*[^:]{1,60}:\s*$/.test(l)) { const n = lines[i + 1] || ""; return indent(n) > indent(l) && /\w/.test(n); }
+    return true;
+  }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// Lighter prompt: drop job-posting boilerplate (benefits, EEO, salary) that doesn't affect tailoring.
+const BOILERPLATE = /equal (employment )?opportunity|\beeo\b|reasonable accommodation|disabilit|veteran|benefits|401\(?k\)?|paid time off|\bpto\b|parental leave|salary range|pay range|base pay|compensation|background check|drug[- ]free|e-verify/i;
+const trimJd = jd => jd.split("\n").filter(l => !BOILERPLATE.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+
 // Uploads already merged into the profile (via "Build profile") are left out to keep prompts small.
 const pendingUploads = db => db.uploads.filter(u => !u.merged);
 
 function profileBlock(db) {
   const ups = pendingUploads(db).map(u => `--- Uploaded file: ${u.name} ---\n${u.text}`).join("\n\n");
-  return `<profile>\n${db.profile}\n${ups ? "\n" + ups : ""}\n</profile>`;
+  return `<profile>\n${cleanProfile(db.profile)}\n${ups ? "\n" + ups : ""}\n</profile>`;
 }
 
-export function tailorPrompt(db, job) {
+export function tailorPrompt(db, job, lite = false) {
   return `${profileBlock(db)}
 
 <job_description>
-${job.jd || `(No JD provided. Infer typical requirements for "${job.role}"${job.company ? ` at ${job.company}` : ""} from common postings and say so in notes.tailoring_choices.)`}
+${(lite && job.jd ? trimJd(job.jd) : job.jd) ||`(No JD provided. Infer typical requirements for "${job.role}"${job.company ? ` at ${job.company}` : ""} from common postings and say so in notes.tailoring_choices.)`}
 </job_description>
 
 Create a resume tailored to this job from the profile above. Target max_pages: ${job.max_pages || 1}.${job.notes ? `\nAdditional instructions from the candidate: ${job.notes}` : ""}`;
 }
 
-export function revisePrompt(db, item, feedback) {
+export function revisePrompt(db, item, feedback, lite = false) {
   return `${profileBlock(db)}
 
 <job_description>
-${item.jd}
+${lite ? trimJd(item.jd) : item.jd}
 </job_description>
 
 <current_keywords>
@@ -93,11 +124,7 @@ ${JSON.stringify(item.keywords)}
 ${JSON.stringify(item.resume)}
 </current_resume>
 
-<current_notes>
-${JSON.stringify(item.notes)}
-</current_notes>
-
-Revise the current resume according to the candidate's feedback below, following all rules. Keep what already works; remove answered questions from notes. If the feedback contains new career facts, use them and also return them in profile_additions.
+${lite ? "" : `<current_notes>\n${JSON.stringify(item.notes)}\n</current_notes>\n\n`}Revise the current resume according to the candidate's feedback below, following all rules. Keep what already works; remove answered questions from notes. If the feedback contains new career facts, use them and also return them in profile_additions.
 
 <feedback>
 ${feedback}
@@ -119,8 +146,9 @@ export function profilePrompt(db, pasted) {
 // claude.ai tends to put long output in an artifact/file, which is harder to copy; ask for one code block in chat.
 const CHAT_REPLY = "Put your answer directly in your chat reply as ONE code block (so it has a copy button). Do not create an artifact, document, or file, and do not split it into parts.";
 
-export function copyPasteText(kind, user) {
+export function copyPasteText(kind, user, lite = false) {
   if (kind === "profile") return `${PROFILE_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a markdown code block containing the full updated profile.`;
+  if (lite) return `${RULES_LITE}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object (no indentation) with exactly this shape:\n${JSON.stringify(skeleton(RESULT_SCHEMA))}`;
   return `${RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object (no indentation) that matches this JSON Schema:\n${JSON.stringify(RESULT_SCHEMA)}`;
 }
 

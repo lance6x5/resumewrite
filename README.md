@@ -22,6 +22,10 @@ Click the mode label at the top right to choose.
 
 Everything else (file reading, the editor, DOCX/PDF/TXT generation, ATS scoring, downloads) runs locally in the browser.
 
+**Free Claude accounts** work with copy/paste. They have lower usage limits, so the dialog offers a **Lighter prompt**
+option (shorter instructions, job-posting boilerplate removed). Free users can also use an API key: keys are separate
+from claude.ai plans and are billed pay-as-you-go (roughly $0.10 per resume on Sonnet, under $0.01 on Haiku; estimates).
+
 ## Privacy
 - Your profile, uploads, and resumes are stored only in this browser's `localStorage`. Use *Export backup* and
   *Import* to move them to another computer or browser.

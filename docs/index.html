@@ -232,7 +232,9 @@
     </div>
     <div class="opt">
       <div class="opt-h"><span class="ci">⚡</span><div><h3>Use an API key <span class="tag alt">One click</span></h3>
-        <p class="hint">Fully automatic. Get a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>; usage is billed to that account. The key stays in this browser and is sent only to api.anthropic.com.</p></div></div>
+        <p class="hint">Fully automatic, no copy/paste. Anyone can get a key, including people on a free Claude plan. API usage is billed separately and pay-as-you-go:
+          create a key and add a little credit at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. With Haiku or Sonnet below, each resume costs pennies.
+          The key stays in this browser and is sent only to api.anthropic.com.</p></div></div>
       <label for="s-key">API key</label>
       <input type="password" id="s-key" placeholder="sk-ant-…" autocomplete="off">
       <div class="f5">
@@ -252,6 +254,11 @@
 <dialog id="cp-dlg">
   <div class="dh"><h2 id="cp-title">Use claude.ai</h2><button class="btn ghost small" data-close aria-label="Cancel">✕</button></div>
   <div class="db">
+    <div class="free-note">
+      <div><b>Using a free Claude account?</b> That works. Free accounts just have lower usage limits, so a few long prompts can use up your allowance until it resets.
+        Turn on <b>Lighter prompt</b> to use less, or <a href="#" id="cp-to-key">add an API key</a> to skip copy/paste entirely.</div>
+      <label class="check-l" id="cp-lite-row"><input type="checkbox" id="cp-lite"> Lighter prompt <span class="hint" id="cp-lite-size"></span></label>
+    </div>
     <ol class="steps">
       <li id="cp-s1"><div class="sh">Copy the prompt and open claude.ai</div>
         <div class="row" style="margin-top:8px">
