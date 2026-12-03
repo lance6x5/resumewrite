@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-03
+### Added
+- **Interview practice with feedback**: on each interview question, write your answer in the notes box and press "Get feedback on my answer".
+  You get a score out of 10, what works, what to improve, a tighter version of your answer (using only facts from your profile and
+  your answer), and a likely follow-up question. The answer and feedback are kept with the question. Works with a key or copy/paste.
+
 ## [1.30.0] - 2026-12-03
 ### Added
 - **Region conventions**: a Region setting in the Design panel (US & Canada, or UK, Ireland, Europe, India & elsewhere). It sets the
@@ -356,7 +362,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.30.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.31.0...HEAD
+[1.31.0]: https://github.com/lance6x5/resumewrite/compare/v1.30.0...v1.31.0
 [1.30.0]: https://github.com/lance6x5/resumewrite/compare/v1.29.1...v1.30.0
 [1.29.1]: https://github.com/lance6x5/resumewrite/compare/v1.29.0...v1.29.1
 [1.29.0]: https://github.com/lance6x5/resumewrite/compare/v1.28.0...v1.29.0
