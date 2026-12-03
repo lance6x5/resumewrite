@@ -10,12 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=202612022010">
-<link rel="stylesheet" href="fx.css?v=202612022010">
+<link rel="stylesheet" href="app.css?v=1.6.0">
+<link rel="stylesheet" href="fx.css?v=1.6.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=202612022010"></script>
+<script type="module" src="js/app.js?v=1.6.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -46,6 +46,7 @@
       </div>
       <input type="file" id="import-file" accept=".json" hidden>
       <p class="hint">🔒 Your data stays in this browser. Nothing is uploaded to a server.</p>
+      <button class="ver" id="btn-ver" title="See what's new"><span id="ver-label">v…</span> · What's new<i class="new-dot" hidden></i></button>
     </div>
   </aside>
 
@@ -293,6 +294,12 @@
     </ol>
     <div class="row end"><button class="btn primary lg" id="cp-apply" disabled>Apply reply</button></div>
   </div>
+</dialog>
+
+<!-- What's new -->
+<dialog id="whatsnew-dlg" class="wide">
+  <div class="dh"><h2>What's new <span class="hint" id="wn-ver"></span></h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="db md changelog" id="wn-body"><p class="hint">Loading…</p></div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

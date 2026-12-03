@@ -1,10 +1,11 @@
-import * as store from "./store.js?v=202612022010";
-import { extractText } from "./extract.js?v=202612022010";
-import { renderAll } from "./render.js?v=202612022010";
-import { scoreResume } from "./ats.js?v=202612022010";
-import * as ai from "./ai.js?v=202612022010";
-import { SAMPLE } from "./sample.js?v=202612022010";
-import * as fx from "./fx.js?v=202612022010";
+import * as store from "./store.js?v=1.6.0";
+import { extractText } from "./extract.js?v=1.6.0";
+import { renderAll } from "./render.js?v=1.6.0";
+import { scoreResume } from "./ats.js?v=1.6.0";
+import * as ai from "./ai.js?v=1.6.0";
+import { SAMPLE } from "./sample.js?v=1.6.0";
+import * as fx from "./fx.js?v=1.6.0";
+import { VERSION, RELEASED } from "./version.js?v=1.6.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -33,6 +34,8 @@ function md(src) {
   const close = () => { if (inList) { html += "</ul>"; inList = false; } };
   for (const raw of src.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/)) {
     let m;
+    // an indented line inside a list continues the previous bullet
+    if (inList && /^\s{2,}\S/.test(raw) && !/^\s*[-*] /.test(raw)) { html = html.replace(/<\/li>$/, " " + inline(raw.trim()) + "</li>"); continue; }
     if ((m = raw.match(/^(#{1,4})\s+(.*)/))) { close(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
     else if ((m = raw.match(/^\s*[-*] \[( |x)\] (.*)/i))) { if (!inList) { html += "<ul>"; inList = true; } const ok = m[1].toLowerCase() === "x"; html += `<li class="chk ${ok ? "" : "fail"}">${ok ? "✅" : "❌"} ${inline(m[2])}</li>`; }
     else if ((m = raw.match(/^(\s*)[-*] (.*)/))) { if (!inList) { html += "<ul>"; inList = true; } html += `<li style="margin-left:${m[1].length * 6}px">${inline(m[2])}</li>`; }
@@ -618,6 +621,22 @@ $("#import-file").onchange = async e => {
 
 // ------------------------------------------------------------ init
 paintProfile(); paintHistory(); paintMode();
+// version label + "What's new" (dot until the user has seen this version's notes)
+$("#ver-label").textContent = "v" + VERSION;
+$(".new-dot").hidden = !db.settings.seenVersion || db.settings.seenVersion === VERSION;
+if (!db.settings.seenVersion) { db.settings.seenVersion = VERSION; persist(); } // first-time visitors don't need a "new" badge
+$("#btn-ver").onclick = async () => {
+  $("#wn-ver").textContent = `v${VERSION} · ${RELEASED}`;
+  $("#whatsnew-dlg").showModal();
+  try {
+    const text = await (await fetch(`changelog.md?v=${VERSION}`)).text();
+    // show released versions only, without the format preamble or link list
+    const body = text.slice(text.indexOf("## [", text.indexOf("## [Unreleased]") + 5)).replace(/^\[[^\]]+\]: .*$/gm, "").replace(/## \[([^\]]+)\]/g, "## v$1");
+    $("#wn-body").innerHTML = md(body);
+  } catch { $("#wn-body").innerHTML = `<p class="hint">Couldn't load the changelog.</p>`; }
+  db.settings.seenVersion = VERSION; persist(); $(".new-dot").hidden = true;
+};
+
 // welcome-screen effects
 fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Software Engineer", "Marketing Manager", "Financial Analyst", "UX Designer", "Teacher"]);
 fx.tilt($(".hero-art"), $(".paper"));

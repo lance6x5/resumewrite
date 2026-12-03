@@ -50,6 +50,32 @@ from claude.ai plans and are billed pay-as-you-go (roughly $0.10 per resume on S
 - Contact info in the body, the exact target job title in the headline, and JD keywords in the JD's own wording placed
   in both Skills and Experience, without stuffing. The tailoring prompt forbids inventing experience, skills, or numbers.
 
+## Versioning and releases
+ResumeWrite uses [semantic versioning](https://semver.org/) (MAJOR.MINOR.PATCH). Every change is recorded in
+[CHANGELOG.md](CHANGELOG.md), every release has a Git tag (`v1.6.0`) and a GitHub Release, and the app shows its
+version in the sidebar with a **What's new** window.
+
+| Bump | When | Example |
+|---|---|---|
+| **patch** | Bug fixes, wording, small visual tweaks | 1.6.0 → 1.6.1 |
+| **minor** | New features that keep existing saved data and backups working | 1.6.1 → 1.7.0 |
+| **major** | Anything that breaks saved browser data or backups, or removes a feature | 1.7.0 → 2.0.0 |
+
+To release:
+1. Add notes under `## [Unreleased]` in `CHANGELOG.md` (using `### Added`, `### Changed`, `### Fixed`, `### Removed`).
+2. Run the release script. It bumps `docs/js/version.js`, moves the notes under the new version with today's date,
+   updates the compare links, copies the changelog to `docs/changelog.md` for the app, sets every cache-busting
+   `?v=` tag to the new version, then commits and tags:
+   ```bash
+   python scripts/release.py minor
+   ```
+   Use `--dry-run` to preview without changing anything, or `--no-commit` to skip the commit and tag.
+3. Publish: `git push && git push --tags`, then optionally create the GitHub Release:
+   `gh release create v1.7.0 --notes-from-tag`.
+
+Saved browser data has its own format version (the `resumewrite.v1` storage key). The app migrates older settings
+automatically; a change that can't be migrated is a **major** release.
+
 ## Run locally
 ES modules need an HTTP server (opening `index.html` as a file won't work):
 ```

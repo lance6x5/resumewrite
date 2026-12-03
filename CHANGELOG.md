@@ -1,0 +1,104 @@
+# Changelog
+
+All notable changes to ResumeWrite are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/):
+
+- **MAJOR** (2.0.0): changes that break saved browser data or backups, or remove a feature.
+- **MINOR** (1.6.0): new features, in a backward-compatible way.
+- **PATCH** (1.6.1): bug fixes and small tweaks.
+
+Release with `python scripts/release.py patch|minor|major` (see the README).
+
+## [Unreleased]
+
+## [1.6.0] - 2026-12-02
+### Added
+- Version number in the sidebar and a "What's new" window that shows this changelog.
+  A dot appears on it when there's an update you haven't seen.
+- `CHANGELOG.md`, Git tags and GitHub Releases for every version.
+- `scripts/release.py`: one command bumps the version, dates the changelog, updates the
+  cache-busting tags, and commits and tags the release.
+### Changed
+- Cache-busting tags on the page's files now use the version number (`?v=1.6.0`)
+  instead of a timestamp.
+
+## [1.5.0] - 2026-12-02
+### Added
+- Living background (drifting color glows and fine grain) with glassy panels.
+- Welcome screen: rotating job titles in the headline, mouse-follow tilt on the resume
+  preview, line-draw animation, and a row of trust facts.
+- AI progress tracker with animated stages and a progress bar; the raw log moved under "Details".
+- Review page: the score ring fills and counts up, confetti on strong matches, and
+  matched/missing keyword chips. Clicking a missing keyword drafts a revision note.
+- Mini score badges in the sidebar, a stepper line that fills as steps finish,
+  a light sweep on buttons, a marching-ants upload border, and a countdown bar on toasts.
+### Changed
+- All motion turns off for people whose system is set to reduce motion.
+
+## [1.4.0] - 2026-12-02
+### Added
+- Copy/paste works with Claude, ChatGPT, Gemini, Copilot, or Meta AI (choice remembered).
+- Automatic mode with Gemini, Groq, or OpenRouter API keys (free tiers) alongside Claude;
+  the app loads the models available to each key.
+- Clear errors for bad keys, used-up free limits, cut-off replies, and blocked networks.
+### Changed
+- Settings redesigned around "chatbot" vs. "API provider". Saved Claude keys migrate automatically.
+- Page wording is provider-neutral.
+### Fixed
+- Returning visitors could briefly load a mix of old and new files; files now carry version tags.
+
+## [1.3.0] - 2026-12-02
+### Added
+- "Using a free account?" note and a **Lighter prompt** option (about 60% smaller).
+- Shortcut from the copy/paste window to API-key settings.
+- Rough cost per resume in the Claude model picker.
+### Changed
+- Prompts leave out profile template placeholders and comments.
+
+## [1.2.0] - 2026-12-02
+### Added
+- Welcome screen, progress stepper with check marks, and "Continue" buttons.
+- Profile strength meter with concrete checks.
+- Score ring and plain-language match label on the review page.
+- One-click revision suggestions, automatic dark mode, and a better phone layout.
+### Changed
+- New visual design: gradient brand, Inter font, softer cards, and a friendlier upload area.
+### Fixed
+- The strength meter counted phone numbers and years as results.
+
+## [1.1.0] - 2026-12-02
+### Added
+- Step-by-step copy/paste window with "Copy prompt & open claude.ai".
+- Automatic pickup of the reply from the clipboard, plus a "Paste from clipboard" button.
+- Live check of pasted replies, with a summary or a specific fix (cut-off reply, wrong reply).
+### Changed
+- The prompt asks for a single code block instead of an artifact or file.
+- Uploads already merged into the profile are left out of later prompts.
+
+## [1.0.1] - 2026-12-02
+### Changed
+- README links to the live site.
+
+## [1.0.0] - 2026-12-02
+### Added
+- Browser-only app on GitHub Pages: profile from uploaded PDF/DOCX resumes, tailoring via
+  Claude (your API key or copy/paste through claude.ai), DOCX/PDF/TXT rendering, ATS scoring,
+  an editor, and downloads. Data stays in the browser.
+### Removed
+- The local Python server and scripts (replaced by the browser app).
+
+## Pre-release history (local Python versions, not in Git)
+- **0.3.0**: Claude sign-in from the local web UI.
+- **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
+- **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
+
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/lance6x5/resumewrite/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/lance6x5/resumewrite/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/lance6x5/resumewrite/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/lance6x5/resumewrite/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/lance6x5/resumewrite/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/lance6x5/resumewrite/compare/v1.0.1...v1.1.0
+[1.0.1]: https://github.com/lance6x5/resumewrite/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/lance6x5/resumewrite/releases/tag/v1.0.0
