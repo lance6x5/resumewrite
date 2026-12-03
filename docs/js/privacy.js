@@ -33,6 +33,8 @@ export function createMask(db) {
   const nameRules = [];
   if (name && parts.length) {
     nameRules.push([new RegExp(`\\b${escRe(name)}\\b`, "gi"), () => token("CANDIDATE_NAME", name, true)]);
+    // register first/last name up front: the AI may sign a message with [[FIRST_NAME]] even if only the full name appeared
+    if (parts.length > 1) { token("FIRST_NAME", parts[0], true); token("LAST_NAME", parts.at(-1), true); }
     if (parts.length > 1) {
       nameRules.push([new RegExp(`\\b${escRe(parts[0])}\\b`, "g"), () => token("FIRST_NAME", parts[0], true)]);
       nameRules.push([new RegExp(`\\b${escRe(parts.at(-1))}\\b`, "g"), () => token("LAST_NAME", parts.at(-1), true)]);

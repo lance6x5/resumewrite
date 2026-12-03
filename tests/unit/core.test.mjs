@@ -1,0 +1,123 @@
+// Unit tests for the pure logic (no browser needed): node --test tests/unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+// small browser shims some modules touch at call time
+globalThis.localStorage ??= (() => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; })();
+
+const { scoreResume, matchTerms } = await import("../../docs/js/ats.js");
+const { toText, theme, TEMPLATES } = await import("../../docs/js/render.js");
+const ai = await import("../../docs/js/ai.js");
+const { createMask } = await import("../../docs/js/privacy.js");
+const store = await import("../../docs/js/store.js");
+const { SAMPLE } = await import("../../docs/js/sample.js");
+
+// ------------------------------------------------------------ ATS scoring
+test("the sample resume scores 100 against its own job", () => {
+  const s = scoreResume(SAMPLE.jd, SAMPLE.resume, SAMPLE.keywords);
+  assert.equal(s.score, 100);
+  assert.equal(s.mustPct, 100);
+  assert.deepEqual(s.terms.must_have.missing, []);
+});
+
+test("a weak resume scores low and the report names the problems", () => {
+  const weak = "Pat\npat@mail.com\nSUMMARY\nI am a results-driven team player.\nWORK HISTORY\n- Responsible for reports";
+  const s = scoreResume(SAMPLE.jd, weak, SAMPLE.keywords);
+  assert.ok(s.score < 30, `score ${s.score}`);
+  assert.match(s.report, /No first-person pronouns/);
+  assert.match(s.report, /results-driven/);
+});
+
+test("keyword matching handles stems, aliases and synonyms", () => {
+  const kw = { must_have: ["mentoring", { term: "CI/CD", aliases: ["continuous integration"] }, "Kubernetes"] };
+  const s = scoreResume("x", "Mentored 4 engineers. Set up continuous integration. Ran k8s clusters.", kw);
+  assert.deepEqual(s.terms.must_have.missing, []);
+});
+
+test("quick fit estimate finds present and missing posting terms", () => {
+  const m = matchTerms(SAMPLE.jd, "Python SQL Spark Kafka Snowflake engineer");
+  assert.ok(m.found.length > 0 && m.missing.length > 0);
+  assert.ok(m.pct > 0 && m.pct < 100);
+});
+
+// ------------------------------------------------------------ rendering
+test("plain-text resume keeps standard headings in order", () => {
+  const t = toText(SAMPLE.resume);
+  const order = ["PROFESSIONAL SUMMARY", "SKILLS", "PROFESSIONAL EXPERIENCE", "EDUCATION", "CERTIFICATIONS"].map(h => t.indexOf(h));
+  assert.ok(order.every(i => i > 0), "all headings present");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "headings in order");
+});
+
+test("templates resolve fonts and accents, falling back to Classic", () => {
+  assert.equal(theme({}).key, "classic");
+  assert.equal(theme({ template: "executive" }).font.pdf, "times");
+  assert.equal(theme({ template: "modern", accent: "teal" }).color, "0F6466");
+  assert.equal(theme({ template: "nope" }).key, "classic");
+  assert.deepEqual(Object.keys(TEMPLATES), ["classic", "modern", "compact", "executive"]);
+});
+
+// ------------------------------------------------------------ AI reply parsing
+const reply = JSON.stringify({ keywords: SAMPLE.keywords, resume: SAMPLE.resume, notes: { tailoring_choices: [], gaps: [], questions: [] }, profile_additions: "" });
+
+test("parseResult accepts fenced JSON with prose and trailing commas", () => {
+  assert.equal(ai.parseResult("Here you go:\n```json\n" + reply + "\n```\nThanks!").resume.name, "Jordan Example");
+  assert.equal(ai.parseResult(reply.replace(/}$/, ",}")).resume.name, "Jordan Example");
+});
+
+test("parseResult explains cut-off and wrong replies", () => {
+  assert.throws(() => ai.parseResult("```json\n" + reply.slice(0, 500)), /cut off/);
+  assert.throws(() => ai.parseResult('{"hello":1}'), /doesn't contain a resume/);
+  assert.throws(() => ai.parseResult("no json here"), /No JSON found/);
+});
+
+test("interview categories are normalized and fit scores clamped", () => {
+  const p = ai.parseInterview(JSON.stringify({ questions: [{ category: "role specific", question: "Q?", answer: {} }, { category: "weakness", question: "Q2?", answer: {} }] }));
+  assert.deepEqual(p.questions.map(q => q.category), ["Role-specific", "Gap"]);
+  const f = ai.parseFit(JSON.stringify({ score: 140, verdict: "nonsense", summary: "s" }));
+  assert.equal(f.score, 100); assert.equal(f.verdict, "Strong fit");
+});
+
+// ------------------------------------------------------------ provider error recognition
+test("provider errors are classified from real-world messages", () => {
+  const cases = [
+    [400, "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.", "credits"],
+    [402, "Insufficient credits. Add more using https://openrouter.ai/credits", "credits"],
+    [429, "Resource has been exhausted (e.g. check quota). RESOURCE_EXHAUSTED", "quota"],
+    [429, "Rate limit reached for model on tokens per day (TPD): Limit 200000", "quota"],
+    [429, "Rate limit reached on requests per minute (RPM): Limit 30", "rate"],
+    [413, "Request too large for model on tokens per minute (TPM)", "too_long"],
+    [529, "Overloaded", "overloaded"],
+    [400, "API key not valid. Please pass a valid API key.", "auth"],
+    [404, "No endpoints found for meta-llama/x:free.", "model"],
+    [403, "Your API key does not have permission to use the specified resource.", "permission"],
+  ];
+  for (const [status, msg, kind] of cases) assert.equal(ai.classify(status, msg), kind, msg);
+  const e = new ai.AIError("credits", "openrouter", "x", 402);
+  assert.match(e.billingUrl, /openrouter\.ai/);
+  assert.equal(e.retryable, false);
+});
+
+// ------------------------------------------------------------ privacy
+test("personal details never reach the prompt and come back in the reply", () => {
+  const db = { profile: "## Contact\n- Name: Jordan Example\n- Phone: (555) 123-4567\n- Email: jordan.example@email.com\n- LinkedIn: linkedin.com/in/jordanexample\n## Experience\n- Cut costs 35% in 2021", resumes: [] };
+  const m = createMask(db);
+  const masked = m.mask(db.profile + "\nJORDAN EXAMPLE, Minneapolis, MN");
+  for (const leak of ["Jordan", "JORDAN", "Example", "555", "jordan.example@", "linkedin.com/in/jordan"]) assert.ok(!masked.includes(leak), `leaked ${leak}`);
+  for (const kept of ["Minneapolis, MN", "35%", "2021"]) assert.ok(masked.includes(kept), `lost ${kept}`);
+  const back = m.unmask({ name: "[[CANDIDATE_NAME]]", email: "[EMAIL_1]", sign: "Best,\n[[FIRST_NAME]]", note: "Call PHONE_1 now" });
+  assert.deepEqual(back, { name: "Jordan Example", email: "jordan.example@email.com", sign: "Best,\nJordan", note: "Call (555) 123-4567 now" });
+});
+
+// ------------------------------------------------------------ storage
+test("old single-key settings migrate, and backups never include API keys", () => {
+  localStorage.setItem("resumewrite.v1", JSON.stringify({ profile: "p", uploads: [], resumes: [], settings: { apiKey: "sk-ant-old", model: "claude-sonnet-5-5" } }));
+  const db = store.load();
+  assert.equal(db.settings.provider, "anthropic");
+  assert.deepEqual(db.settings.keys, { anthropic: "sk-ant-old" });
+  assert.equal(db.settings.models.anthropic, "claude-sonnet-5-5");
+  assert.ok(!("apiKey" in db.settings));
+  const backup = store.exportJson(db);
+  assert.ok(!backup.includes("sk-ant-old"));
+  const back = store.importJson(backup, { ...db, settings: { ...db.settings, keys: { groq: "gsk-mine" } } });
+  assert.deepEqual(back.settings.keys, { groq: "gsk-mine" }, "import keeps this browser's keys");
+});

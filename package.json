@@ -1,0 +1,14 @@
+{
+  "name": "resumewrite",
+  "private": true,
+  "type": "module",
+  "description": "Tailored, ATS-friendly resumes in the browser. The site itself has no build step; this file only runs the tests.",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "serve": "python -m http.server 8766 --directory docs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

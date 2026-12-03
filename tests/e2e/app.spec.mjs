@@ -1,0 +1,156 @@
+// Browser tests for the main user journeys. The AI is never called: copy/paste replies and
+// provider responses are simulated, so these run offline and cost nothing.
+import { test, expect } from "@playwright/test";
+
+const PROFILE = [
+  "# Master Career Profile", "## Contact", "- Name: Jordan Example", "- Phone: (555) 123-4567",
+  "- Email: jordan.example@email.com", "- LinkedIn: linkedin.com/in/jordanexample",
+  "## Experience", "### Senior Data Engineer | Acme Health Analytics | 2021 – Present",
+  "- Built Kafka and Spark streaming pipelines processing 2B events per month",
+  "## Skills", "- Technical / tools: Python, SQL, Spark, Kafka, Snowflake, dbt, Airflow, AWS",
+].join("\n");
+
+/** Start from a known saved state (runs before the app's scripts on every load). */
+async function seed(page, extra = {}) {
+  await page.addInitScript(([profile, extra]) => {
+    if (sessionStorage.getItem("seeded")) return; // seed once per test, keep changes across reloads
+    sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("resumewrite.v1", JSON.stringify({ profile, uploads: [], resumes: [], settings: { welcomed: true, seenVersion: "9.9.9", ...extra } }));
+  }, [PROFILE, extra]);
+}
+/** Collect page errors so every test also checks the console stays clean. */
+function watchErrors(page) {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error" && !/favicon|fonts\.g/.test(m.text())) errors.push(m.text()); });
+  return errors;
+}
+const sampleReply = page => page.evaluate(async () => {
+  const { SAMPLE } = await import("./js/sample.js");
+  const resume = structuredClone(SAMPLE.resume);
+  Object.assign(resume, { name: "[[CANDIDATE_NAME]]" });
+  resume.contact = { ...resume.contact, email: "[[EMAIL_1]]" };
+  return { jd: SAMPLE.jd, reply: JSON.stringify({ keywords: SAMPLE.keywords, resume, notes: { tailoring_choices: [], gaps: [], questions: [] }, profile_additions: "" }) };
+});
+
+test("first visit shows the welcome screen without errors", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./");
+  await expect(page.locator("#view-welcome")).toHaveClass(/active/);
+  await expect(page.locator("#ver-label")).toHaveText(/^v\d+\.\d+\.\d+$/);
+  await page.click("#btn-start");
+  await expect(page.locator("#view-profile")).toHaveClass(/active/);
+  expect(errors).toEqual([]);
+});
+
+test("the example resume renders, scores 100, and downloads", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await expect(page.locator("#view-review")).toHaveClass(/active/);
+  await expect(page.locator("#r-ring [data-n]")).toHaveAttribute("data-n", "100");
+  await expect(page.locator("#r-kw .kw.ok")).toHaveCount(13);
+  await expect(page.locator("#pdf")).toHaveAttribute("src", /^blob:/);
+  const download = page.waitForEvent("download");
+  await page.click('[data-dl="docx"]');
+  expect((await download).suggestedFilename()).toBe("Jordan_Example_Resume.docx");
+  expect(errors).toEqual([]);
+});
+
+test("copy/paste generation hides personal details and restores them", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  const { jd, reply } = await sampleReply(page);
+  await page.click('nav.tabs [data-view="job"]');
+  await page.fill("#j-role", "Senior Data Engineer");
+  await page.fill("#j-company", "Northwind Health");
+  await page.fill("#j-jd", jd);
+  await page.click("#btn-gen");
+  await expect(page.locator("#cp-dlg")).toBeVisible();
+  const prompt = await page.inputValue("#cp-prompt");
+  for (const leak of ["Jordan", "jordan.example@", "555", "linkedin.com/in/jordan"]) expect(prompt).not.toContain(leak);
+  await expect(page.locator("#cp-privacy")).toBeVisible();
+  await page.fill("#cp-reply", reply);
+  await expect(page.locator("#cp-check")).toHaveClass(/ok/);
+  await page.click("#cp-apply");
+  await expect(page.locator("#view-review")).toHaveClass(/active/);
+  const saved = await page.evaluate(() => window.__rw.db.resumes[0].resume);
+  expect(saved.name).toBe("Jordan Example");
+  expect(saved.contact.email).toBe("jordan.example@email.com");
+  expect(errors).toEqual([]);
+});
+
+test("cancelling the copy/paste window re-enables the button", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.click('nav.tabs [data-view="job"]');
+  await page.fill("#j-jd", "Data Engineer. Python, SQL, Spark, Kafka. ".repeat(5));
+  await page.click("#btn-gen");
+  await expect(page.locator("#cp-dlg")).toBeVisible();
+  await page.click("#cp-dlg [data-close]");
+  await expect(page.locator("#btn-gen")).toBeEnabled();
+});
+
+test("templates switch and keep the resume ATS-readable", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  for (const t of ["modern", "compact", "executive", "classic"]) {
+    await page.click(`#tpl-grid [data-tpl="${t}"]`);
+    await expect(page.locator(`#tpl-grid [data-tpl="${t}"]`)).toHaveClass(/sel/);
+    const r = await page.evaluate(async () => {
+      const it = window.__rw.db.resumes[0], out = await window.__rw.renderAll(it.resume);
+      const { pdfText } = await import("./js/extract.js");
+      const text = await pdfText(new Uint8Array(await out.pdf.arrayBuffer()));
+      return { template: it.resume.template, pages: out.pages, score: window.__rw.scoreResume(it.jd, text, it.keywords).score };
+    });
+    expect(r).toEqual({ template: t, pages: 1, score: 100 });
+  }
+});
+
+test("tracker: status changes update the board and stats", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await page.click("#btn-tracker");
+  await expect(page.locator('.col[data-col="saved"] .tcard')).toHaveCount(1);
+  await page.selectOption(".tcard .tc-status", "interview");
+  await expect(page.locator('.col[data-col="interview"] .tcard')).toHaveCount(1);
+  await expect(page.locator("#tr-stats .stat.c-interview b")).toHaveText("1");
+});
+
+test("delete can be undone", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await page.click("#btn-del");
+  await expect(page.locator("#hist li[data-id]")).toHaveCount(0);
+  await page.click("#toast .toast-btn");
+  await expect(page.locator("#hist li[data-id]")).toHaveCount(1);
+});
+
+test("an out-of-credit provider error offers the right fixes", async ({ page }) => {
+  await seed(page, { provider: "openrouter", keys: { openrouter: "sk-or-test" }, models: { openrouter: "openai/gpt-oss-120b:free" } });
+  await page.route("https://openrouter.ai/**", route => route.fulfill({ status: 402, contentType: "application/json",
+    body: JSON.stringify({ error: { code: 402, message: "Insufficient credits. Add more using https://openrouter.ai/credits" } }) }));
+  await page.goto("./");
+  await page.click('nav.tabs [data-view="job"]');
+  await page.fill("#j-jd", "Data Engineer. Python, SQL, Spark, Kafka. ".repeat(5));
+  await page.click("#btn-gen");
+  await expect(page.locator("#task-gen [data-l]")).toHaveText(/out of credit/);
+  await expect(page.locator("#task-gen .err-acts a")).toHaveAttribute("href", /openrouter\.ai\/settings\/credits/);
+  await page.click('#task-gen [data-act="copy"]');
+  await expect(page.locator("#cp-dlg")).toBeVisible(); // same task continues through copy/paste
+});
+
+test("a job sent by the bookmark is filled in", async ({ page }) => {
+  await seed(page);
+  const job = { t: "Staff Data Engineer - Fabrikam Health | LinkedIn", r: "", c: "", u: "https://www.linkedin.com/jobs/view/1", j: "We need Kafka experts.\n\n- Build pipelines" };
+  await page.goto("./#import=" + encodeURIComponent(JSON.stringify(job)));
+  await expect(page.locator("#view-job")).toHaveClass(/active/);
+  await expect(page.locator("#j-role")).toHaveValue("Staff Data Engineer");
+  await expect(page.locator("#j-company")).toHaveValue("Fabrikam Health");
+  await expect(page.locator("#j-url")).toHaveValue(job.u);
+});

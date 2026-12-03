@@ -11,3 +11,9 @@ resumewrite-backup-*.json
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Test tooling
+node_modules/
+playwright-report/
+test-results/
+package-lock.json
