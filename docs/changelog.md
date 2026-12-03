@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-02
+### Changed
+- **Faster first load**: the page now downloads about 380 KB before it's ready instead of about 2.2 MB, and is ready
+  roughly 2-3x sooner. The PDF and Word builders load quietly in the background once the page is idle, and the reader
+  for uploaded .docx files loads only when you upload one. The web font no longer holds up the first paint.
+
 ## [1.17.1] - 2026-12-02
 ### Added
 - **Install as an app**: an "Install app" button (Chrome, Edge, Android) gives ResumeWrite its own window and icon.
@@ -255,7 +261,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/lance6x5/resumewrite/compare/v1.17.1...v1.18.0
 [1.17.1]: https://github.com/lance6x5/resumewrite/compare/v1.17.0...v1.17.1
 [1.16.0]: https://github.com/lance6x5/resumewrite/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/lance6x5/resumewrite/compare/v1.14.1...v1.15.0

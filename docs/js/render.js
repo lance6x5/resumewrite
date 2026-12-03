@@ -1,6 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
+import { need } from "./lazy.js?v=1.18.0";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",
@@ -373,12 +374,14 @@ export function buildCoverPdf(d, c, meta, size = 11) {
 }
 
 export async function renderCover(d, c, meta) {
+  await need("jspdf", "docx");
   return { pdf: buildCoverPdf(d, c, meta), docx: await buildCoverDocx(d, c, meta),
     txt: new Blob([coverText(d, c, meta)], { type: "text/plain;charset=utf-8" }), base: baseName(d).replace(/_Resume$/, "_Cover_Letter") };
 }
 
 // ---------------------------------------------------------------- interview prep sheet (Word)
 export async function buildPrepDocx(title, p, state = {}) {
+  await need("docx");
   const { Document, Packer, Paragraph, TextRun, HeadingLevel, LevelFormat, AlignmentType } = window.docx;
   const run = (text, o = {}) => new TextRun({ text, bold: o.bold, italics: o.italics, color: o.color });
   const para = (runs, o = {}) => new Paragraph({ children: Array.isArray(runs) ? runs : [run(runs)], spacing: { after: o.after ?? 60 }, ...(o.bullet ? { numbering: { reference: "b", level: 0 } } : {}), ...(o.heading ? { heading: o.heading } : {}) });
@@ -404,6 +407,7 @@ export async function buildPrepDocx(title, p, state = {}) {
 
 /** Render all three formats. */
 export async function renderAll(d) {
+  await need("jspdf", "docx");
   const pdf = buildPdf(d);
   const docx = await buildDocx(d, pdf.size);
   const txt = new Blob([toText(d)], { type: "text/plain;charset=utf-8" });

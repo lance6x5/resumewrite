@@ -1,15 +1,16 @@
-import * as store from "./store.js?v=1.17.1";
-import { extractText } from "./extract.js?v=1.17.1";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.17.1";
-import { scoreResume, matchTerms } from "./ats.js?v=1.17.1";
-import * as ai from "./ai.js?v=1.17.1";
-import { SAMPLE } from "./sample.js?v=1.17.1";
-import * as fx from "./fx.js?v=1.17.1";
-import { createMask } from "./privacy.js?v=1.17.1";
-import * as autosave from "./autosave.js?v=1.17.1";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.17.1";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.17.1";
-import { VERSION, RELEASED } from "./version.js?v=1.17.1";
+import * as store from "./store.js?v=1.18.0";
+import { extractText } from "./extract.js?v=1.18.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.18.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.18.0";
+import * as ai from "./ai.js?v=1.18.0";
+import { SAMPLE } from "./sample.js?v=1.18.0";
+import * as fx from "./fx.js?v=1.18.0";
+import { createMask } from "./privacy.js?v=1.18.0";
+import * as autosave from "./autosave.js?v=1.18.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.18.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.18.0";
+import { VERSION, RELEASED } from "./version.js?v=1.18.0";
+import { preload } from "./lazy.js?v=1.18.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1703,5 +1704,6 @@ openShortcut(); addEventListener("hashchange", openShortcut);
 
 // a job sent from the "Send to ResumeWrite" bookmark (also when the app is already open in this tab)
 importFromHash();
+preload(); // fetch the PDF/Word builders in the background once the page is idle
 addEventListener("hashchange", importFromHash);
 window.__rw = { get db() { return db; }, scoreResume, renderAll, ai }; // for debugging / self-tests

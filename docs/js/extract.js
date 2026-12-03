@@ -1,4 +1,5 @@
 // Extract plain text from uploaded resumes (PDF, DOCX, TXT, MD) in the browser.
+import { need } from "./lazy.js?v=1.18.0";
 
 let pdfjs = null;
 async function loadPdfJs() {
@@ -29,7 +30,7 @@ async function pdfText(buf) {
 export async function extractText(file) {
   const ext = file.name.split(".").pop().toLowerCase();
   if (ext === "pdf") return pdfText(new Uint8Array(await file.arrayBuffer()));
-  if (ext === "docx") return (await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+  if (ext === "docx") { await need("mammoth"); return (await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value; }
   if (ext === "txt" || ext === "md") return file.text();
   throw new Error("Upload a PDF, DOCX, TXT, or MD file.");
 }

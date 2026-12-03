@@ -58,6 +58,23 @@ test("the example resume renders, scores 100, and downloads", async ({ page }) =
   expect(errors).toEqual([]);
 });
 
+test.describe("first load", () => {
+  test.use({ serviceWorkers: "block" }); // the offline cache fetches everything on install; keep it out of the count
+  test("the big libraries load only when needed, and the first preview still works", async ({ page }) => {
+    const errors = watchErrors(page), vendor = [];
+    page.on("request", r => { if (r.url().includes("/vendor/")) vendor.push(r.url().split("/").pop().split("?")[0]); });
+    await page.addInitScript(() => { window.requestIdleCallback = () => 0; }); // no background warm-up: the first render must fetch them itself
+    await seed(page);
+    await page.goto("./");
+    await page.waitForLoadState("load");
+    expect(vendor).toEqual([]);
+    await page.click("#load-sample");
+    await expect(page.locator("#pdf")).toHaveAttribute("src", /^blob:/);
+    expect(vendor.sort()).toEqual(["docx.iife.js", "jspdf.umd.min.js"]); // the .docx reader stays unloaded until someone uploads one
+    expect(errors).toEqual([]);
+  });
+});
+
 test("copy/paste generation hides personal details and restores them", async ({ page }) => {
   const errors = watchErrors(page);
   await seed(page);
