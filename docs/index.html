@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.10.0">
-<link rel="stylesheet" href="fx.css?v=1.10.0">
-<link rel="stylesheet" href="features.css?v=1.10.0">
-<link rel="stylesheet" href="motion.css?v=1.10.0">
+<link rel="stylesheet" href="app.css?v=1.11.0">
+<link rel="stylesheet" href="fx.css?v=1.11.0">
+<link rel="stylesheet" href="features.css?v=1.11.0">
+<link rel="stylesheet" href="motion.css?v=1.11.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.10.0"></script>
+<script type="module" src="js/app.js?v=1.11.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -160,6 +160,15 @@
             <div class="fit-card" id="fit-result" hidden></div>
             <div class="task" id="task-gen"></div>
           </div>
+          <details class="card fold" id="import-fold">
+            <summary><span class="ci">⚡</span><div><h2>One-click import from job sites</h2><p class="sub">Add a button to your browser that sends any job posting here, already filled in.</p></div></summary>
+            <ol class="howto">
+              <li>Show your bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>, or <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on Mac).</li>
+              <li>Drag this button onto it: <a class="bookmarklet" id="bookmarklet" href="#" title="Drag me to your bookmarks bar">📥 Send to ResumeWrite</a></li>
+              <li>On any job posting (LinkedIn, Indeed, Greenhouse, Lever, Workday…), click it. For the most accurate result, highlight the job description first.</li>
+            </ol>
+            <p class="hint">It reads the page in your browser and opens ResumeWrite in a new tab. Nothing is sent anywhere else. On some sites the button reads only what's visible on the page.</p>
+          </details>
           <details class="card fold">
             <summary><span class="ci">📊</span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No AI needed.</p></div></summary>
             <div class="row" style="margin-top:12px">
@@ -240,6 +249,8 @@
           <button class="btn primary" data-dl="docx" title="Best for uploading to job portals">⬇ Word (.docx)</button>
           <button class="btn" data-dl="pdf">⬇ PDF</button>
           <button class="btn" data-dl="txt" title="For 'paste your resume' boxes">⬇ Text</button>
+          <button class="btn" id="btn-dup" title="Copy this resume as the starting point for a similar job">⧉ Duplicate</button>
+          <button class="btn" id="btn-history" title="See and compare earlier versions">🕘 History</button>
           <span class="dl-sep" aria-hidden="true"></span>
           <button class="btn danger del-btn" id="btn-del" title="Delete this tailored resume and its cover letter">🗑 Delete</button>
         </div>
@@ -467,6 +478,32 @@
       </li>
     </ol>
     <div class="row end"><button class="btn primary lg" id="cp-apply" disabled>Apply reply</button></div>
+  </div>
+</dialog>
+
+<!-- Duplicate / re-target -->
+<dialog id="dup-dlg" class="wide">
+  <div class="dh"><h2>Duplicate this resume</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <p class="sub">Start a similar application from this resume instead of from scratch. Paste the new job and the AI re-targets the copy; leave it empty to just make a copy.</p>
+    <div class="f5">
+      <div class="w3"><label for="dup-company">Company</label><input type="text" id="dup-company"></div>
+      <div class="w3"><label for="dup-role">Role title</label><input type="text" id="dup-role"></div>
+      <div class="w6"><label for="dup-jd">New job description <span class="hint">(optional)</span></label><textarea id="dup-jd" rows="8" placeholder="Paste the new posting to re-target the copy…"></textarea></div>
+    </div>
+    <div class="row end" style="margin-top:14px"><button class="btn" id="dup-plain">Just duplicate</button><button class="btn primary" id="dup-go">✨ Duplicate &amp; re-target</button></div>
+  </div>
+</dialog>
+
+<!-- Version history -->
+<dialog id="ver-dlg" class="xwide">
+  <div class="dh"><h2>Version history</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="db ver-db">
+    <div class="ver-list" id="ver-list"></div>
+    <div class="ver-diff">
+      <div class="ver-diff-h" id="ver-diff-h"></div>
+      <div class="diff" id="ver-diff"><p class="hint">Pick a version to compare it with the current resume.</p></div>
+    </div>
   </div>
 </dialog>
 

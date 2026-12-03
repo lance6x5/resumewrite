@@ -1,11 +1,11 @@
-import * as store from "./store.js?v=1.10.0";
-import { extractText } from "./extract.js?v=1.10.0";
-import { renderAll, renderCover, buildPrepDocx, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.10.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.10.0";
-import * as ai from "./ai.js?v=1.10.0";
-import { SAMPLE } from "./sample.js?v=1.10.0";
-import * as fx from "./fx.js?v=1.10.0";
-import { VERSION, RELEASED } from "./version.js?v=1.10.0";
+import * as store from "./store.js?v=1.11.0";
+import { extractText } from "./extract.js?v=1.11.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.11.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.11.0";
+import * as ai from "./ai.js?v=1.11.0";
+import { SAMPLE } from "./sample.js?v=1.11.0";
+import * as fx from "./fx.js?v=1.11.0";
+import { VERSION, RELEASED } from "./version.js?v=1.11.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -441,6 +441,7 @@ $("#btn-gen").onclick = async () => {
         if (s2.score < s.score) { Object.assign(it, before); t.log("Kept the first version (it scored higher)."); }
       } catch (e) { Object.assign(it, before); t.log(`Improvement pass skipped (${e.title || e.message}). Kept the first version.`); }
     }
+    snapshot(it, "Generated");
     db.resumes.unshift(it); persist(); paintHistory();
     t?.done("Your tailored resume is ready");
     state.celebrate = true;
@@ -540,9 +541,11 @@ $("#btn-save").onclick = async () => {
   const it = item(); if (!it) return;
   const btn = $("#btn-save"); btn.disabled = true; btn.textContent = "Rendering…";
   try {
+    ensureBase(it);
     it.resume = structuredClone(state.resume);
     const s = scoreResume(it.jd, it.resume, it.keywords);
     it.report = s.report; it.score = s.score; it.modified = Date.now();
+    snapshot(it, "Edited by you");
     persist(); paintReview(it); paintHistory();
     $("#raw").value = JSON.stringify(state.resume, null, 2);
     const out = await renderFiles(it);
@@ -561,7 +564,9 @@ $("#btn-rev").onclick = async () => {
     let result;
     if (auto) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
     else result = await exchange("Revise with a chatbot", lite => ai.copyPasteText("revise", ai.revisePrompt(db, it, fb, lite), lite), ai.parseResult, ai.describeResult);
+    ensureBase(it);
     await finalize(it, result, t);
+    snapshot(it, fb === RETARGET ? "Re-targeted by AI" : `AI revision: ${fb.length > 48 ? fb.slice(0, 48) + "…" : fb}`);
     persist(); paintHistory(); $("#feedback").value = "";
     t?.done("Revised");
     state.celebrate = true;
@@ -1079,6 +1084,157 @@ $("#btn-li").onclick = async () => {
   btn.disabled = false;
 };
 
+// ------------------------------------------------------------ version history
+const MAX_VERSIONS = 15;
+/** Record the resume's current content as a version (skips if unchanged). */
+function snapshot(it, label) {
+  const v = it.versions ||= [];
+  if (v.length && JSON.stringify(v.at(-1).resume) === JSON.stringify(it.resume)) return;
+  v.push({ at: Date.now(), label, resume: structuredClone(it.resume), score: it.score });
+  if (v.length > MAX_VERSIONS) v.splice(0, v.length - MAX_VERSIONS);
+}
+// resumes made before version history existed get their current state saved before the first change
+const ensureBase = it => { if (!it.versions?.length) snapshot(it, "Earlier version"); };
+
+// side-by-side diff: line-level LCS, then word-level highlights inside changed lines
+function lcs(a, b) {
+  const n = a.length, m = b.length, dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { ops.push(["eq", a[i++], b[j++]]); }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) ops.push(["del", a[i++]]);
+    else ops.push(["add", null, b[j++]]);
+  }
+  while (i < n) ops.push(["del", a[i++]]);
+  while (j < m) ops.push(["add", null, b[j++]]);
+  return ops;
+}
+function wordDiff(x, y) {
+  const ops = lcs(x.split(/(\s+)/), y.split(/(\s+)/));
+  return [ops.map(([t, a]) => t === "eq" ? esc(a) : t === "del" ? `<del>${esc(a)}</del>` : "").join(""),
+          ops.map(([t, a, b]) => t === "eq" ? esc(b) : t === "add" ? `<ins>${esc(b)}</ins>` : "").join("")];
+}
+function diffRows(oldText, newText) {
+  const ops = lcs(oldText.split("\n"), newText.split("\n")), rows = [];
+  for (let k = 0; k < ops.length;) {
+    if (ops[k][0] === "eq") { rows.push(["eq", esc(ops[k][1]), esc(ops[k][2])]); k++; continue; }
+    const dels = [], adds = [];
+    while (k < ops.length && ops[k][0] !== "eq") { ops[k][0] === "del" ? dels.push(ops[k][1]) : adds.push(ops[k][2]); k++; }
+    for (let q = 0; q < Math.max(dels.length, adds.length); q++) {
+      const d = dels[q], a = adds[q];
+      if (d != null && a != null) rows.push(["chg", ...wordDiff(d, a)]);
+      else if (d != null) rows.push(["del", `<del>${esc(d)}</del>`, ""]);
+      else rows.push(["add", "", `<ins>${esc(a)}</ins>`]);
+    }
+  }
+  return rows;
+}
+function renderDiff(oldResume, newResume) {
+  const rows = diffRows(toText(oldResume), toText(newResume));
+  const changed = rows.map(r => r[0] !== "eq");
+  const near = i => changed.slice(Math.max(0, i - 2), i + 3).some(Boolean); // keep 2 lines of context
+  let html = "", hidden = 0;
+  const flush = () => { if (hidden) { html += `<div class="drow fold" data-fold>⋯ ${hidden} unchanged line${hidden > 1 ? "s" : ""}</div>`; hidden = 0; } };
+  rows.forEach((r, i) => {
+    if (r[0] === "eq" && !near(i)) { hidden++; html += `<div class="drow eq hide">${`<div>${r[1] || "&nbsp;"}</div><div>${r[2] || "&nbsp;"}</div>`}</div>`; return; }
+    flush(); html += `<div class="drow ${r[0]}"><div>${r[1] || "&nbsp;"}</div><div>${r[2] || "&nbsp;"}</div></div>`;
+  });
+  flush();
+  const adds = rows.filter(r => r[0] === "add" || r[0] === "chg").length, dels = rows.filter(r => r[0] === "del" || r[0] === "chg").length;
+  return { html: rows.some(r => r[0] !== "eq") ? html : '<p class="hint">No differences in content.</p>', adds, dels };
+}
+function openHistory() {
+  const it = item(); if (!it) return;
+  const v = it.versions || [];
+  const fmt = t => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  $("#ver-list").innerHTML = `<div class="ver cur"><b>Current</b><span class="hint">${it.score != null ? `ATS ${it.score}` : ""}</span></div>` +
+    (v.length ? v.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => `<div class="ver" data-v="${i}">
+      <div><b>${esc(x.label)}</b><div class="hint">${fmt(x.at)}${x.score != null ? ` · ATS ${x.score}` : ""}</div></div>
+      <div class="row tight"><button class="btn small" data-cmp="${i}">Compare</button><button class="btn small ghost" data-restore="${i}">Restore</button></div></div>`).join("")
+    : '<p class="hint">No earlier versions yet. Each generate, AI revision, and saved edit is recorded from now on.</p>');
+  $("#ver-diff-h").innerHTML = ""; $("#ver-diff").innerHTML = '<p class="hint">Pick a version to compare it with the current resume.</p>';
+  $$("#ver-list [data-cmp]").forEach(b => b.onclick = () => {
+    const x = v[+b.dataset.cmp], d = renderDiff(x.resume, it.resume);
+    $$("#ver-list .ver").forEach(el => el.classList.toggle("sel", el.dataset.v === b.dataset.cmp));
+    $("#ver-diff-h").innerHTML = `<div><b>${esc(x.label)}</b> <span class="hint">${fmt(x.at)}</span></div><div class="dstat"><span class="minus">−${d.dels}</span> <span class="plus">+${d.adds}</span> lines</div><div><b>Current</b></div>`;
+    $("#ver-diff").innerHTML = d.html;
+    $$("#ver-diff [data-fold]").forEach(f => f.onclick = () => { $$("#ver-diff .hide").forEach(h => h.classList.remove("hide")); $$("#ver-diff [data-fold]").forEach(z => z.remove()); });
+  });
+  $$("#ver-list [data-restore]").forEach(b => b.onclick = async () => {
+    const x = v[+b.dataset.restore];
+    if (!confirm(`Restore "${x.label}" from ${fmt(x.at)}? Your current version stays in the history, so you can switch back.`)) return;
+    ensureBase(it); snapshot(it, "Before restore");
+    it.resume = structuredClone(x.resume);
+    const s = scoreResume(it.jd, it.resume, it.keywords); it.report = s.report; it.score = s.score; it.modified = Date.now();
+    snapshot(it, `Restored: ${x.label}`); persist();
+    $("#ver-dlg").close(); paintHistory(); await openItem(it.id); toast("Version restored");
+  });
+  $("#ver-dlg").showModal();
+}
+$("#btn-history").onclick = openHistory;
+
+// ------------------------------------------------------------ duplicate & re-target
+const RETARGET = "Re-target this resume to the new job description above. Re-derive the keywords for THIS job, update the headline and summary for this role, and reorder and reword skills and experience around its requirements. Keep every fact truthful and from the profile.";
+$("#btn-dup").onclick = () => {
+  const it = item(); if (!it) return;
+  $("#dup-company").value = it.company || ""; $("#dup-role").value = it.role || ""; $("#dup-jd").value = "";
+  $("#dup-dlg").showModal();
+};
+function duplicate(retarget) {
+  const it = item(); if (!it) return;
+  const company = $("#dup-company").value.trim(), role = $("#dup-role").value.trim(), jd = $("#dup-jd").value.trim();
+  if (retarget && jd.length < 80) return toast("Paste the new job description to re-target, or use Just duplicate.", true);
+  const copy = structuredClone(it);
+  for (const k of ["cover", "prep", "outreach", "fit"]) delete copy[k];
+  Object.assign(copy, { id: store.newId(), created: Date.now(), modified: Date.now(), company: company || it.company, role: role || it.role });
+  copy.title = [copy.role || "Target role", copy.company].filter(Boolean).join(" at ") + (retarget || company !== it.company || role !== it.role ? "" : " (copy)");
+  if (retarget) { copy.jd = `# ${copy.title}\n\n${jd}`; copy.keywords = {}; const s = scoreResume(copy.jd, copy.resume); copy.report = s.report; copy.score = s.score; }
+  copy.app = { status: "saved", history: [{ status: "saved", at: Date.now(), note: `Duplicated from ${it.title}` }] };
+  copy.versions = []; snapshot(copy, `Duplicated from ${it.title}`);
+  db.resumes.unshift(copy); persist(); paintHistory();
+  $("#dup-dlg").close();
+  openItem(copy.id).then(() => {
+    if (!retarget) return toast("Duplicated. Edit away; the original is unchanged.");
+    $("#feedback").value = RETARGET; $("#btn-rev").click();
+  });
+}
+$("#dup-plain").onclick = () => duplicate(false);
+$("#dup-go").onclick = () => duplicate(true);
+
+// ------------------------------------------------------------ one-click import (bookmarklet)
+const APP_URL = location.origin + location.pathname;
+// runs on the job site: prefers schema.org JobPosting data, then the user's selection, then the page's main content
+const BOOKMARKLET = `(()=>{try{let r='',c='',j='';for(const s of document.querySelectorAll('script[type="application/ld+json"]')){try{let d=JSON.parse(s.textContent);d=[].concat(d['@graph']||d);for(const x of d){if(x&&/JobPosting/.test(String(x['@type']))){r=x.title||r;const o=x.hiringOrganization;c=(o&&(o.name||o))||c;const h=String(x.description||'').replace(/<li[^>]*>/gi,'\\n- ').replace(/<(br|\\/p|\\/div|\\/h[1-6]|\\/ul|\\/ol)[^>]*>/gi,'\\n');j=new DOMParser().parseFromString(h,'text/html').body.textContent||j}}}catch(e){}}const sel=String(getSelection()).trim();if(sel.length>150)j=sel;if(!j){const m=document.querySelector('[class*=description],[id*=description],[class*=job-details],main,article')||document.body;j=m.innerText}const p={t:document.title,r:r,c:typeof c==='string'?c:'',u:location.href,j:j.slice(0,40000)};window.open(${JSON.stringify(APP_URL)}+'#import='+encodeURIComponent(JSON.stringify(p)),'_blank')}catch(e){alert('ResumeWrite import failed: '+e.message)}})()`;
+$("#bookmarklet").href = "javascript:" + encodeURIComponent(BOOKMARKLET);
+$("#bookmarklet").onclick = e => { e.preventDefault(); toast("Drag this button to your bookmarks bar, then click it on a job posting.", true); };
+
+const SITE_WORDS = /^(linkedin|indeed|glassdoor|ziprecruiter|monster|workday|greenhouse|lever|careers?|jobs?|job board|apply|wellfound|dice|smartrecruiters|icims)$/i;
+function guessFromTitle(t = "") {
+  t = t.replace(/^(job application for|application for|apply for|apply to)\s+/i, "");
+  const parts = t.split(/\s+[|\-–—·]\s+/).map(s => s.trim())
+    .filter(s => s && !SITE_WORDS.test(s.replace(/\.(com|io|co|ai|net|org)$/i, "")) && !/^(job application for|apply for)$/i.test(s));
+  if (parts.length >= 2) return [parts[0].replace(/^(job application for|apply for)\s+/i, ""), parts[1]];
+  const at = (parts[0] || "").match(/^(.*?)\s+(?:at|@)\s+(.*)$/i);
+  return at ? [at[1], at[2]] : [parts[0] || "", ""];
+}
+function importFromHash() {
+  const m = location.hash.match(/^#import=(.+)$/);
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  let p;
+  try { p = JSON.parse(decodeURIComponent(m[1])); } catch { toast("Couldn't read the imported job.", true); return false; }
+  const [role, company] = guessFromTitle(p.t);
+  $("#j-role").value = (p.r || role || "").trim(); $("#j-company").value = (p.c || company || "").trim();
+  $("#j-jd").value = String(p.j || "").replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  $("#j-url").value = p.u || "";
+  db.settings.welcomed = true; persist();
+  show("job"); paintQuickFit();
+  let host = ""; try { host = new URL(p.u).hostname.replace(/^www\./, ""); } catch { /* no url */ }
+  toast(`Job imported${host ? ` from ${host}` : ""}. Check the details, then generate.`);
+  return true;
+}
+
 // ------------------------------------------------------------ editor
 const LISTS = {
   experience: { label: "Experience", add: "role", summary: x => [x.title, x.company].filter(Boolean).join(" — "),
@@ -1205,4 +1361,7 @@ fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Softwar
 fx.tilt($(".hero-art"), $(".paper"));
 // first visit: show the welcome screen
 if (!db.settings.welcomed && !db.resumes.length && profileEmpty()) show("welcome");
+// a job sent from the "Send to ResumeWrite" bookmark (also when the app is already open in this tab)
+importFromHash();
+addEventListener("hashchange", importFromHash);
 window.__rw = { get db() { return db; }, scoreResume, renderAll, ai }; // for debugging / self-tests

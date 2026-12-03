@@ -12,6 +12,20 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-02
+### Added
+- **Duplicate & re-target**: copy a tailored resume as the starting point for a similar job. Paste the new
+  posting and the AI re-targets the copy (new keywords, headline, summary, ordering), or just make a copy.
+  The original, its cover letter, and its interview kit stay untouched.
+- **Version history**: every generate, AI revision, saved edit, re-target, and restore is kept (last 15 per
+  resume). Compare any version with the current one side by side, with removed words in red and added words in
+  green and unchanged stretches folded, and restore any version in one click. Restoring keeps your current
+  version in the history.
+- **One-click import from job sites**: drag "Send to ResumeWrite" to your bookmarks bar, then click it on a job
+  posting (LinkedIn, Indeed, Greenhouse, Lever, Workday, and others). The title, company, link, and description
+  arrive already filled in. It reads the page's structured job data when available, otherwise your highlighted
+  text or the page's main content. It runs in your browser and sends nothing anywhere else.
+
 ## [1.10.0] - 2026-12-02
 ### Added
 - **Resume templates**: Classic, Modern (left-aligned with an accent bar), Compact (tighter, fits more), and
@@ -169,7 +183,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/lance6x5/resumewrite/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/lance6x5/resumewrite/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/lance6x5/resumewrite/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/lance6x5/resumewrite/compare/v1.7.0...v1.8.0
