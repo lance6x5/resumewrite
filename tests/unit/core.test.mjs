@@ -261,3 +261,17 @@ test("reader output is cleaned down to the posting text", () => {
   assert.ok(t.startsWith("# Data Engineer") && t.includes("Apply via our site.") && t.includes("Build pipelines."));
   assert.ok(!t.includes(NL + NL + NL));
 });
+
+// ------------------------------------------------------------ keyword advice
+test("missing keywords are matched to where the profile already backs them up", async () => {
+  const { advise } = await import("../../docs/js/advice.js");
+  const profile = ["## Experience", "### Senior Data Engineer | Acme Health | Mar 2021 - Present",
+    "- Orchestrated 120+ Airflow DAGs and Terraform on AWS", "## Skills", "- Python, SQL"].join(String.fromCharCode(10));
+  const [tf, dbt, py] = advise(profile, ["Terraform", "dbt", { term: "Python", aliases: [] }]);
+  assert.equal(tf.found, true);
+  assert.equal(tf.where, "Senior Data Engineer, Acme Health");
+  assert.match(tf.snippet, /Terraform on AWS/);
+  assert.equal(dbt.found, false);
+  assert.equal(py.found, true);
+  assert.equal(py.where, "Skills");
+});

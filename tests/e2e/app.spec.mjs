@@ -144,7 +144,7 @@ test("a job link can be read without any key, after asking once", async ({ page 
   await seed(page);
   await page.goto("./");
   await page.click('nav.tabs [data-view="job"]');
-  await page.locator("details.more summary").click();
+  await page.locator("details.more", { has: page.locator("#j-url") }).locator("summary").click();
   await page.fill("#j-url", "https://jobs.example.com/1");
   await page.click("#btn-readlink");
   await expect(page.locator("#j-jd")).toHaveValue(/Data Engineer at Initech/);
@@ -155,6 +155,30 @@ test("a job link can be read without any key, after asking once", async ({ page 
   await page.fill("#j-jd", ""); await page.click("#btn-readlink"); // second use: no new question
   await expect(page.locator("#j-jd")).toHaveValue(/Initech/);
   expect(asked.length).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("missing keywords come with plain advice on where they honestly fit", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  // strip the example down so most must-have keywords are missing, save it, and reopen it
+  await page.evaluate(() => {
+    const db = window.__rw.db, r = db.resumes[0].resume;
+    r.summary = "Analyst."; r.skills = [{ category: "Core", items: ["Python"] }];
+    for (const e of r.experience) e.bullets = ["Wrote reports."];
+    localStorage.setItem("resumewrite.v1", JSON.stringify(db));
+  });
+  await page.reload();
+  await page.locator("#hist li[data-id]").first().click();
+  const plan = page.locator("#r-kw .adv-plan");
+  await expect(plan).toBeVisible();
+  await plan.locator("summary").click();
+  await expect(plan.locator(".adv-yes").first()).toContainText("Your profile already backs this up");
+  await expect(plan.locator(".adv-no").first()).toContainText("Not in your profile");
+  await plan.locator("[data-adv]").first().click();
+  await expect(page.locator("#feedback")).toHaveValue(/Work .* into my .* bullets, using only what my profile says/);
   expect(errors).toEqual([]);
 });
 

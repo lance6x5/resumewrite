@@ -12,6 +12,17 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-03
+### Added
+- **Plain-language help for missing keywords**: under the keyword chips, a new "Where each missing keyword could honestly go" list
+  says, for each one, whether your own profile already backs it up (and where, with the line from your profile) or whether it isn't
+  there, so you only add what's true. "Work it in" drafts the request for you. Free and instant, no AI.
+
+### Fixed
+- v1.23.0, v1.24.0 and v1.24.1 were never put online: the automatic release tests stopped each one because of mistakes in the tests
+  themselves (not in the app). Their features are all included in this version: **Improve one bullet** and
+  **Read a job link with any AI option**.
+
 ## [1.24.1] - 2026-12-03
 ### Fixed
 - v1.23.0 and v1.24.0 were never put online because one of the automatic release tests failed (a mistake in the test, not in the
@@ -308,7 +319,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.24.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.25.0...HEAD
+[1.25.0]: https://github.com/lance6x5/resumewrite/compare/v1.24.1...v1.25.0
 [1.24.1]: https://github.com/lance6x5/resumewrite/compare/v1.24.0...v1.24.1
 [1.24.0]: https://github.com/lance6x5/resumewrite/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/lance6x5/resumewrite/compare/v1.22.0...v1.23.0

@@ -1,18 +1,19 @@
-import * as store from "./store.js?v=1.24.1";
-import { extractText } from "./extract.js?v=1.24.1";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.24.1";
-import { scoreResume, matchTerms } from "./ats.js?v=1.24.1";
-import * as ai from "./ai.js?v=1.24.1";
-import { SAMPLE } from "./sample.js?v=1.24.1";
-import * as fx from "./fx.js?v=1.24.1";
-import { createMask } from "./privacy.js?v=1.24.1";
-import * as autosave from "./autosave.js?v=1.24.1";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.24.1";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.24.1";
-import { VERSION, RELEASED } from "./version.js?v=1.24.1";
-import { preload } from "./lazy.js?v=1.24.1";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.24.1";
-import { startTour, STEPS } from "./tour.js?v=1.24.1";
+import * as store from "./store.js?v=1.25.0";
+import { extractText } from "./extract.js?v=1.25.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.25.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.25.0";
+import * as ai from "./ai.js?v=1.25.0";
+import { SAMPLE } from "./sample.js?v=1.25.0";
+import * as fx from "./fx.js?v=1.25.0";
+import { createMask } from "./privacy.js?v=1.25.0";
+import * as autosave from "./autosave.js?v=1.25.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.25.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.25.0";
+import { VERSION, RELEASED } from "./version.js?v=1.25.0";
+import { preload } from "./lazy.js?v=1.25.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.25.0";
+import { advise } from "./advice.js?v=1.25.0";
+import { startTour, STEPS } from "./tour.js?v=1.25.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -666,6 +667,21 @@ function paintHonesty(it) {
     persist(); paintProfile(); paintHonesty(it); toast(`Added ${skills.length} skill${skills.length > 1 ? "s" : ""} to your profile`);
   };
 }
+// plain-language help for each missing keyword: where your own profile already backs it up, or a warning to only add it if true
+function paintAdvice(box, missing) {
+  if (!missing.length || profileEmpty()) return;
+  const tips = advise(db.profile, missing).slice(0, 8);
+  const row = x => x.found
+    ? `<li class="adv-yes"><b>${esc(x.term)}</b><span>Your profile already backs this up${x.where ? ` (${esc(x.where)})` : ""}: <i>“${esc(x.snippet)}”</i> Ask for it to be worked into that role's bullets.</span>
+        <button class="btn small" data-adv="${esc(x.term)}" data-ctx="${esc(x.where)}">Work it in</button></li>`
+    : `<li class="adv-no"><b>${esc(x.term)}</b><span>Not in your profile. Add it only if you really have this experience; otherwise leave it out.</span></li>`;
+  box.insertAdjacentHTML("beforeend", `<details class="adv-plan"><summary>Where each missing keyword could honestly go</summary><ul>${tips.map(row).join("")}</ul></details>`);
+  $$("[data-adv]", box).forEach(b => b.onclick = () => {
+    const f = $("#feedback");
+    f.value = (f.value.trim() ? f.value.trim() + "\n" : "") + `Work ${b.dataset.adv} into my ${b.dataset.ctx || "relevant"} bullets, using only what my profile says about it.`;
+    f.scrollIntoView({ behavior: "smooth", block: "center" }); f.focus();
+  });
+}
 // matched / missing must-have keywords as chips; a missing one drafts a revision note
 function paintKeywords(it) {
   const box = $("#r-kw");
@@ -677,6 +693,7 @@ function paintKeywords(it) {
       ${must.missing.length ? '<span class="hint kw-tip">Click a missing one if you really have that experience</span>' : ""}</div>
     <div class="kw-chips">${must.found.map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${must.missing.map((k, i) =>
       `<button class="kw miss" style="--i:${must.found.length + i}" data-kw="${esc(k)}" title="Not in your resume. Click to tell the AI about your experience with it.">+ ${esc(k)}</button>`).join("")}</div>`;
+  paintAdvice(box, must.missing);
   $$("#r-kw [data-kw]").forEach(b => b.onclick = () => {
     const f = $("#feedback");
     f.value = (f.value.trim() ? f.value.trim() + "\n" : "") + `I do have experience with ${b.dataset.kw}: `;

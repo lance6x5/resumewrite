@@ -274,3 +274,12 @@ a.tour-link { text-decoration: underline; }
 .bt-old p, .bt-new p { margin: 2px 0 0; }
 .bt-new { border-left: 3px solid var(--good); padding-left: 10px; }
 .bt-old { color: var(--muted); border-left: 3px solid var(--line2); padding-left: 10px; }
+
+/* ------------------------------------------------ keyword advice */
+.adv-plan { margin-top: 10px; }
+.adv-plan summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; }
+.adv-plan ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.adv-plan li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 13px; }
+.adv-plan li > span { flex: 1 1 260px; color: var(--ink2); }
+.adv-plan .adv-yes { background: var(--good-soft); } .adv-plan .adv-no { background: var(--warn-soft); }
+.adv-plan li .btn { margin-left: auto; }
