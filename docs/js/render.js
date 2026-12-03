@@ -1,7 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
-import { need } from "./lazy.js?v=1.25.0";
+import { need } from "./lazy.js?v=1.26.0";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",
@@ -9,6 +9,16 @@ const SECTION_TITLES = {
 };
 const DEFAULT_ORDER = ["summary", "skills", "experience", "projects", "education", "certifications", "additional"];
 const DASH = "–";
+
+// Paper: US Letter or A4 (A4 is the standard almost everywhere outside the US and Canada)
+export const PAPERS = { letter: { pdf: "letter", w: 12240, h: 15840, label: "US Letter" }, a4: { pdf: "a4", w: 11906, h: 16838, label: "A4" } };
+const LETTER_REGIONS = ["US", "CA", "MX", "PH", "CL", "CO", "VE", "CR", "PR", "GT", "DO", "PA"];
+/** The paper most people in the browser's region use. */
+export function defaultPaper() {
+  try { const region = new Intl.Locale(navigator.language).maximize().region; return !region || LETTER_REGIONS.includes(region) ? "letter" : "a4"; }
+  catch { return "letter"; }
+}
+export const paperOf = d => PAPERS[d?.paper] || PAPERS[defaultPaper()];
 
 // ---------------------------------------------------------------- helpers
 
@@ -110,7 +120,7 @@ export async function buildDocx(d, fontSize = 10.5) {
   const hp = pt => Math.round(pt * 2); // half-points
   const tw = inch => Math.round(inch * 1440); // twips
   const mx = tw(th.margin[0]), my = tw(th.margin[1]);
-  const contentWidth = 12240 - 2 * mx;
+  const contentWidth = paperOf(d).w - 2 * mx;
   const sp = n => Math.round(n * th.gap);
   const align = th.align === "center" ? AlignmentType.CENTER : AlignmentType.LEFT;
   const children = [];
@@ -165,7 +175,7 @@ export async function buildDocx(d, fontSize = 10.5) {
     },
     numbering: { config: [{ reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•",
       alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 317, hanging: 230 } } } }] }] },
-    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: my, bottom: my, left: mx, right: mx } } }, children }],
+    sections: [{ properties: { page: { size: { width: paperOf(d).w, height: paperOf(d).h }, margin: { top: my, bottom: my, left: mx, right: mx } } }, children }],
   });
   return Packer.toBlob(doc);
 }
@@ -175,7 +185,7 @@ export async function buildDocx(d, fontSize = 10.5) {
 function layoutPdf(d, size) {
   const { jsPDF } = window.jspdf;
   const th = theme(d), face = th.font.pdf, [cr, cg, cb] = rgb(th.color);
-  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const doc = new jsPDF({ unit: "pt", format: paperOf(d).pdf });
   doc.setProperties({ title: `${d.name || ""} Resume`, author: d.name || "" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const L = th.margin[0] * 72, R = W - L, TOP = th.margin[1] * 72, BOTTOM = H - TOP, width = R - L;
@@ -335,13 +345,13 @@ export async function buildCoverDocx(d, c, meta, fontSize = 11) {
   ];
   const doc = new Document({ creator: d.name || "", title: `${d.name || ""} Cover Letter`,
     styles: { default: { document: { run: { font, size: hp(fontSize), color: "000000" }, paragraph: { spacing: { line: 264 } } } } },
-    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, bottom: 1080, left: 1260, right: 1260 } } }, children }] });
+    sections: [{ properties: { page: { size: { width: paperOf(d).w, height: paperOf(d).h }, margin: { top: 1080, bottom: 1080, left: 1260, right: 1260 } } }, children }] });
   return Packer.toBlob(doc);
 }
 
 export function buildCoverPdf(d, c, meta, size = 11) {
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  const doc = new jsPDF({ unit: "pt", format: paperOf(d).pdf });
   doc.setProperties({ title: `${d.name || ""} Cover Letter`, author: d.name || "" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const Lm = 63, R = W - 63, TOP = 54, BOTTOM = H - 54, width = R - Lm, lead = size * 1.35, L = coverLines(d, c, meta);

@@ -182,6 +182,23 @@ test("missing keywords come with plain advice on where they honestly fit", async
   expect(errors).toEqual([]);
 });
 
+test("the paper size can be switched to A4 and the PDF follows", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  const mediaBox = () => page.evaluate(async () => {
+    const t = await (await fetch(document.querySelector("#pdf").src.split("#")[0])).text();
+    return /MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/.exec(t).slice(1, 3).map(n => Math.round(parseFloat(n)));
+  });
+  await page.selectOption("#tpl-paper", "letter");
+  await expect.poll(mediaBox).toEqual([612, 792]);
+  await page.selectOption("#tpl-paper", "a4");
+  await expect.poll(mediaBox).toEqual([595, 842]);
+  expect(await page.evaluate(() => window.__rw.db.resumes[0].resume.paper)).toBe("a4");
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

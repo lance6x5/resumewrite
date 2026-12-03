@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.25.0";
-import { extractText } from "./extract.js?v=1.25.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.25.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.25.0";
-import * as ai from "./ai.js?v=1.25.0";
-import { SAMPLE } from "./sample.js?v=1.25.0";
-import * as fx from "./fx.js?v=1.25.0";
-import { createMask } from "./privacy.js?v=1.25.0";
-import * as autosave from "./autosave.js?v=1.25.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.25.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.25.0";
-import { VERSION, RELEASED } from "./version.js?v=1.25.0";
-import { preload } from "./lazy.js?v=1.25.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.25.0";
-import { advise } from "./advice.js?v=1.25.0";
-import { startTour, STEPS } from "./tour.js?v=1.25.0";
+import * as store from "./store.js?v=1.26.0";
+import { extractText } from "./extract.js?v=1.26.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.26.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.26.0";
+import * as ai from "./ai.js?v=1.26.0";
+import { SAMPLE } from "./sample.js?v=1.26.0";
+import * as fx from "./fx.js?v=1.26.0";
+import { createMask } from "./privacy.js?v=1.26.0";
+import * as autosave from "./autosave.js?v=1.26.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.26.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.26.0";
+import { VERSION, RELEASED } from "./version.js?v=1.26.0";
+import { preload } from "./lazy.js?v=1.26.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.26.0";
+import { advise } from "./advice.js?v=1.26.0";
+import { startTour, STEPS } from "./tour.js?v=1.26.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1251,19 +1251,21 @@ $("#btn-or-log").onclick = () => {
 };
 
 // ------------------------------------------------------------ resume templates
-const designOf = r => r && (r.template || r.font || r.accent) ? { template: r.template, font: r.font, accent: r.accent } : null;
+const designOf = r => r && (r.template || r.font || r.accent || r.paper) ? { template: r.template, font: r.font, accent: r.accent, paper: r.paper } : null;
 function paintDesign(it) {
   const r = state.resume, cur = TEMPLATES[r.template] ? r.template : (db.settings.design?.template || "classic");
   const T = TEMPLATES[cur], accent = r.accent || T.accent, font = r.font || T.font;
   $("#tpl-grid").innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl ${k === cur ? "sel" : ""}" data-tpl="${k}" style="--ac:#${ACCENTS[k === cur ? accent : t.accent]}">
       <span class="tpl-thumb t-${k}"><i class="n"></i><i class="c"></i><i class="h"></i><i class="l"></i><i class="l s"></i><i class="h"></i><i class="l"></i><i class="l s"></i><i class="l"></i></span>
       <b>${esc(t.label)}</b><small>${esc(t.blurb)}</small></button>`).join("");
+  $("#tpl-paper").innerHTML = Object.entries(PAPERS).map(([k, p]) => `<option value="${k}" ${k === Object.keys(PAPERS).find(x => PAPERS[x] === paperOf(r)) ? "selected" : ""}>${esc(p.label)}</option>`).join("");
   $("#tpl-font").innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}" ${k === font ? "selected" : ""}>${esc(f.label)}</option>`).join("");
   $("#tpl-accent").innerHTML = Object.entries(ACCENTS).map(([k, hex]) => `<button class="sw ${k === accent ? "sel" : ""}" data-ac="${k}" title="${k}" style="--c:#${hex}"></button>`).join("");
   $("#tpl-default").checked = !!db.settings.design && db.settings.design.template === cur && (db.settings.design.accent || T.accent) === accent;
   $$("#tpl-grid [data-tpl]").forEach(b => b.onclick = () => applyDesign(it, { template: b.dataset.tpl, accent: undefined, font: undefined }));
   $$("#tpl-accent [data-ac]").forEach(b => b.onclick = () => applyDesign(it, { template: cur, font: r.font, accent: b.dataset.ac }));
-  $("#tpl-font").onchange = e => applyDesign(it, { template: cur, accent: r.accent, font: e.target.value });
+  $("#tpl-font").onchange = e => applyDesign(it, { template: cur, accent: r.accent, font: e.target.value, paper: r.paper });
+  $("#tpl-paper").onchange = e => applyDesign(it, { template: cur, accent: r.accent, font: r.font, paper: e.target.value });
   $("#tpl-default").onchange = e => {
     db.settings.design = e.target.checked ? { template: cur, font: r.font, accent: r.accent } : null; persist();
     toast(e.target.checked ? "New resumes will use this look" : "New resumes will use Classic");
@@ -1271,7 +1273,7 @@ function paintDesign(it) {
 }
 async function applyDesign(it, look) {
   Object.assign(state.resume, look); Object.assign(it.resume, look);
-  for (const k of ["template", "font", "accent"]) { if (look[k] === undefined) { delete state.resume[k]; delete it.resume[k]; } }
+  for (const k of ["template", "font", "accent", "paper"]) { if (look[k] === undefined && k !== "paper") { delete state.resume[k]; delete it.resume[k]; } }
   if ($("#tpl-default").checked) db.settings.design = designOf(it.resume);
   it.modified = Date.now(); persist(); paintDesign(it);
   try { await renderFiles(it); if (it.cover?.letter) paintCover(it); selectPane("preview"); }

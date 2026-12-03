@@ -275,3 +275,13 @@ test("missing keywords are matched to where the profile already backs them up", 
   assert.equal(py.found, true);
   assert.equal(py.where, "Skills");
 });
+
+// ------------------------------------------------------------ paper size
+test("paper size: A4 and US Letter dimensions, with a sensible default", async () => {
+  const { PAPERS, paperOf, defaultPaper } = await import("../../docs/js/render.js");
+  assert.deepEqual([PAPERS.letter.w, PAPERS.letter.h], [12240, 15840]);
+  assert.deepEqual([PAPERS.a4.w, PAPERS.a4.h], [11906, 16838]);
+  assert.equal(paperOf({ paper: "a4" }), PAPERS.a4);
+  assert.equal(paperOf({ paper: "nonsense" }), PAPERS[defaultPaper()]);
+  assert.ok(["letter", "a4"].includes(defaultPaper()));
+});
