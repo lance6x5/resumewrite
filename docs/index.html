@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.15.0">
-<link rel="stylesheet" href="fx.css?v=1.15.0">
-<link rel="stylesheet" href="features.css?v=1.15.0">
-<link rel="stylesheet" href="motion.css?v=1.15.0">
+<link rel="stylesheet" href="app.css?v=1.16.0">
+<link rel="stylesheet" href="fx.css?v=1.16.0">
+<link rel="stylesheet" href="features.css?v=1.16.0">
+<link rel="stylesheet" href="motion.css?v=1.16.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.15.0"></script>
+<script type="module" src="js/app.js?v=1.16.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -42,6 +42,7 @@
     <button class="btn ghost block tracker-btn" id="btn-tracker">📋 Application tracker <span class="badge" id="tracker-badge" hidden></span></button>
     <button class="btn ghost block tracker-btn" id="btn-linkedin">💼 LinkedIn optimizer</button>
     <button class="btn ghost block tracker-btn" id="btn-insights">📈 Insights</button>
+    <button class="btn ghost block tracker-btn win-btn" id="btn-win">🏆 Log a win</button>
     <h3>My resumes</h3>
     <ul class="hist" id="hist"></ul>
     <div class="aside-foot">
@@ -130,6 +131,12 @@
           <div class="strength" id="strength"></div>
           <textarea id="profile" class="mono"></textarea>
         </div>
+      </div>
+      <div class="card wins-card">
+        <div class="card-h"><span class="ci">🏆</span><div style="flex:1"><h2>Achievement log <span class="hint" id="wins-count"></span></h2>
+          <p class="sub">Capture wins as they happen. They're added to your profile, so future resumes, cover letters, and interview answers can use them.</p></div>
+          <div class="row tight"><button class="btn small" id="btn-win-ics" title="A weekly calendar reminder to log your wins">📅 Weekly reminder</button><button class="btn primary small" id="btn-win2">＋ Log a win</button></div></div>
+        <div id="wins-list"></div>
       </div>
       <div class="next-bar"><span class="hint" id="profile-next-hint"></span><button class="btn primary" data-goto="job">Continue to target job →</button></div>
     </section>
@@ -579,6 +586,23 @@
       <div class="ver-diff-h" id="ver-diff-h"></div>
       <div class="diff" id="ver-diff"><p class="hint">Pick a version to compare it with the current resume.</p></div>
     </div>
+  </div>
+</dialog>
+
+<!-- Log a win -->
+<dialog id="win-dlg">
+  <div class="dh"><h2>🏆 Log a win</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <label for="win-text">What did you accomplish?</label>
+    <textarea id="win-text" rows="4" placeholder="e.g. Rebuilt the nightly ETL so reports land by 7am instead of noon; 40 analysts use them"></textarea>
+    <div class="win-check" id="win-check"></div>
+    <div class="f5">
+      <div class="w4"><label for="win-role">Which role?</label><select id="win-role"></select></div>
+      <div class="w2"><label for="win-date">When</label><input type="date" id="win-date"></div>
+    </div>
+    <div class="win-polish" id="win-polish" hidden></div>
+    <div class="task" id="task-win"></div>
+    <div class="row end" style="margin-top:14px"><button class="btn" id="btn-win-polish">✨ Polish into a resume bullet</button><button class="btn primary" id="btn-win-save">Save win</button></div>
   </div>
 </dialog>
 

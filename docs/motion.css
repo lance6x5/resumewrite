@@ -199,3 +199,14 @@ dialog.xwide { width: min(1180px, 96vw); }
 .kit-mail { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; background: var(--panel2); }
 .kit-body { white-space: pre-wrap; font: 13.5px/1.55 var(--font); margin: 8px 0 0; color: var(--ink); }
 #of-kit .px { margin: 12px 0; }
+
+/* achievement log */
+.wins-card { margin-top: 18px; }
+.win-row { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.win-row:last-child { border-bottom: 0; }
+.win-date { font: 700 12px var(--font); color: var(--accent); padding-top: 2px; }
+.win-check { font-size: 12.5px; min-height: 18px; margin-top: 4px; }
+.win-check .ok { color: var(--good); } .win-check .nudge { color: var(--warn); }
+.win-polish { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
+.win-polish p { margin: 6px 0; }
+.win-btn { border-color: color-mix(in srgb, var(--warn) 35%, transparent) !important; }

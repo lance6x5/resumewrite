@@ -1,14 +1,15 @@
-import * as store from "./store.js?v=1.15.0";
-import { extractText } from "./extract.js?v=1.15.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.15.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.15.0";
-import * as ai from "./ai.js?v=1.15.0";
-import { SAMPLE } from "./sample.js?v=1.15.0";
-import * as fx from "./fx.js?v=1.15.0";
-import { createMask } from "./privacy.js?v=1.15.0";
-import * as autosave from "./autosave.js?v=1.15.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.15.0";
-import { VERSION, RELEASED } from "./version.js?v=1.15.0";
+import * as store from "./store.js?v=1.16.0";
+import { extractText } from "./extract.js?v=1.16.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.16.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.16.0";
+import * as ai from "./ai.js?v=1.16.0";
+import { SAMPLE } from "./sample.js?v=1.16.0";
+import * as fx from "./fx.js?v=1.16.0";
+import { createMask } from "./privacy.js?v=1.16.0";
+import * as autosave from "./autosave.js?v=1.16.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.16.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.16.0";
+import { VERSION, RELEASED } from "./version.js?v=1.16.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -133,6 +134,7 @@ const STAGES = {
   li: ["Reading your profile", "Matching recruiter keywords", "Writing your sections"],
   plan: ["Reading your gaps", "Finding the fastest path", "Writing your plan"],
   offer: ["Reading the offer", "Finding your leverage", "Writing your scripts"],
+  win: ["Reading your note", "Writing the bullet"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -1252,6 +1254,73 @@ $("#btn-li").onclick = async () => {
   btn.disabled = false;
 };
 
+// ------------------------------------------------------------ achievement log
+function paintWins() {
+  const list = [...(db.wins || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  $("#wins-count").textContent = list.length ? `· ${list.length} win${list.length > 1 ? "s" : ""}` : "";
+  $("#wins-list").innerHTML = list.length ? list.slice(0, 12).map(w => `<div class="win-row">
+      <span class="win-date">${w.date ? niceDate(w.date) : ""}</span>
+      <div class="win-txt">${esc(w.text)}${w.role ? `<div class="hint">${esc(w.role)}</div>` : ""}</div>
+      <button class="btn ghost small" data-wdel="${w.id}" title="Remove this win">✕</button></div>`).join("") +
+      (list.length > 12 ? `<p class="hint">…and ${list.length - 12} more in your profile's Achievement log section.</p>` : "")
+    : '<p class="hint">No wins logged yet. Shipped something, fixed something, got praise? Log it while the details (and numbers) are fresh.</p>';
+  $$("#wins-list [data-wdel]").forEach(b => b.onclick = () => {
+    const i = db.wins.findIndex(w => w.id === b.dataset.wdel), [gone] = db.wins.splice(i, 1);
+    db.profile = syncWins(db.profile, db.wins); persist(); paintProfile(); paintWins();
+    toastAction("Win removed", "Undo", () => { db.wins.splice(i, 0, gone); db.profile = syncWins(db.profile, db.wins); persist(); paintProfile(); paintWins(); });
+  });
+}
+function openWin() {
+  const roles = rolesFromProfile(db.profile);
+  $("#win-text").value = ""; $("#win-date").value = localDate(); $("#win-check").textContent = "";
+  $("#win-role").innerHTML = roles.map(r => `<option>${esc(r)}</option>`).join("") + '<option value="">Not tied to a role</option>';
+  $("#win-polish").hidden = true; $("#task-win").className = "task";
+  $("#btn-win-polish").hidden = false;
+  $("#win-dlg").showModal(); setTimeout(() => $("#win-text").focus(), 50);
+}
+$("#win-text").addEventListener("input", () => {
+  const t = $("#win-text").value.trim();
+  $("#win-check").innerHTML = !t ? "" : hasMetric(t) ? '<span class="ok">✓ Has a number. Great, that\'s what makes it land.</span>'
+    : '<span class="nudge">💡 Add a number if you can: how many, how much, how fast, how often?</span>';
+});
+$("#btn-win").onclick = openWin; $("#btn-win2").onclick = openWin;
+$("#btn-win-save").onclick = () => {
+  const text = $("#win-text").value.trim();
+  if (!text) return toast("Write what you accomplished first.", true);
+  (db.wins ||= []).push({ id: store.newId(), text, role: $("#win-role").value, date: $("#win-date").value || localDate(), at: Date.now() });
+  db.profile = syncWins(db.profile, db.wins); persist();
+  $("#win-dlg").close(); paintProfile(); paintWins();
+  toast("Win logged and added to your profile 🏆"); fx.confetti({ count: 70, ms: 1600 });
+};
+$("#btn-win-polish").onclick = async () => {
+  const text = $("#win-text").value.trim();
+  if (!text) return toast("Write your rough note first.", true);
+  const role = $("#win-role").value, auto = useKey(), btn = $("#btn-win-polish"); btn.disabled = true;
+  const t = auto ? task("#task-win", "win") : null;
+  try {
+    let w;
+    if (auto) { t.label("Polishing your win"); w = await ai.apiWin(db.settings, text, role, m => t.status(m)); }
+    else w = await exchange("Polish a win with a chatbot", () => ai.copyPasteWin(ai.winPrompt(text, role)), ai.parseWin, ai.describeWin, false);
+    t?.hide();
+    $("#win-polish").hidden = false;
+    $("#win-polish").innerHTML = `<b>Suggested bullet</b><p>${esc(w.bullet)}</p>${w.question ? `<p class="hint">❓ ${esc(w.question)}</p>` : ""}
+      <div class="row tight"><button class="btn small primary" id="win-use">Use this</button><span class="hint">You can still edit it above.</span></div>`;
+    $("#win-use").onclick = () => { $("#win-text").value = w.bullet; $("#win-text").dispatchEvent(new Event("input")); $("#win-polish").hidden = true; };
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-win-polish")) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+$("#btn-win-ics").onclick = () => {
+  // a weekly Friday reminder (the date math uses the coming Friday)
+  const d = new Date(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7));
+  const day = localDate(d).replace(/-/g, "");
+  const text = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ResumeWrite//EN", "BEGIN:VEVENT", `UID:${store.newId()}@resumewrite`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "")}`, `DTSTART;VALUE=DATE:${day}`, "RRULE:FREQ=WEEKLY;BYDAY=FR",
+    "SUMMARY:Log your wins in ResumeWrite", "DESCRIPTION:What went well this week? Log it with a number while it's fresh.",
+    "BEGIN:VALARM", "TRIGGER:PT16H", "ACTION:DISPLAY", "DESCRIPTION:Log your wins", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  saveBlob(new Blob([text], { type: "text/calendar" }), "log-your-wins.ics");
+  toast("Open the downloaded file to add a weekly Friday reminder to your calendar.");
+};
+
 // ------------------------------------------------------------ insights
 function paintInsights() {
   const a = analyze(db.resumes, profileText()), n = a.jobCount;
@@ -1572,7 +1641,7 @@ $("#import-file").onchange = async e => {
 };
 
 // ------------------------------------------------------------ init
-paintProfile(); paintHistory(); paintMode();
+paintProfile(); paintHistory(); paintMode(); paintWins();
 // version label + "What's new" (dot until the user has seen this version's notes)
 $("#ver-label").textContent = "v" + VERSION;
 $(".new-dot").hidden = !db.settings.seenVersion || db.settings.seenVersion === VERSION;

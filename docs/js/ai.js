@@ -803,6 +803,25 @@ export function parseFit(text) {
 }
 export const describeFit = f => `Fit check: ${f.score}/100 (${f.verdict}), ${f.strengths.length} strengths, ${f.gaps.length} gaps${f.dealbreakers.length ? `, ${f.dealbreakers.length} possible deal-breaker${f.dealbreakers.length > 1 ? "s" : ""}` : ""}.`;
 
+// ---------------------------------------------------------------- achievement log: polish a win into a bullet
+
+const WIN_RULES = `Rewrite the candidate's rough note about an accomplishment as ONE strong resume bullet:
+strong past-tense verb + what they did + scope/tools + measurable result, under 230 characters.
+TRUTHFULNESS: keep every fact; never add numbers, tools, or outcomes that aren't in the note.
+If a number would make it much stronger but isn't given, put ONE short question in "question" (e.g. "Roughly how many analysts use the reports?"); otherwise "".`;
+export const WIN_SCHEMA = obj({ bullet: str, question: str });
+export const winPrompt = (text, role) => `Role: ${role || "(not specified)"}\nRough note: ${text}\n\nWrite the bullet.`;
+export function copyPasteWin(user) {
+  return `${WIN_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(WIN_SCHEMA))}`;
+}
+export function parseWin(text) {
+  const r = readJson(text, "bullet");
+  if (!r.bullet) throw new Error("This JSON doesn't contain a bullet. Make sure you pasted the reply to the achievement prompt.");
+  return { bullet: String(r.bullet).replace(/^[-•*]\s*/, "").trim(), question: r.question || "" };
+}
+export const describeWin = w => `Bullet: "${w.bullet.slice(0, 80)}${w.bullet.length > 80 ? "…" : ""}"`;
+export const apiWin = (s, text, role, p) => run(s, WIN_RULES, winPrompt(text, role), WIN_SCHEMA, parseWin, p);
+
 // ---------------------------------------------------------------- offer & negotiation
 
 export const PRIORITIES = ["Base salary", "Bonus", "Equity", "Sign-on", "Remote work", "Start date", "Title / level", "Time off"];

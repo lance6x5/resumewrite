@@ -95,6 +95,6 @@ export function importJson(text, db) {
   if (!d || typeof d !== "object" || !("resumes" in d || "profile" in d)) throw new Error("Not a ResumeWrite backup file.");
   const incoming = migrate({ ...(d.settings || {}) });
   delete incoming.keys; // keep this browser's keys
-  return { ...db, profile: d.profile ?? db.profile, uploads: d.uploads || [], resumes: d.resumes || [], linkedin: d.linkedin ?? db.linkedin, insightsPlan: d.insightsPlan ?? db.insightsPlan,
+  return { ...db, profile: d.profile ?? db.profile, uploads: d.uploads || [], resumes: d.resumes || [], linkedin: d.linkedin ?? db.linkedin, insightsPlan: d.insightsPlan ?? db.insightsPlan, wins: d.wins ?? db.wins,
            settings: { ...db.settings, ...incoming, keys: db.settings.keys } };
 }

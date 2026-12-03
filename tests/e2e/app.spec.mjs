@@ -186,3 +186,14 @@ test("an offer shows its first-year total and appears in the comparison", async 
   await page.fill("#of-equity", "25k");
   await expect(page.locator("#of-total")).toContainText("197,500");
 });
+
+test("a logged win lands in the profile's achievement log", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.click("#btn-win");
+  await page.fill("#win-text", "Cut cloud costs 30% by rightsizing clusters");
+  await expect(page.locator("#win-check")).toContainText("Has a number");
+  await page.click("#btn-win-save");
+  await expect(page.locator("#wins-list .win-row")).toHaveCount(1);
+  await expect(page.locator("#profile")).toHaveValue(/## Achievement log[\s\S]*Cut cloud costs 30%/);
+});

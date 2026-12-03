@@ -154,3 +154,19 @@ test("offer amounts parse and first-year total adds up", () => {
   assert.equal(k.counter_email.body, "B"); assert.equal(k.decline_email.subject, "");
   assert.throws(() => ai.parseOffer('{"x":1}'), /negotiation kit/);
 });
+
+// ------------------------------------------------------------ achievement log
+const wins = await import("../../docs/js/wins.js");
+
+test("wins sync into one managed profile section, newest first", () => {
+  const base = "# P\n## Experience\n### Senior Data Engineer | Acme | 2021 – Present\n- Did things\n### <Job Title> | <Company>\n## Skills\n- Python";
+  assert.deepEqual(wins.rolesFromProfile(base), ["Senior Data Engineer | Acme"]);
+  let p = wins.syncWins(base, [{ date: "2026-11-01", role: "Senior Data Engineer | Acme", text: "Cut costs 35%" }]);
+  p = wins.syncWins(p, [{ date: "2026-11-01", role: "", text: "Cut costs 35%" }, { date: "2026-12-01", role: "", text: "Shipped\nv2" }]);
+  assert.equal((p.match(/## Achievement log/g) || []).length, 1);
+  assert.ok(p.indexOf("Shipped v2") < p.indexOf("Cut costs"), "newest first, one line each");
+  assert.match(p, /## Skills\n- Python/, "other sections untouched");
+  assert.ok(!wins.syncWins(p, []).includes("Achievement log"), "removed when empty");
+  assert.equal(wins.hasMetric("Rebuilt the ETL"), false);
+  assert.equal(wins.hasMetric("Cut time by half"), true);
+});

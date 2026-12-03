@@ -12,6 +12,15 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-02
+### Added
+- **Achievement log**: "Log a win" in the sidebar captures accomplishments as they happen, with the role and date,
+  and a nudge to add a number. Wins are kept in an Achievement log section of your profile, so every future resume,
+  cover letter, and interview answer can use them.
+- **Polish into a resume bullet** (AI, optional): turns a rough note into a strong bullet without adding facts, and
+  asks for a missing number when one would help.
+- Achievement log card on the Profile page, with removal (and undo), and a weekly Friday calendar reminder to log wins.
+
 ## [1.15.0] - 2026-12-02
 ### Added
 - **Offer details** in the Application tab once a job is marked Offer: base, bonus (amount or %), equity per year,
@@ -234,7 +243,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/lance6x5/resumewrite/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/lance6x5/resumewrite/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/lance6x5/resumewrite/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/lance6x5/resumewrite/compare/v1.13.1...v1.14.0
