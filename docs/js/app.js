@@ -60,8 +60,59 @@ function task(sel) {
 function show(view) {
   $$("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
+  window.scrollTo({ top: 0 });
+}
+// check marks on finished steps
+function paintSteps() {
+  $('nav.tabs [data-view="profile"]').classList.toggle("done", !profileEmpty());
+  $('nav.tabs [data-view="job"]').classList.toggle("done", db.resumes.length > 0);
 }
 $$("nav.tabs button").forEach(b => b.onclick = () => !b.disabled && show(b.dataset.view));
+$$("[data-goto]").forEach(b => b.onclick = () => show(b.dataset.goto));
+$("#brand").onclick = e => { e.preventDefault(); show("welcome"); };
+$("#btn-start").onclick = () => { db.settings.welcomed = true; persist(); show("profile"); };
+$("#btn-example").onclick = () => { db.settings.welcomed = true; persist(); loadSample(); };
+$$("#fb-chips [data-fb]").forEach(c => c.onclick = () => {
+  const f = $("#feedback"); f.value = (f.value.trim() ? f.value.trim() + " " : "") + c.dataset.fb; f.focus();
+});
+
+// small SVG score ring
+function ring(score, size = 64) {
+  const r = size / 2 - 6, c = 2 * Math.PI * r, color = score >= 80 ? "var(--good)" : score >= 60 ? "var(--warn)" : "var(--bad)";
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="ATS score ${score} of 100">
+    <circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="6"/>
+    <circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - score / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
+    <text x="50%" y="48%" text-anchor="middle" dominant-baseline="middle">${score}</text>
+    <text class="l" x="50%" y="70%" text-anchor="middle">ATS</text></svg>`;
+}
+
+// how complete the master profile is, with concrete things to add
+function profileStrength(p) {
+  const section = name => (p.split(new RegExp(`^## ${name}`, "mi"))[1] || "").split(/^## /m)[0];
+  const real = s => s.split("\n").filter(l => /\w/.test(l.replace(/^[-#\s]*[\w /&()]+:\s*$/, "")) && !l.includes("<") && !/^\s*-\s*$/.test(l));
+  const roles = (p.match(/^### (?!.*<).+/gm) || []).length;
+  // count results in Experience/Projects bullets only (not phone numbers or years)
+  const bullets = (section("Experience") + section("Projects")).split("\n").filter(l => /^\s*-/.test(l)).join("\n");
+  const metrics = (bullets.match(/\d[\d,.]*\s?%|\$\s?\d[\d,.]*\s?[KkMmBb]?|\b(?!(?:19|20)\d{2}\b)\d[\d,.]*\s?[KkMmBb+x]?(?=\s|$|[,.;)])/g) || []).length;
+  const checks = [
+    ["Contact info", /@\w/.test(p) && /\d{3}\D{0,3}\d{3}\D?\d{4}/.test(p)],
+    [roles >= 2 ? `${roles} roles` : "2+ roles", roles >= 2],
+    [`Numbers & results${metrics ? ` (${metrics})` : ""}`, metrics >= 5],
+    ["Skills", real(section("Skills")).length >= 1],
+    ["Education", real(section("Education")).length >= 1],
+  ];
+  return { pct: Math.round(100 * checks.filter(c => c[1]).length / checks.length), checks };
+}
+function paintStrength() {
+  const { pct, checks } = profileStrength($("#profile").value);
+  const word = pct >= 100 ? "Excellent" : pct >= 60 ? "Good" : pct > 0 ? "Getting there" : "Just starting";
+  $("#strength").innerHTML = `<div class="sh"><span>Profile strength: ${word}</span><span class="hint">${pct}%</span></div>
+    <div class="meter"><i style="width:${Math.max(pct, 4)}%"></i></div>
+    <div class="items">${checks.map(([l, ok]) => `<span class="it ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${esc(l)}</span>`).join("")}</div>`;
+  const pending = db.uploads.filter(u => !u.merged).length;
+  $("#profile-next-hint").textContent = pending ? `${pending} upload${pending > 1 ? "s" : ""} not in your profile yet. Click "Build my profile".` : "";
+}
 $$("#rtabs button").forEach(b => b.onclick = () => {
   $$("#rtabs button").forEach(x => x.classList.toggle("active", x === b));
   $$("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.p);
@@ -72,8 +123,8 @@ $$("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").clo
 // ------------------------------------------------------------ settings / mode
 function paintMode() {
   const p = $("#mode-pill");
-  if (hasKey()) { p.className = "pill ok"; p.textContent = "● Claude API · " + (ai.MODELS.find(m => m[0] === db.settings.model)?.[1].split(" (")[0] || db.settings.model); }
-  else { p.className = "pill"; p.textContent = "● Copy/paste mode · add API key"; }
+  if (hasKey()) { p.className = "pill ok"; p.innerHTML = `<span class="pm-long">● Claude API · ${esc(ai.MODELS.find(m => m[0] === db.settings.model)?.[1].split(" (")[0] || db.settings.model)}</span><span class="pm-short">⚡ API</span>`; }
+  else { p.className = "pill"; p.innerHTML = `<span class="pm-long">💬 Using claude.ai · settings</span><span class="pm-short">⚙</span>`; }
   $("#gen-hint").textContent = hasKey()
     ? "Takes 1–3 minutes. Claude analyzes the JD, maps your profile, writes it, and the app renders and scores it."
     : "You'll get a prompt to paste into claude.ai, then paste the reply back. (Add an API key in settings to automate this.)";
@@ -154,10 +205,11 @@ function paintProfile() {
     <button class="btn small danger" data-del="${i}">Remove</button></li>`).join("");
   $$("#uploads [data-del]").forEach(b => b.onclick = () => { db.uploads.splice(+b.dataset.del, 1); persist(); paintProfile(); });
   $("#qs-file").innerHTML = db.uploads.map((u, i) => `<option value="${i}">${esc(u.name)}</option>`).join("") || "<option value=''>Upload a resume on the Profile tab first</option>";
+  paintStrength(); paintSteps();
 }
 let profileTimer;
 $("#profile").oninput = () => {
-  clearTimeout(profileTimer);
+  clearTimeout(profileTimer); paintStrength();
   profileTimer = setTimeout(() => { db.profile = $("#profile").value; persist(); $("#profile-saved").textContent = "Saved"; setTimeout(() => $("#profile-saved").textContent = "", 1500); }, 500);
 };
 async function addFiles(files) {
@@ -173,6 +225,7 @@ async function addFiles(files) {
 }
 const drop = $("#drop");
 drop.onclick = () => $("#file").click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#file").click(); } };
 $("#file").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; }; // copy first: clearing value empties the FileList
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
@@ -190,7 +243,7 @@ $("#btn-build").onclick = async () => {
     else profile = await exchange("Build your profile with claude.ai", ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile);
     if (pasted) db.uploads.push({ name: `Pasted text (${new Date().toLocaleDateString()})`, text: pasted });
     db.uploads.forEach(u => u.merged = true); // now part of the profile; left out of later prompts
-    db.profile = profile; persist(); paintProfile(); $("#pasted").value = "";
+    db.profile = profile; db.settings.welcomed = true; persist(); paintProfile(); $("#pasted").value = "";
     t?.done("Profile updated. Review it on the right.");
     toast("Profile updated. Review it on the right.");
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
@@ -252,11 +305,16 @@ function paintHistory() {
   $("#hist").innerHTML = db.resumes.map(r => `<li data-id="${r.id}" class="${r.id === state.id ? "active" : ""}">
       <div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="d">${new Date(r.modified || r.created).toLocaleDateString()}</div></div>
       ${r.score != null ? `<span class="score ${scoreClass(r.score)}" style="font-size:12px;padding:2px 8px">${r.score}</span>` : ""}</li>`).join("")
-    || `<li class="d" style="cursor:default;display:block">None yet. <a href="#" id="load-sample">Load an example</a></li>`;
+    || `<li class="empty-h">No resumes yet.<br><a href="#" id="load-sample">See an example</a></li>`;
   $$("#hist li[data-id]").forEach(li => li.onclick = () => openItem(li.dataset.id));
   const ls = $("#load-sample");
-  if (ls) ls.onclick = e => { e.preventDefault(); const it = structuredClone(SAMPLE); it.id = store.newId(); it.created = it.modified = Date.now();
-    Object.assign(it, (({ report, score }) => ({ report, score }))(scoreResume(it.jd, it.resume, it.keywords))); db.resumes.unshift(it); persist(); paintHistory(); openItem(it.id); };
+  if (ls) ls.onclick = e => { e.preventDefault(); loadSample(); };
+  paintSteps();
+}
+function loadSample() {
+  const it = structuredClone(SAMPLE); it.id = store.newId(); it.created = it.modified = Date.now();
+  const s = scoreResume(it.jd, it.resume, it.keywords); it.report = s.report; it.score = s.score;
+  db.resumes.unshift(it); persist(); paintHistory(); openItem(it.id);
 }
 
 // ------------------------------------------------------------ review
@@ -273,7 +331,11 @@ async function renderFiles(it) {
 function paintReview(it) {
   $("#r-title").textContent = it.title;
   const s = $("#r-score");
-  if (it.score != null) { s.textContent = `ATS ${it.score}/100`; s.className = "score " + scoreClass(it.score); } else { s.textContent = ""; s.className = ""; }
+  if (it.score != null) {
+    s.textContent = it.score >= 80 ? "Strong match" : it.score >= 60 ? "Decent match: see the ATS report" : "Weak match: see the ATS report";
+    s.className = "score " + scoreClass(it.score);
+    $("#r-ring").innerHTML = ring(it.score);
+  } else { s.textContent = ""; s.className = ""; $("#r-ring").innerHTML = ""; }
   $("#p-report").innerHTML = md(it.report);
   $("#p-notes").innerHTML = md(ai.notesMarkdown(it.notes));
   $("#p-jd").innerHTML = md(it.jd);
@@ -427,4 +489,6 @@ $("#import-file").onchange = async e => {
 
 // ------------------------------------------------------------ init
 paintProfile(); paintHistory(); paintMode();
+// first visit: show the welcome screen
+if (!db.settings.welcomed && !db.resumes.length && profileEmpty()) show("welcome");
 window.__rw = { get db() { return db; }, scoreResume, renderAll, ai }; // for debugging / self-tests

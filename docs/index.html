@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ResumeWrite: tailored, ATS-friendly resumes</title>
 <meta name="description" content="Create tailored, ATS-friendly resumes for any role. Runs entirely in your browser.">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M10 9h9l4 4v10H10z' fill='%23fff' opacity='.95'/%3E%3Cpath d='M13 17h7M13 20h5' stroke='%234f46e5' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="app.css">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
@@ -12,134 +17,199 @@
 <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<header>
-  <h1>Resume<span>Write</span></h1>
-  <nav class="tabs">
-    <button data-view="profile" class="active">1 · Profile</button>
-    <button data-view="job">2 · Target Job</button>
-    <button data-view="review" id="tab-review" disabled>3 · Review &amp; Download</button>
+<header class="topbar">
+  <a class="brand" href="#" id="brand" title="Home">
+    <span class="logo" aria-hidden="true"></span>
+    <span class="name">Resume<b>Write</b></span>
+  </a>
+  <nav class="tabs stepper" aria-label="Steps">
+    <button data-view="profile" class="active"><span class="num">1</span><span class="lbl">Your profile</span></button>
+    <span class="bar" aria-hidden="true"></span>
+    <button data-view="job"><span class="num">2</span><span class="lbl">Target job</span></button>
+    <span class="bar" aria-hidden="true"></span>
+    <button data-view="review" id="tab-review" disabled><span class="num">3</span><span class="lbl">Review &amp; download</span></button>
   </nav>
-  <span id="mode-pill" class="pill" title="AI settings">…</span>
+  <button id="mode-pill" class="pill" title="AI settings">…</button>
 </header>
 
 <div class="layout">
-  <aside>
-    <button class="btn primary" style="width:100%;margin-bottom:14px" id="btn-new">+ New tailored resume</button>
+  <aside class="sidebar">
+    <button class="btn primary block" id="btn-new"><span class="i">＋</span> New tailored resume</button>
     <h3>My resumes</h3>
     <ul class="hist" id="hist"></ul>
     <div class="aside-foot">
-      <button class="btn small" id="btn-export" title="Download all your data as a JSON backup">Export backup</button>
-      <button class="btn small" id="btn-import">Import</button>
+      <div class="row tight">
+        <button class="btn ghost small" id="btn-export" title="Download all your data as a JSON backup">⤓ Backup</button>
+        <button class="btn ghost small" id="btn-import" title="Restore from a backup file">⤒ Restore</button>
+      </div>
       <input type="file" id="import-file" accept=".json" hidden>
-      <p class="hint">Your data stays in this browser. Export a backup to move it to another computer.</p>
+      <p class="hint">🔒 Your data stays in this browser. Nothing is uploaded to a server.</p>
     </div>
   </aside>
 
   <main>
+    <!-- ============ WELCOME ============ -->
+    <section class="view" id="view-welcome">
+      <div class="hero">
+        <div class="hero-text">
+          <span class="eyebrow">✨ Free · Private · Runs in your browser</span>
+          <h1>Land more interviews with a resume <span class="grad">tailored to every job</span></h1>
+          <p class="lead">Upload your current resume once. For each job you apply to, ResumeWrite uses Claude to rewrite it around that job's keywords, checks it the way applicant tracking systems do, and gives you a clean Word and PDF file.</p>
+          <div class="row">
+            <button class="btn primary lg" id="btn-start">Get started →</button>
+            <button class="btn lg" id="btn-example">See an example</button>
+          </div>
+          <p class="hint" style="margin-top:14px">Works with your Claude account through claude.ai, or your own API key for one-click generation.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="paper">
+            <div class="pl w60 dark"></div><div class="pl w40"></div>
+            <div class="ph"></div><div class="pl"></div><div class="pl w80"></div>
+            <div class="ph"></div><div class="pl w90"></div><div class="pl"></div><div class="pl w70"></div>
+            <div class="ph"></div><div class="pl w80"></div><div class="pl w50"></div>
+          </div>
+          <div class="float f1"><b>ATS 92</b><span>keyword match</span></div>
+          <div class="float f2">✓ Python · SQL · Spark</div>
+          <div class="float f3">⬇ DOCX · PDF</div>
+        </div>
+      </div>
+      <div class="features">
+        <div class="feature"><div class="fi">📄</div><h3>1. Add your history</h3><p>Drop in old resumes or a LinkedIn PDF, or just paste notes. Claude organizes everything into one master profile.</p></div>
+        <div class="feature"><div class="fi">🎯</div><h3>2. Paste a job</h3><p>Claude picks the experience that matters for that role and mirrors the posting's exact keywords. It never invents anything.</p></div>
+        <div class="feature"><div class="fi">🚀</div><h3>3. Review &amp; download</h3><p>See your ATS score, fix gaps in a simple editor, and download files that applicant tracking systems read cleanly.</p></div>
+      </div>
+    </section>
+
     <!-- ============ PROFILE ============ -->
     <section class="view active" id="view-profile">
+      <div class="page-head">
+        <div><h1>Your profile</h1><p>Everything you've done, in one place. Each tailored resume draws only from this.</p></div>
+      </div>
       <div class="grid2">
-        <div>
+        <div class="stack">
           <div class="card">
-            <h2>Upload existing resume(s)</h2>
-            <p class="sub">PDF, DOCX, or TXT. Old resumes, LinkedIn PDF export, performance reviews: anything with your history. Files are read in your browser and never uploaded to a server.</p>
-            <div class="drop" id="drop">Drop files here or <b>click to browse</b>
+            <div class="card-h"><span class="ci">⬆</span><div><h2>Upload your resume</h2><p class="sub">PDF, Word, or text: old resumes, a LinkedIn PDF export, reviews. Read in your browser; never uploaded.</p></div></div>
+            <div class="drop" id="drop" role="button" tabindex="0">
+              <div class="drop-i">📂</div>
+              <div><b>Drop files here</b> or <u>browse</u></div>
+              <div class="hint">.pdf · .docx · .txt</div>
               <input type="file" id="file" multiple accept=".pdf,.docx,.txt,.md" hidden>
             </div>
             <ul class="files" id="uploads"></ul>
           </div>
           <div class="card">
-            <h2>Or enter / paste your info</h2>
-            <p class="sub">Paste resume text or LinkedIn, or just write freely: jobs, dates, what you did, numbers, tools.</p>
-            <textarea id="pasted" rows="9" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%..."></textarea>
+            <div class="card-h"><span class="ci">✎</span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>
+            <textarea id="pasted" rows="7" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%…"></textarea>
             <div class="row" style="margin-top:12px">
-              <button class="btn primary" id="btn-build">Build / update profile with Claude</button>
-              <span class="hint">Merges uploads + pasted text into your master profile. Nothing is invented.</span>
+              <button class="btn primary" id="btn-build">✨ Build my profile with Claude</button>
+              <span class="hint">Merges your uploads and notes. Nothing is invented.</span>
             </div>
             <div class="task" id="task-profile"></div>
           </div>
         </div>
-        <div class="card">
-          <div class="row" style="justify-content:space-between">
-            <div><h2>Master profile</h2><p class="sub" style="margin:0">Your source of truth. Every tailored resume draws only from this. Edit freely; it saves automatically.</p></div>
-            <span class="hint" id="profile-saved"></span>
-          </div>
-          <textarea id="profile" class="mono" style="min-height:calc(100vh - 230px);margin-top:12px"></textarea>
+        <div class="card profile-card">
+          <div class="card-h"><span class="ci">👤</span><div style="flex:1"><h2>Master profile</h2><p class="sub">Edit anything. It saves automatically. <span class="saved" id="profile-saved"></span></p></div></div>
+          <div class="strength" id="strength"></div>
+          <textarea id="profile" class="mono"></textarea>
         </div>
       </div>
+      <div class="next-bar"><span class="hint" id="profile-next-hint"></span><button class="btn primary" data-goto="job">Continue to target job →</button></div>
     </section>
 
     <!-- ============ JOB ============ -->
     <section class="view" id="view-job">
-      <div class="card" style="max-width:900px">
-        <h2>Target job</h2>
-        <p class="sub">Paste the job description (best), give a URL (API-key mode), or just a role title.</p>
-        <div class="f5">
-          <div class="w3"><label>Company</label><input type="text" id="j-company" placeholder="Northwind Health"></div>
-          <div class="w3"><label>Role title</label><input type="text" id="j-role" placeholder="Senior Data Engineer"></div>
-          <div class="w6"><label>Job description</label><textarea id="j-jd" rows="14" placeholder="Paste the full job posting…"></textarea></div>
-          <div class="w6"><label>…or job posting URL <span class="hint" style="font-weight:400">(fetched by Claude in API-key mode; in copy/paste mode, paste the text instead)</span></label><input type="url" id="j-url" placeholder="https://…"></div>
-          <div class="w1"><label>Max pages</label><select id="j-pages"><option>1</option><option>2</option></select></div>
-          <div style="grid-column:span 5"><label>Extra instructions (optional)</label><input type="text" id="j-notes" placeholder="e.g. emphasize leadership; omit my 2012 internship"></div>
-        </div>
-        <div class="row" style="margin-top:16px">
-          <button class="btn primary" id="btn-gen">Generate tailored resume</button>
-          <span class="hint" id="gen-hint"></span>
-        </div>
-        <div class="task" id="task-gen"></div>
+      <div class="page-head">
+        <div><h1>Target job</h1><p>Paste the job posting you're applying for. The more complete, the better the match.</p></div>
       </div>
-
-      <div class="card" style="max-width:900px">
-        <h2>Quick score an existing resume <span class="hint">(no Claude needed)</span></h2>
-        <p class="sub">Check how one of your uploaded resumes matches the job description above, as-is.</p>
-        <div class="row">
-          <select id="qs-file" style="max-width:340px"></select>
-          <button class="btn" id="btn-qs">Score it</button>
+      <div class="job-grid">
+        <div class="stack">
+          <div class="card">
+            <div class="f5">
+              <div class="w3"><label for="j-company">Company</label><input type="text" id="j-company" placeholder="Northwind Health"></div>
+              <div class="w3"><label for="j-role">Role title</label><input type="text" id="j-role" placeholder="Senior Data Engineer"></div>
+              <div class="w6"><label for="j-jd">Job description</label><textarea id="j-jd" rows="13" placeholder="Paste the full job posting: responsibilities, qualifications, everything…"></textarea></div>
+              <div class="w6">
+                <details class="adv more"><summary>More options</summary>
+                  <div class="f5">
+                    <div class="w6"><label for="j-url">Job posting URL <span class="hint">(API-key mode only; otherwise paste the text above)</span></label><input type="url" id="j-url" placeholder="https://…"></div>
+                    <div class="w1"><label for="j-pages">Max pages</label><select id="j-pages"><option>1</option><option>2</option></select></div>
+                    <div style="grid-column:span 5"><label for="j-notes">Extra instructions</label><input type="text" id="j-notes" placeholder="e.g. emphasize leadership; leave out my 2012 internship"></div>
+                  </div>
+                </details>
+              </div>
+            </div>
+            <div class="gen-row">
+              <button class="btn primary lg glow" id="btn-gen">✨ Generate tailored resume</button>
+              <span class="hint" id="gen-hint"></span>
+            </div>
+            <div class="task" id="task-gen"></div>
+          </div>
+          <details class="card fold">
+            <summary><span class="ci">📊</span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No Claude needed.</p></div></summary>
+            <div class="row" style="margin-top:12px">
+              <select id="qs-file" style="max-width:340px"></select>
+              <button class="btn" id="btn-qs">Score it</button>
+            </div>
+            <div class="md" id="qs-report" style="margin-top:10px;max-height:none"></div>
+          </details>
         </div>
-        <div class="md" id="qs-report" style="margin-top:10px;max-height:none"></div>
+        <aside class="card tips">
+          <h3>💡 Tips for the best match</h3>
+          <ul>
+            <li><b>Paste the whole posting.</b> Qualifications sections hold the keywords ATS systems search for.</li>
+            <li><b>One resume per job.</b> Tailoring is what lifts your match rate.</li>
+            <li><b>Answer Claude's questions.</b> Real numbers ("cut costs 30%") make the biggest difference.</li>
+            <li><b>Upload the DOCX</b> to application portals; send the PDF to people.</li>
+          </ul>
+        </aside>
       </div>
     </section>
 
     <!-- ============ REVIEW ============ -->
     <section class="view" id="view-review">
-      <div class="review-top">
-        <h2 id="r-title">—</h2>
-        <span class="score" id="r-score"></span>
-        <span class="hint" id="r-pages"></span>
-        <span style="flex:1"></span>
-        <button class="btn primary" data-dl="docx">⬇ DOCX <span class="hint" style="color:#dbe4ff">(for ATS uploads)</span></button>
-        <button class="btn" data-dl="pdf">⬇ PDF</button>
-        <button class="btn" data-dl="txt">⬇ TXT</button>
-        <button class="btn danger small" id="btn-del">Delete</button>
+      <div class="review-top card">
+        <div class="ring-wrap" id="r-ring"></div>
+        <div class="rt-text">
+          <h1 id="r-title">—</h1>
+          <div class="rt-meta"><span class="score" id="r-score"></span><span class="hint" id="r-pages"></span></div>
+        </div>
+        <div class="dl-group">
+          <button class="btn primary" data-dl="docx" title="Best for uploading to job portals">⬇ Word (.docx)</button>
+          <button class="btn" data-dl="pdf">⬇ PDF</button>
+          <button class="btn" data-dl="txt" title="For 'paste your resume' boxes">⬇ Text</button>
+          <button class="btn ghost danger small" id="btn-del" title="Delete this resume">🗑</button>
+        </div>
       </div>
       <div class="split">
-        <div>
+        <div class="stack">
           <div class="card">
-            <div class="row" style="justify-content:space-between">
-              <h2>Edit content</h2>
-              <button class="btn primary" id="btn-save">Save &amp; re-render</button>
-            </div>
-            <p class="sub">Changes re-render the DOCX/PDF/TXT and re-score instantly (no Claude).</p>
+            <div class="card-h"><span class="ci">✎</span><div style="flex:1"><h2>Edit content</h2><p class="sub">Change anything, then save. Files and score update instantly.</p></div>
+              <button class="btn primary" id="btn-save">Save &amp; update</button></div>
             <div id="editor"></div>
             <details class="adv"><summary>Advanced: raw JSON</summary>
               <textarea id="raw" class="mono" rows="16" style="margin-top:8px"></textarea>
               <button class="btn small" style="margin-top:6px" id="btn-raw">Load JSON into editor</button>
             </details>
           </div>
-          <div class="card">
-            <h2>Ask Claude to revise</h2>
-            <p class="sub">Answer the questions in <b>Notes</b>, add missing metrics, or request changes ("make it more leadership-focused", "I did use Tableau at Acme for 2 years").</p>
-            <textarea id="feedback" rows="5"></textarea>
-            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">Revise with Claude</button></div>
+          <div class="card revise">
+            <div class="card-h"><span class="ci">💬</span><div><h2>Ask Claude to revise</h2><p class="sub">Answer the questions in <b>Notes</b>, add missing numbers, or ask for changes.</p></div></div>
+            <div class="chips" id="fb-chips">
+              <button class="chip" data-fb="Make it more leadership-focused.">More leadership</button>
+              <button class="chip" data-fb="Make the bullets shorter and punchier.">Shorter bullets</button>
+              <button class="chip" data-fb="Strengthen the summary for this specific role.">Stronger summary</button>
+              <button class="chip" data-fb="Fit everything on one page.">Fit to 1 page</button>
+            </div>
+            <textarea id="feedback" rows="4" placeholder="e.g. I did use Tableau at Acme for 2 years. The migration saved about $200K a year."></textarea>
+            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with Claude</button></div>
             <div class="task" id="task-rev"></div>
           </div>
         </div>
-        <div class="card sticky">
-          <div class="subtabs" id="rtabs">
+        <div class="card sticky preview-card">
+          <div class="subtabs" id="rtabs" role="tablist">
             <button data-p="preview" class="active">Preview</button>
             <button data-p="report">ATS report</button>
             <button data-p="notes">Notes &amp; questions</button>
-            <button data-p="jd">Job description</button>
+            <button data-p="jd">Job posting</button>
           </div>
           <div data-pane="preview"><iframe class="pdf" id="pdf" title="PDF preview"></iframe></div>
           <div data-pane="report" class="md" id="p-report" hidden></div>
@@ -153,17 +223,21 @@
 
 <!-- Settings -->
 <dialog id="settings-dlg">
-  <div class="dh"><h2>AI settings</h2><button class="btn small" data-close>Close</button></div>
+  <div class="dh"><h2>How should Claude write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db">
-    <p class="sub">Choose how Claude writes your resumes. Everything else (editing, scoring, downloads) works without either.</p>
+    <p class="sub">Editing, scoring, and downloads work either way. This only changes how the writing step runs.</p>
     <div class="opt">
-      <h3>Option A · Your Anthropic API key <span class="hint">(fully automatic)</span></h3>
-      <p class="hint">Get a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Usage is billed per request to that account. The key is stored only in this browser and sent only to api.anthropic.com.</p>
-      <label>API key</label>
+      <div class="opt-h"><span class="ci">💬</span><div><h3>Use claude.ai <span class="tag">No setup</span></h3>
+        <p class="hint">Uses your existing Claude account. The app gives you a prompt to paste into <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a>, and you paste the reply back. This is used whenever no API key is saved.</p></div></div>
+    </div>
+    <div class="opt">
+      <div class="opt-h"><span class="ci">⚡</span><div><h3>Use an API key <span class="tag alt">One click</span></h3>
+        <p class="hint">Fully automatic. Get a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>; usage is billed to that account. The key stays in this browser and is sent only to api.anthropic.com.</p></div></div>
+      <label for="s-key">API key</label>
       <input type="password" id="s-key" placeholder="sk-ant-…" autocomplete="off">
       <div class="f5">
-        <div class="w3"><label>Model</label><select id="s-model"></select></div>
-        <div class="w3" style="display:flex;align-items:end;padding-bottom:9px"><label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="s-refine"> Auto-improve if ATS score &lt; 80</label></div>
+        <div class="w3"><label for="s-model">Model</label><select id="s-model"></select></div>
+        <div class="w3" style="display:flex;align-items:end;padding-bottom:9px"><label class="check-l"><input type="checkbox" id="s-refine"> Auto-improve if ATS score &lt; 80</label></div>
       </div>
       <div class="row" style="margin-top:12px">
         <button class="btn primary" id="s-save">Save &amp; test key</button>
@@ -171,20 +245,16 @@
         <span class="hint" id="s-status"></span>
       </div>
     </div>
-    <div class="opt">
-      <h3>Option B · Copy / paste through claude.ai <span class="hint">(no key needed)</span></h3>
-      <p class="hint">Used automatically when no API key is saved. The app gives you a prompt to paste into <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a> (works with your existing Claude subscription), then you paste Claude's reply back.</p>
-    </div>
   </div>
 </dialog>
 
 <!-- Copy/paste exchange -->
 <dialog id="cp-dlg">
-  <div class="dh"><h2 id="cp-title">Use claude.ai</h2><button class="btn small" data-close>Cancel</button></div>
+  <div class="dh"><h2 id="cp-title">Use claude.ai</h2><button class="btn ghost small" data-close aria-label="Cancel">✕</button></div>
   <div class="db">
     <ol class="steps">
       <li id="cp-s1"><div class="sh">Copy the prompt and open claude.ai</div>
-        <div class="row" style="margin-top:6px">
+        <div class="row" style="margin-top:8px">
           <button class="btn primary" id="cp-copy">Copy prompt &amp; open claude.ai ↗</button>
           <button class="btn small" id="cp-copy-only">Copy only</button>
           <span class="hint" id="cp-size"></span>
@@ -195,16 +265,16 @@
         <p class="hint">Press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on Mac) in claude.ai's message box, then send. Long prompts show up as an attached file. That's fine.</p>
       </li>
       <li id="cp-s3"><div class="sh">Copy Claude's reply and come back</div>
-        <p class="hint">When Claude finishes, click the <b>copy</b> button on its code block, then return to this tab. The reply is picked up automatically, or use the button below.</p>
-        <div class="row" style="margin:6px 0"><button class="btn" id="cp-read">📋 Paste from clipboard</button><span class="hint">or paste below</span></div>
+        <p class="hint">When Claude finishes, click the <b>copy</b> button on its code block and return here. The reply is picked up automatically, or use the button below.</p>
+        <div class="row" style="margin:8px 0"><button class="btn" id="cp-read">📋 Paste from clipboard</button><span class="hint">or paste below</span></div>
         <textarea id="cp-reply" class="mono" rows="5" placeholder="Paste Claude's reply…"></textarea>
         <div id="cp-check" class="check"></div>
       </li>
     </ol>
-    <div class="row"><button class="btn primary" id="cp-apply" disabled>Apply reply</button></div>
+    <div class="row end"><button class="btn primary lg" id="cp-apply" disabled>Apply reply</button></div>
   </div>
 </dialog>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
