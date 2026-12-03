@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-03
+### Fixed
+- **Large buttons were squashed on every screen** (reported in lance6x5.github.io issue #1, seen on a Pixel 8 Pro): "Get started",
+  "See an example", "Optimize my LinkedIn" and other big buttons shrank to a small sliver with their labels cut off. A style
+  meant for the Insights chart legend used the same name as the big-button style. Renamed it; the buttons are back to normal size.
+
 ## [1.19.0] - 2026-12-02
 ### Added
 - **Guided tour** for first-time visitors: after "Get started", a short spotlight tour shows where to add your history,
@@ -267,7 +273,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.19.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.19.1...HEAD
+[1.19.1]: https://github.com/lance6x5/resumewrite/compare/v1.19.0...v1.19.1
 [1.19.0]: https://github.com/lance6x5/resumewrite/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/lance6x5/resumewrite/compare/v1.17.1...v1.18.0
 [1.17.1]: https://github.com/lance6x5/resumewrite/compare/v1.17.0...v1.17.1

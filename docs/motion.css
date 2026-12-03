@@ -155,9 +155,9 @@ dialog.xwide { width: min(1180px, 96vw); }
 .in-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 18px; }
 .in-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin-bottom: 10px; }
 .in-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.lg { width: 14px; height: 10px; border-radius: 0 4px 4px 0; display: inline-block; }
-.lg.have { background: var(--have); }
-.lg.miss, .bar-row.miss .bar-track i { background: repeating-linear-gradient(45deg, var(--miss) 0 3px, color-mix(in srgb, var(--miss) 55%, var(--panel)) 3px 6px); }
+.lg-sw { width: 14px; height: 10px; border-radius: 0 4px 4px 0; display: inline-block; }
+.lg-sw.have { background: var(--have); }
+.lg-sw.miss, .bar-row.miss .bar-track i { background: repeating-linear-gradient(45deg, var(--miss) 0 3px, color-mix(in srgb, var(--miss) 55%, var(--panel)) 3px 6px); }
 .in-chart { display: flex; flex-direction: column; gap: 2px; }
 .bar-row { display: grid; grid-template-columns: minmax(110px, 34%) 1fr 46px; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 8px; cursor: default; outline: none; }
 .bar-row:hover, .bar-row:focus-visible { background: var(--bg2); }

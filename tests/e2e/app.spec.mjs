@@ -43,6 +43,29 @@ test("first visit shows the welcome screen without errors", async ({ page }) => 
   expect(errors).toEqual([]);
 });
 
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 412, height: 915 }, colorScheme: "dark", hasTouch: true, isMobile: true });
+  // reported in lance6x5.github.io issue #1: large buttons were squashed to a sliver with their text cut off
+  const whole = async (page, sel) => {
+    const m = await page.locator(sel).evaluate(b => ({ h: b.getBoundingClientRect().height, w: b.getBoundingClientRect().width, cut: b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 }));
+    expect(m.h, sel + " height").toBeGreaterThanOrEqual(36);
+    expect(m.w, sel + " width").toBeGreaterThanOrEqual(80);
+    expect(m.cut, sel + " text clipped").toBe(false);
+  };
+  test("the big buttons on the welcome screen and the LinkedIn page are fully visible", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto("./");
+    await whole(page, "#btn-start");
+    await whole(page, "#btn-example");
+    await page.click("#btn-start");
+    await page.click(".tour [data-t=skip]");
+    await page.click("#btn-linkedin");
+    await expect(page.locator("#view-linkedin")).toHaveClass(/active/);
+    await whole(page, "#view-linkedin .btn.primary.lg");
+    expect(errors).toEqual([]);
+  });
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
