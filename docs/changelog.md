@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.30.0] - 2026-12-03
+### Added
+- **Region conventions**: a Region setting in the Design panel (US & Canada, or UK, Ireland, Europe, India & elsewhere). It sets the
+  default paper size, the date style in cover letters (March 15, 2027 or 15 March 2027), and the spelling the AI writes in
+  (American or British English). It's saved with each resume and carries over to new ones when you use this look for new resumes.
+
 ## [1.29.1] - 2026-12-03
 ### Fixed
 - **Phone: hidden buttons in the top strip are now obvious.** On small screens the sidebar buttons (New resume, Tracker, LinkedIn, Insights, Log a win)
@@ -350,7 +356,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.29.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.30.0...HEAD
+[1.30.0]: https://github.com/lance6x5/resumewrite/compare/v1.29.1...v1.30.0
 [1.29.1]: https://github.com/lance6x5/resumewrite/compare/v1.29.0...v1.29.1
 [1.29.0]: https://github.com/lance6x5/resumewrite/compare/v1.28.0...v1.29.0
 [1.28.0]: https://github.com/lance6x5/resumewrite/compare/v1.27.0...v1.28.0
