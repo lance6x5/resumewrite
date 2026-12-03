@@ -73,6 +73,10 @@ export function load() {
   return blank();
 }
 
+// Browsers give each site about 5 MB of localStorage, counted in characters (UTF-16 code units).
+export const QUOTA = 5_000_000;
+export const usedBytes = () => (localStorage.getItem(KEY) || "").length;
+
 export function save(db) {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { throw new Error("Browser storage is full. Export a backup and delete old resumes. (" + e.message + ")"); }

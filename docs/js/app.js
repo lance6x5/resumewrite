@@ -1,12 +1,13 @@
-import * as store from "./store.js?v=1.12.0";
-import { extractText } from "./extract.js?v=1.12.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.12.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.12.0";
-import * as ai from "./ai.js?v=1.12.0";
-import { SAMPLE } from "./sample.js?v=1.12.0";
-import * as fx from "./fx.js?v=1.12.0";
-import { createMask } from "./privacy.js?v=1.12.0";
-import { VERSION, RELEASED } from "./version.js?v=1.12.0";
+import * as store from "./store.js?v=1.13.0";
+import { extractText } from "./extract.js?v=1.13.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.13.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.13.0";
+import * as ai from "./ai.js?v=1.13.0";
+import { SAMPLE } from "./sample.js?v=1.13.0";
+import * as fx from "./fx.js?v=1.13.0";
+import { createMask } from "./privacy.js?v=1.13.0";
+import * as autosave from "./autosave.js?v=1.13.0";
+import { VERSION, RELEASED } from "./version.js?v=1.13.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -23,7 +24,74 @@ function toast(msg, err = false) {
   t.className = "toast show" + (err ? " err" : "");
   clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", ms);
 }
-function persist() { try { store.save(db); } catch (e) { toast(e.message, true); } }
+/** A toast with one action button (e.g. Undo), shown for 8 seconds. */
+function toastAction(msg, label, fn) {
+  const t = $("#toast");
+  t.innerHTML = `<span>${esc(msg)}</span><button class="toast-btn">${esc(label)}</button>`;
+  t.style.setProperty("--dur", "8000ms");
+  t.className = "toast"; void t.offsetWidth; t.className = "toast show has-action";
+  $(".toast-btn", t).onclick = () => { clearTimeout(t._h); t.className = "toast"; fn(); };
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", 8000);
+}
+
+// ------------------------------------------------------------ data safety: auto-save file, backup reminder, storage meter
+let autosaveTimer, autosaveState = { state: "unsupported" };
+function scheduleAutosave() {
+  if (autosaveState.state !== "on") return;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(async () => {
+    try {
+      if (await autosave.write(store.exportJson(db))) { markBackedUp(); paintSafety(); }
+      else { autosaveState = await autosave.status(); paintSafety(); }
+    } catch (e) { autosaveState = { state: "needs-permission", name: autosaveState.name }; paintSafety(); }
+  }, 1500);
+}
+function markBackedUp() { persisting = true; db.settings.lastBackup = Date.now(); store.save(db); persisting = false; }
+function paintSafety() {
+  // storage meter (localStorage holds about 5 MB per site; it's counted in characters)
+  const used = store.usedBytes(), pct = Math.min(100, Math.round(100 * used / store.QUOTA));
+  $("#storage-bar").style.width = Math.max(pct, 2) + "%";
+  $("#storage").classList.toggle("warn", pct >= 80);
+  $("#storage-txt").textContent = `Storage: ${(used / 1e6).toFixed(used < 1e5 ? 2 : 1)} MB of about ${store.QUOTA / 1e6} MB${pct >= 80 ? " (almost full: back up and delete old resumes)" : ""}`;
+  // auto-save button
+  const a = $("#autosave"), s = autosaveState;
+  a.hidden = s.state === "unsupported";
+  a.className = "autosave " + s.state;
+  const last = db.settings.lastBackup ? new Date(db.settings.lastBackup).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
+  a.innerHTML = s.state === "on" ? `💾 Auto-saving to <b>${esc(s.name)}</b>${last ? ` · ${last}` : ""}`
+    : s.state === "needs-permission" ? `💾 Click to resume auto-save to <b>${esc(s.name)}</b>`
+    : "💾 Turn on auto-save to a file";
+  // reminder (only when not auto-saving)
+  const days = db.settings.lastBackup ? Math.floor((Date.now() - db.settings.lastBackup) / 864e5) : null;
+  const remind = s.state !== "on" && db.resumes.length && (days === null || days >= 14);
+  $("#backup-warn").hidden = !remind;
+  if (remind) $("#backup-warn").innerHTML = `⚠️ ${days === null ? "Never backed up." : `Last backup ${days} days ago.`} Your data lives only in this browser.
+    <button class="btn small primary" id="backup-now">Back up now</button>`;
+  $("#backup-now")?.addEventListener("click", () => $("#btn-export").click());
+}
+$("#autosave").onclick = async () => {
+  try {
+    if (autosaveState.state === "on") {
+      if (!confirm(`Stop auto-saving to ${autosaveState.name}? The file stays on your computer.`)) return;
+      await autosave.unlink(); autosaveState = await autosave.status(); paintSafety(); return toast("Auto-save turned off");
+    }
+    if (autosaveState.state === "needs-permission") autosaveState = await autosave.status(true);
+    else { const name = await autosave.link(); autosaveState = { state: "on", name }; }
+    if (autosaveState.state === "on") {
+      await autosave.write(store.exportJson(db)); markBackedUp();
+      toast(`Auto-saving to ${autosaveState.name}. Every change is backed up.`);
+    }
+  } catch (e) { if (e.name !== "AbortError") toast("Couldn't set up auto-save: " + e.message, true); }
+  paintSafety();
+};
+autosave.status().then(s => { autosaveState = s; paintSafety(); });
+navigator.storage?.persist?.().catch(() => {}); // ask the browser not to clear this site's data under storage pressure
+
+function persist() {
+  try { store.save(db); } catch (e) { toast(e.message, true); }
+  if (!persisting) { scheduleAutosave(); paintSafety(); }
+}
+let persisting = false; // true while saving bookkeeping fields, so the auto-save doesn't loop
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hasKey = () => !!ai.activeKey(db.settings);
 // "Continue with copy/paste" after an API error reruns an action with this flag set (read synchronously at the start)
@@ -544,11 +612,15 @@ $$("[data-dl]").forEach(b => b.onclick = () => {
   const ext = b.dataset.dl, a = document.createElement("a");
   a.href = state.files[ext]; a.download = `${state.files.base}.${ext}`; a.click();
 });
+// delete right away, with an Undo window instead of an "are you sure?" prompt
 $("#btn-del").onclick = () => {
   const it = item(); if (!it) return;
-  if (!confirm(`Delete "${it.title}"?\n\nThis removes the tailored resume${it.cover ? " and its cover letter" : ""} from this browser. It can't be undone (unless you have a backup).`)) return;
-  db.resumes = db.resumes.filter(r => r.id !== state.id); persist();
+  const index = db.resumes.findIndex(r => r.id === it.id);
+  db.resumes.splice(index, 1); persist();
   state.id = null; $("#tab-review").disabled = true; show("job"); paintHistory();
+  toastAction(`Deleted "${it.title}"`, "Undo", () => {
+    db.resumes.splice(Math.min(index, db.resumes.length), 0, it); persist(); paintHistory(); openItem(it.id); toast("Restored");
+  });
 };
 $("#btn-save").onclick = async () => {
   const it = item(); if (!it) return;
@@ -1333,6 +1405,7 @@ $("#btn-export").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([store.exportJson(db)], { type: "application/json" }));
   a.download = `resumewrite-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  markBackedUp(); paintSafety(); toast("Backup downloaded. Keep it somewhere safe (it holds your whole history).");
 };
 $("#btn-import").onclick = () => $("#import-file").click();
 $("#import-file").onchange = async e => {

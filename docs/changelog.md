@@ -12,6 +12,17 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-02
+### Added
+- **Auto-save to a file** (Chrome and Edge on desktop): link a backup file once and every change is saved to it
+  automatically. The app remembers the file and asks once per session to resume.
+- **Backup reminders**: when there's no auto-save and you haven't backed up in 14 days (or ever), the sidebar shows
+  a reminder with a "Back up now" button.
+- **Storage meter** in the sidebar, with a warning when browser storage is almost full.
+- The app asks the browser to keep its data persistent, so it's less likely to be cleared automatically.
+### Changed
+- Deleting a resume happens right away with an **Undo** button for 8 seconds, instead of an "are you sure?" prompt.
+
 ## [1.12.0] - 2026-12-02
 ### Added
 - **Hide personal details from the AI** (on by default): your name, email addresses, phone numbers, and profile
@@ -190,7 +201,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/lance6x5/resumewrite/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/lance6x5/resumewrite/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/lance6x5/resumewrite/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/lance6x5/resumewrite/compare/v1.9.0...v1.10.0
