@@ -90,11 +90,28 @@ export function exportJson(db) {
   return JSON.stringify({ ...rest, settings: { ...settings, keys: {} }, exported: new Date().toISOString() }, null, 2);
 }
 
-export function importJson(text, db) {
-  const d = JSON.parse(text);
-  if (!d || typeof d !== "object" || !("resumes" in d || "profile" in d)) throw new Error("Not a ResumeWrite backup file.");
-  const incoming = migrate({ ...(d.settings || {}) });
+/**
+ * Read a backup file's text. Throws a plain-language error when it can't be used; otherwise returns the new data plus
+ * `notes` about anything that was skipped (damaged resumes or uploads) so the user knows what they're getting.
+ */
+export function readBackup(text, db) {
+  const raw = String(text ?? "").replace(/^﻿/, "").trim();
+  if (!raw) throw new Error("That file is empty. Choose the .json backup you saved with Backup.");
+  let d;
+  try { d = JSON.parse(raw); }
+  catch { throw new Error("That isn't a ResumeWrite backup: it couldn't be read as a backup file. Choose the .json file you saved with Backup, not a resume or another document."); }
+  if (!d || typeof d !== "object" || Array.isArray(d) || !("resumes" in d || "profile" in d)) throw new Error("That file is valid JSON but isn't a ResumeWrite backup: it has no profile or resumes in it.");
+  if ("profile" in d && d.profile != null && typeof d.profile !== "string") throw new Error("This backup looks damaged: its profile isn't text, so it was not imported. Your current data is untouched.");
+  if ("resumes" in d && d.resumes != null && !Array.isArray(d.resumes)) throw new Error("This backup looks damaged: its list of resumes isn't a list, so it was not imported. Your current data is untouched.");
+  const notes = [], skipped = (n, one, many) => `${n} damaged ${n === 1 ? one + " was" : many + " were"} skipped`;
+  const resumes = (d.resumes || []).filter(r => r && typeof r === "object" && r.id && r.resume && typeof r.resume === "object");
+  if (resumes.length < (d.resumes || []).length) notes.push(skipped((d.resumes || []).length - resumes.length, "resume", "resumes"));
+  const uploads = (Array.isArray(d.uploads) ? d.uploads : []).filter(u => u && typeof u === "object" && typeof u.name === "string" && typeof u.text === "string");
+  if (uploads.length < (Array.isArray(d.uploads) ? d.uploads.length : 0)) notes.push(skipped(d.uploads.length - uploads.length, "uploaded file", "uploaded files"));
+  const incoming = migrate({ ...(d.settings && typeof d.settings === "object" ? d.settings : {}) });
   delete incoming.keys; // keep this browser's keys
-  return { ...db, profile: d.profile ?? db.profile, uploads: d.uploads || [], resumes: d.resumes || [], linkedin: d.linkedin ?? db.linkedin, insightsPlan: d.insightsPlan ?? db.insightsPlan, wins: d.wins ?? db.wins,
+  const next = { ...db, profile: d.profile ?? db.profile, uploads, resumes, linkedin: d.linkedin ?? db.linkedin, insightsPlan: d.insightsPlan ?? db.insightsPlan, wins: d.wins ?? db.wins,
            settings: { ...db.settings, ...incoming, keys: db.settings.keys } };
+  return { db: next, notes };
 }
+export const importJson = (text, db) => readBackup(text, db).db;

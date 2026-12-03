@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.28.0";
-import { extractText } from "./extract.js?v=1.28.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.28.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.28.0";
-import * as ai from "./ai.js?v=1.28.0";
-import { SAMPLE } from "./sample.js?v=1.28.0";
-import * as fx from "./fx.js?v=1.28.0";
-import { createMask } from "./privacy.js?v=1.28.0";
-import * as autosave from "./autosave.js?v=1.28.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.28.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.28.0";
-import { VERSION, RELEASED } from "./version.js?v=1.28.0";
-import { preload } from "./lazy.js?v=1.28.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.28.0";
-import { advise } from "./advice.js?v=1.28.0";
-import { startTour, STEPS } from "./tour.js?v=1.28.0";
+import * as store from "./store.js?v=1.29.0";
+import { extractText } from "./extract.js?v=1.29.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.29.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.29.0";
+import * as ai from "./ai.js?v=1.29.0";
+import { SAMPLE } from "./sample.js?v=1.29.0";
+import * as fx from "./fx.js?v=1.29.0";
+import { createMask } from "./privacy.js?v=1.29.0";
+import * as autosave from "./autosave.js?v=1.29.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.29.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.29.0";
+import { VERSION, RELEASED } from "./version.js?v=1.29.0";
+import { preload } from "./lazy.js?v=1.29.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.29.0";
+import { advise } from "./advice.js?v=1.29.0";
+import { startTour, STEPS } from "./tour.js?v=1.29.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1783,9 +1783,10 @@ $("#btn-import").onclick = () => $("#import-file").click();
 $("#import-file").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
-    const next = store.importJson(await f.text(), db);
-    if (!confirm(`Replace the data in this browser with the backup (${next.resumes.length} resumes)?`)) return;
-    db = next; persist(); paintProfile(); paintHistory(); toast("Backup imported");
+    const { db: next, notes } = store.readBackup(await f.text(), db);
+    if (!confirm(`Replace the data in this browser with the backup (${next.resumes.length} resume${next.resumes.length === 1 ? "" : "s"})?${notes.length ? `\n\nNote: ${notes.join("; ")}.` : ""}`)) return;
+    db = next; persist(); paintProfile(); paintHistory();
+    toast(notes.length ? `Backup imported. ${notes.join("; ")}.` : "Backup imported");
   } catch (err) { toast(err.message, true); }
 };
 

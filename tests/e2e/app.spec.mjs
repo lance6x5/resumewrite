@@ -248,6 +248,24 @@ test("accessibility basics: every field has a name, dialogs are labelled, tabs s
   expect(errors).toEqual([]);
 });
 
+test("a wrong or damaged backup file is explained, and a partly damaged one imports what is good", async ({ page }) => {
+  const errors = watchErrors(page), asked = [];
+  page.on("dialog", d => { asked.push(d.message()); d.accept(); });
+  await seed(page);
+  await page.goto("./");
+  await page.setInputFiles("#import-file", { name: "resume.json", mimeType: "application/json", buffer: Buffer.from("this is not json at all") });
+  await expect(page.locator(".toast")).toContainText("isn't a ResumeWrite backup");
+  expect(asked).toEqual([]); // nothing to confirm, nothing replaced
+  const good = { id: "r1", title: "Good one", resume: { name: "Jordan Example" }, created: 1, modified: 1 };
+  await page.setInputFiles("#import-file", { name: "backup.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ profile: "# Imported profile", resumes: [good, { id: "broken" }] })) });
+  await expect(page.locator(".toast")).toContainText("1 damaged resume was skipped");
+  expect(asked.length).toBe(1);
+  expect(asked[0]).toContain("1 resume");
+  expect(await page.evaluate(() => [window.__rw.db.resumes.length, window.__rw.db.profile])).toEqual([1, "# Imported profile"]);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

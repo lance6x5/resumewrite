@@ -299,3 +299,21 @@ test("print advice flags stranded lines, shrunk text and small text, and stays q
   assert.match(shrunk[0], /shrunk from 10.5pt to 9.75pt/);
   assert.match(printAdvice({ pages: 3, maxPages: 2, lastFill: 0.7, size: 10, requested: 10 })[0], /3 pages, over your 2-page target/);
 });
+
+// ------------------------------------------------------------ backup import errors
+test("backup import explains problems in plain language and skips only the damaged parts", () => {
+  const db = { profile: "mine", uploads: [], resumes: [], settings: { keys: { anthropic: "sk-keep" } } };
+  const err = text => { try { store.readBackup(text, db); return null; } catch (e) { return e.message; } };
+  assert.match(err(""), /empty/);
+  assert.match(err("PK\u0003\u0004 not json"), /isn't a ResumeWrite backup/);
+  assert.match(err("[1,2]"), /isn't a ResumeWrite backup/);
+  assert.match(err('{"hello":1}'), /no profile or resumes/);
+  assert.match(err('{"profile":{"a":1}}'), /profile isn't text/);
+  assert.match(err('{"resumes":"nope"}'), /isn't a list/);
+  const ok = store.readBackup(JSON.stringify({ profile: "p", resumes: [{ id: "a", resume: { name: "x" } }, { id: "b" }, null], uploads: [{ name: "f", text: "t" }, { name: 3 }], settings: { keys: { anthropic: "sk-leak" } } }), db);
+  assert.equal(ok.db.resumes.length, 1);
+  assert.equal(ok.db.uploads.length, 1);
+  assert.equal(ok.notes.length, 2);
+  assert.equal(ok.db.settings.keys.anthropic, "sk-keep"); // keys never come from a backup
+  assert.equal(store.importJson(JSON.stringify({ profile: "p" }), db).profile, "p");
+});
