@@ -11,6 +11,10 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Region conventions**: a Region setting in the Design panel (US & Canada, or UK, Ireland, Europe, India & elsewhere). It sets the
+  default paper size, the date style in cover letters (March 15, 2027 or 15 March 2027), and the spelling the AI writes in
+  (American or British English). It's saved with each resume and carries over to new ones when you use this look for new resumes.
 
 ## [1.29.1] - 2026-12-03
 ### Fixed

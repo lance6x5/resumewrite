@@ -317,3 +317,20 @@ test("backup import explains problems in plain language and skips only the damag
   assert.equal(ok.db.settings.keys.anthropic, "sk-keep"); // keys never come from a backup
   assert.equal(store.importJson(JSON.stringify({ profile: "p" }), db).profile, "p");
 });
+
+// ------------------------------------------------------------ region conventions
+test("region sets the default paper and the writing conventions; a resume's own choice wins", async () => {
+  const { REGIONS, regionOf, paperOf, PAPERS } = await import("../../docs/js/render.js");
+  const ai = await import("../../docs/js/ai.js");
+  assert.equal(regionOf({ region: "intl" }), "intl");
+  assert.equal(regionOf({ region: "nowhere" }) === "us" || regionOf({ region: "nowhere" }) === "intl", true);
+  assert.equal(paperOf({ region: "intl" }), PAPERS.a4);
+  assert.equal(paperOf({ region: "us" }), PAPERS.letter);
+  assert.equal(paperOf({ region: "intl", paper: "letter" }), PAPERS.letter);
+  assert.equal(REGIONS.intl.dates, "en-GB");
+  assert.match(ai.writingNote("intl"), /British English/);
+  assert.match(ai.writingNote("us"), /American English/);
+  assert.match(ai.writingNote(undefined), /American English/);
+  const prompt = ai.tailorPrompt({ profile: "", uploads: [] }, { jd: "x", role: "Analyst", region: "intl", max_pages: 1 });
+  assert.match(prompt, /British English/);
+});

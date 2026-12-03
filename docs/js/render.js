@@ -1,7 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
-import { need } from "./lazy.js?v=1.29.1";
+import { need } from "./lazy.js?v=1.30.0-dev";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",
@@ -12,13 +12,22 @@ const DASH = "–";
 
 // Paper: US Letter or A4 (A4 is the standard almost everywhere outside the US and Canada)
 export const PAPERS = { letter: { pdf: "letter", w: 12240, h: 15840, label: "US Letter" }, a4: { pdf: "a4", w: 11906, h: 16838, label: "A4" } };
+// Region conventions: paper size, date style and spelling. Stored per resume (like template and font).
+export const REGIONS = {
+  us: { label: "US & Canada", paper: "letter", dates: "en-US" },
+  intl: { label: "UK, Ireland, Europe, India & elsewhere", paper: "a4", dates: "en-GB" },
+};
 const LETTER_REGIONS = ["US", "CA", "MX", "PH", "CL", "CO", "VE", "CR", "PR", "GT", "DO", "PA"];
-/** The paper most people in the browser's region use. */
-export function defaultPaper() {
-  try { const region = new Intl.Locale(navigator.language).maximize().region; return !region || LETTER_REGIONS.includes(region) ? "letter" : "a4"; }
-  catch { return "letter"; }
+/** The region most people in the browser's locale use. */
+export function defaultRegion() {
+  try { const r = new Intl.Locale(navigator.language).maximize().region; return !r || LETTER_REGIONS.includes(r) ? "us" : "intl"; }
+  catch { return "us"; }
 }
-export const paperOf = d => PAPERS[d?.paper] || PAPERS[defaultPaper()];
+/** `x` is a resume or a design object; falls back to the browser's region. */
+export const regionOf = x => (REGIONS[x?.region] ? x.region : defaultRegion());
+/** The paper most people in the browser's region use. */
+export function defaultPaper() { return REGIONS[defaultRegion()].paper; }
+export const paperOf = d => PAPERS[d?.paper] || PAPERS[REGIONS[regionOf(d)].paper];
 
 // ---------------------------------------------------------------- helpers
 
@@ -328,10 +337,10 @@ export function printAdvice({ pages, maxPages = 1, lastFill = 1, size, requested
 // d = resume (for the name/contact header), c = {greeting, paragraphs, closing, signature},
 // meta = {company, manager, date}. Same fonts and header as the resume so they look like a set.
 
-const longDate = () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const longDate = region => new Date().toLocaleDateString(REGIONS[regionOf({ region })].dates, { year: "numeric", month: "long", day: "numeric" });
 function coverLines(d, c, meta = {}) {
   const addressee = [meta.manager, meta.company].filter(Boolean);
-  return { date: meta.date || longDate(), addressee, greeting: c.greeting, paragraphs: c.paragraphs, closing: c.closing, signature: c.signature || d.name || "" };
+  return { date: meta.date || longDate(d.region), addressee, greeting: c.greeting, paragraphs: c.paragraphs, closing: c.closing, signature: c.signature || d.name || "" };
 }
 
 export function coverText(d, c, meta) {

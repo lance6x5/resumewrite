@@ -99,6 +99,11 @@ function profileBlock(db) {
   return `<profile>\n${cleanProfile(db.profile)}\n${ups ? "\n" + ups : ""}\n</profile>`;
 }
 
+/** Spelling and date style the writing should follow for a region (see REGIONS in render.js). */
+export const writingNote = region => region === "intl"
+  ? "Writing conventions: British English spelling (organised, centre, programme, licence) and day-first dates such as 15 March 2027."
+  : "Writing conventions: American English spelling (organized, center, program, license) and US dates such as March 15, 2027.";
+
 export function tailorPrompt(db, job, lite = false) {
   return `${profileBlock(db)}
 
@@ -106,7 +111,7 @@ export function tailorPrompt(db, job, lite = false) {
 ${(lite && job.jd ? trimJd(job.jd) : job.jd) ||`(No JD provided. Infer typical requirements for "${job.role}"${job.company ? ` at ${job.company}` : ""} from common postings and say so in notes.tailoring_choices.)`}
 </job_description>
 
-Create a resume tailored to this job from the profile above. Target max_pages: ${job.max_pages || 1}.${job.notes ? `\nAdditional instructions from the candidate: ${job.notes}` : ""}`;
+Create a resume tailored to this job from the profile above. Target max_pages: ${job.max_pages || 1}.${job.notes ? `\nAdditional instructions from the candidate: ${job.notes}` : ""}\n${writingNote(job.region)}`;
 }
 
 export function revisePrompt(db, item, feedback, lite = false) {
@@ -115,6 +120,7 @@ export function revisePrompt(db, item, feedback, lite = false) {
 <job_description>
 ${lite ? trimJd(item.jd) : item.jd}
 </job_description>
+${writingNote(item.resume?.region)}
 
 <current_keywords>
 ${JSON.stringify(item.keywords)}
@@ -593,7 +599,7 @@ export const COVER_SCHEMA = obj({ subject: str, greeting: str, paragraphs: strs,
 
 export function coverPrompt(db, item, opts = {}) {
   const [lo, hi] = LENGTHS[opts.length] || LENGTHS.standard;
-  return `${profileBlock(db)}
+  return `${profileBlock(db)}\n\n${writingNote(item.resume?.region)}
 
 <tailored_resume>
 ${JSON.stringify(item.resume)}

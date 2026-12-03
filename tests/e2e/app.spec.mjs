@@ -274,6 +274,19 @@ test("a wrong or damaged backup file is explained, and a partly damaged one impo
   expect(errors).toEqual([]);
 });
 
+test("region switches the paper size, the date style and the saved resume", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await page.selectOption("#tpl-region", "intl");
+  await expect.poll(() => page.evaluate(() => window.__rw.db.resumes[0].resume.region)).toBe("intl");
+  await expect.poll(() => page.inputValue("#tpl-paper")).toBe("a4");
+  await page.selectOption("#tpl-region", "us");
+  await expect.poll(() => page.inputValue("#tpl-paper")).toBe("letter");
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
