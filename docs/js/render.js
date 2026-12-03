@@ -1,7 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
-import { need } from "./lazy.js?v=1.27.0";
+import { need } from "./lazy.js?v=1.28.0";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",

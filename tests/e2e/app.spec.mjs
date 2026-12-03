@@ -219,6 +219,35 @@ test("a clean one-page resume shows no print warnings, and an overlong one does"
   expect(errors).toEqual([]);
 });
 
+test("accessibility basics: every field has a name, dialogs are labelled, tabs say which is selected, and the skip link works", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip-link")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  await page.click("#load-sample");
+  await expect(page.locator("#view-review")).toHaveClass(/active/);
+  const report = await page.evaluate(() => {
+    const named = e => !!((e.getAttribute("aria-label") || "").trim() || (e.labels && [...e.labels].some(l => l.textContent.trim()))
+      || (e.getAttribute("aria-labelledby") || "").split(" ").some(i => (document.getElementById(i)?.textContent || "").trim()) || (e.title || "").trim());
+    const unnamed = [];
+    for (const id of ["view-profile", "view-job", "view-review", "view-tracker", "view-insights", "view-linkedin"]) {
+      document.querySelectorAll("section.view").forEach(s => s.classList.toggle("active", s.id === id));
+      document.querySelectorAll("#" + id + " input:not([type=hidden]):not([type=file]), #" + id + " select, #" + id + " textarea").forEach(e => { if (!named(e)) unnamed.push(id + ":" + (e.id || e.className || e.tagName)); });
+    }
+    const dialogs = [...document.querySelectorAll("dialog")].filter(d => !(d.getAttribute("aria-labelledby") || "").split(" ").some(i => (document.getElementById(i)?.textContent || "").trim())).map(d => d.id);
+    const tabs = [...document.querySelectorAll("#ltabs button, #rtabs button")].filter(b => b.getAttribute("role") !== "tab" || !b.hasAttribute("aria-selected")).length;
+    return { unnamed, dialogs, tabs, selected: document.querySelectorAll("#ltabs [aria-selected=true]").length };
+  });
+  expect(report.unnamed).toEqual([]);
+  expect(report.dialogs).toEqual([]);
+  expect(report.tabs).toBe(0);
+  expect(report.selected).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

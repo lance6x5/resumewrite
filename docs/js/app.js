@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.27.0";
-import { extractText } from "./extract.js?v=1.27.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.27.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.27.0";
-import * as ai from "./ai.js?v=1.27.0";
-import { SAMPLE } from "./sample.js?v=1.27.0";
-import * as fx from "./fx.js?v=1.27.0";
-import { createMask } from "./privacy.js?v=1.27.0";
-import * as autosave from "./autosave.js?v=1.27.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.27.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.27.0";
-import { VERSION, RELEASED } from "./version.js?v=1.27.0";
-import { preload } from "./lazy.js?v=1.27.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.27.0";
-import { advise } from "./advice.js?v=1.27.0";
-import { startTour, STEPS } from "./tour.js?v=1.27.0";
+import * as store from "./store.js?v=1.28.0";
+import { extractText } from "./extract.js?v=1.28.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.28.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.28.0";
+import * as ai from "./ai.js?v=1.28.0";
+import { SAMPLE } from "./sample.js?v=1.28.0";
+import * as fx from "./fx.js?v=1.28.0";
+import { createMask } from "./privacy.js?v=1.28.0";
+import * as autosave from "./autosave.js?v=1.28.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.28.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.28.0";
+import { VERSION, RELEASED } from "./version.js?v=1.28.0";
+import { preload } from "./lazy.js?v=1.28.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.28.0";
+import { advise } from "./advice.js?v=1.28.0";
+import { startTour, STEPS } from "./tour.js?v=1.28.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -190,7 +190,7 @@ function task(sel, kind = "tailor") {
 
 // ------------------------------------------------------------ navigation
 function show(view) {
-  $$("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  $$("nav.tabs button").forEach(b => { b.classList.toggle("active", b.dataset.view === view); if (b.dataset.view === view) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
   $("#btn-tracker").classList.toggle("active", view === "tracker");
   $("#btn-linkedin").classList.toggle("active", view === "linkedin");
@@ -775,7 +775,7 @@ function chipGroup(sel, options, chosen) {
   $(sel).innerHTML = options.map(([v, label]) => `<button class="chip ${v === chosen ? "sel" : ""}" data-v="${v}">${esc(label)}</button>`).join("");
   $$(`${sel} .chip`).forEach(b => b.onclick = () => $$(`${sel} .chip`).forEach(x => x.classList.toggle("sel", x === b)));
 }
-function selectPane(p) { $$("#rtabs button").forEach(x => x.classList.toggle("active", x.dataset.p === p)); $$("[data-pane]").forEach(x => x.hidden = x.dataset.pane !== p); }
+function selectPane(p) { $$("#rtabs button").forEach(x => { x.classList.toggle("active", x.dataset.p === p); x.setAttribute("aria-selected", String(x.dataset.p === p)); }); $$("[data-pane]").forEach(x => x.hidden = x.dataset.pane !== p); }
 async function paintCover(it) {
   const o = { ...COVER_DEFAULTS, ...(it.cover?.opts || {}) };
   chipGroup("#cl-tone", Object.keys(ai.TONES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), o.tone);
@@ -838,10 +838,11 @@ $("#btn-cover-copy").onclick = async () => {
 
 // ------------------------------------------------------------ review page: left-column tabs
 function selectLeft(l) {
-  $$("#ltabs button").forEach(b => b.classList.toggle("active", b.dataset.l === l));
+  $$("#ltabs button").forEach(b => { b.classList.toggle("active", b.dataset.l === l); b.setAttribute("aria-selected", String(b.dataset.l === l)); });
   $$("[data-lpane]").forEach(c => c.hidden = c.dataset.lpane !== l);
   selectPane({ cover: "cover", prep: "jd", outreach: "jd", app: "jd" }[l] || "preview"); // matching reference on the right
 }
+$$("#ltabs button, #rtabs button").forEach(b => { b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(b.classList.contains("active"))); });
 $$("#ltabs button").forEach(b => b.onclick = () => selectLeft(b.dataset.l));
 
 // ------------------------------------------------------------ application tracking
@@ -1653,10 +1654,13 @@ const LISTS = {
   education: { label: "Education", add: "degree", summary: x => [x.degree, x.school].filter(Boolean).join(" — "),
     fields: [["degree", "Degree", "w3"], ["school", "School", "w3"], ["location", "Location"], ["end", "Year"], ["details", "Details (honors, GPA, coursework)"]], bullets: false },
 };
+let fieldSeq = 0;
 function field(label, value, onInput, { cls = "", area = false, rows = 3, hint = "" } = {}) {
   const wrap = document.createElement("div"); if (cls) wrap.className = cls;
-  wrap.innerHTML = `<label>${esc(label)}${hint ? ` <span class="hint" style="font-weight:400">${esc(hint)}</span>` : ""}</label>`;
+  const id = `ed-f${++fieldSeq}`; // ties the visible label to its input, so screen readers announce it
+  wrap.innerHTML = `<label for="${id}">${esc(label)}${hint ? ` <span class="hint" style="font-weight:400">${esc(hint)}</span>` : ""}</label>`;
   const el = document.createElement(area ? "textarea" : "input");
+  el.id = id;
   if (!area) el.type = "text"; else el.rows = rows;
   el.value = value ?? ""; el.oninput = () => onInput(el.value);
   wrap.appendChild(el); return wrap;
@@ -1668,7 +1672,7 @@ function buildEditor() {
   $("#raw").value = JSON.stringify(r, null, 2);
   const basics = document.createElement("div"); basics.className = "f5";
   const pages = document.createElement("div"); pages.className = "w1";
-  pages.innerHTML = `<label>Max pages</label><select><option>1</option><option>2</option></select>`;
+  pages.innerHTML = `<label for="ed-pages">Max pages</label><select id="ed-pages"><option>1</option><option>2</option></select>`;
   const sel = $("select", pages); sel.value = String(r.max_pages || 1); sel.onchange = () => r.max_pages = +sel.value;
   basics.append(field("Full name", r.name, v => r.name = v, { cls: "w3" }), pages,
     field("Headline", r.headline, v => r.headline = v, { cls: "w6", hint: "target title + top skills" }));

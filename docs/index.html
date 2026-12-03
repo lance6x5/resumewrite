@@ -15,13 +15,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.27.0">
-<link rel="stylesheet" href="fx.css?v=1.27.0">
-<link rel="stylesheet" href="features.css?v=1.27.0">
-<link rel="stylesheet" href="motion.css?v=1.27.0">
-<script type="module" src="js/app.js?v=1.27.0"></script>
+<link rel="stylesheet" href="app.css?v=1.28.0">
+<link rel="stylesheet" href="fx.css?v=1.28.0">
+<link rel="stylesheet" href="features.css?v=1.28.0">
+<link rel="stylesheet" href="motion.css?v=1.28.0">
+<script type="module" src="js/app.js?v=1.28.0"></script>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="topbar">
   <a class="brand" href="#" id="brand" title="Home">
@@ -65,7 +66,7 @@
     </div>
   </aside>
 
-  <main>
+  <main id="main-content" tabindex="-1">
     <!-- ============ WELCOME ============ -->
     <section class="view" id="view-welcome">
       <div class="hero">
@@ -122,7 +123,7 @@
           </div>
           <div class="card">
             <div class="card-h"><span class="ci">✎</span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>
-            <textarea id="pasted" rows="7" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%…"></textarea>
+            <textarea id="pasted" aria-label="Your experience in your own words" rows="7" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%…"></textarea>
             <div class="row" style="margin-top:12px">
               <button class="btn primary" id="btn-build">✨ Build my profile with AI</button>
               <span class="hint">Merges your uploads and notes. Nothing is invented.</span>
@@ -133,7 +134,7 @@
         <div class="card profile-card">
           <div class="card-h"><span class="ci">👤</span><div style="flex:1"><h2>Master profile</h2><p class="sub">Edit anything. It saves automatically. <span class="saved" id="profile-saved"></span></p></div></div>
           <div class="strength" id="strength"></div>
-          <textarea id="profile" class="mono"></textarea>
+          <textarea id="profile" class="mono" aria-label="Your master career profile"></textarea>
         </div>
       </div>
       <div class="card wins-card">
@@ -189,7 +190,7 @@
           <details class="card fold">
             <summary><span class="ci">📊</span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No AI needed.</p></div></summary>
             <div class="row" style="margin-top:12px">
-              <select id="qs-file" style="max-width:340px"></select>
+              <select id="qs-file" aria-label="Resume to score" style="max-width:340px"></select>
               <button class="btn" id="btn-qs">Score it</button>
               <button class="btn ghost" id="btn-qs-file" title="Check any resume file without adding it to your profile">📎 Check another file…</button>
               <input type="file" id="qs-upload" accept=".pdf,.docx,.txt,.md" hidden>
@@ -334,7 +335,7 @@
               <button class="btn primary" id="btn-save">Save &amp; update</button></div>
             <div id="editor"></div>
             <details class="adv"><summary>Advanced: raw JSON</summary>
-              <textarea id="raw" class="mono" rows="16" style="margin-top:8px"></textarea>
+              <textarea id="raw" aria-label="Resume data (advanced)" class="mono" rows="16" style="margin-top:8px"></textarea>
               <button class="btn small" style="margin-top:6px" id="btn-raw">Load JSON into editor</button>
             </details>
           </div>
@@ -346,7 +347,7 @@
               <button class="chip" data-fb="Strengthen the summary for this specific role.">Stronger summary</button>
               <button class="chip" data-fb="Fit everything on one page.">Fit to 1 page</button>
             </div>
-            <textarea id="feedback" rows="4" placeholder="e.g. I did use Tableau at Acme for 2 years. The migration saved about $200K a year."></textarea>
+            <textarea id="feedback" aria-label="Your feedback or answers for the AI" rows="4" placeholder="e.g. I did use Tableau at Acme for 2 years. The migration saved about $200K a year."></textarea>
             <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with AI</button></div>
             <div class="task" id="task-rev"></div>
           </div>
@@ -500,8 +501,8 @@
 </div>
 
 <!-- Settings -->
-<dialog id="settings-dlg" class="wide">
-  <div class="dh"><h2>How should the AI write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+<dialog id="settings-dlg" class="wide" aria-labelledby="settings-title">
+  <div class="dh"><h2 id="settings-title">How should the AI write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db">
     <p class="sub">Editing, scoring, and downloads work either way. This only changes how the writing step runs.</p>
 
@@ -539,7 +540,7 @@
 </dialog>
 
 <!-- Copy/paste exchange -->
-<dialog id="cp-dlg">
+<dialog id="cp-dlg" aria-labelledby="cp-title">
   <div class="dh"><h2 id="cp-title">Use your chatbot</h2><button class="btn ghost small" data-close aria-label="Cancel">✕</button></div>
   <div class="db">
     <div class="privacy-note" id="cp-privacy" hidden></div>
@@ -573,8 +574,8 @@
 </dialog>
 
 <!-- Duplicate / re-target -->
-<dialog id="dup-dlg" class="wide">
-  <div class="dh"><h2>Duplicate this resume</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+<dialog id="dup-dlg" class="wide" aria-labelledby="dup-title">
+  <div class="dh"><h2 id="dup-title">Duplicate this resume</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db">
     <p class="sub">Start a similar application from this resume instead of from scratch. Paste the new job and the AI re-targets the copy; leave it empty to just make a copy.</p>
     <div class="f5">
@@ -587,8 +588,8 @@
 </dialog>
 
 <!-- Version history -->
-<dialog id="ver-dlg" class="xwide">
-  <div class="dh"><h2>Version history</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+<dialog id="ver-dlg" class="xwide" aria-labelledby="ver-title">
+  <div class="dh"><h2 id="ver-title">Version history</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db ver-db">
     <div class="ver-list" id="ver-list"></div>
     <div class="ver-diff">
@@ -599,8 +600,8 @@
 </dialog>
 
 <!-- Log a win -->
-<dialog id="win-dlg">
-  <div class="dh"><h2>🏆 Log a win</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+<dialog id="win-dlg" aria-labelledby="win-title">
+  <div class="dh"><h2 id="win-title">🏆 Log a win</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db">
     <label for="win-text">What did you accomplish?</label>
     <textarea id="win-text" rows="4" placeholder="e.g. Rebuilt the nightly ETL so reports land by 7am instead of noon; 40 analysts use them"></textarea>
@@ -616,8 +617,8 @@
 </dialog>
 
 <!-- What's new -->
-<dialog id="whatsnew-dlg" class="wide">
-  <div class="dh"><h2>What's new <span class="hint" id="wn-ver"></span></h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+<dialog id="whatsnew-dlg" class="wide" aria-labelledby="wn-title">
+  <div class="dh"><h2 id="wn-title">What's new <span class="hint" id="wn-ver"></span></h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db md changelog" id="wn-body"><p class="hint">Loading…</p></div>
 </dialog>
 

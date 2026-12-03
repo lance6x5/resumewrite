@@ -12,6 +12,16 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-03
+### Changed
+- **Accessibility pass** (screen readers, keyboard, low vision):
+  - Every field in the resume editor, profile, feedback box and settings now has a name a screen reader can announce
+    (about 30 editor fields were unlabeled before). Dialogs are named too.
+  - New "Skip to main content" link: press Tab once on any page.
+  - The tab bars now tell assistive technology which tab is selected, and the step bar marks the current step.
+  - Text colors were darkened where they fell below the 4.5:1 contrast minimum: secondary grey text, the orange warning text, the green
+    success text, the red error text, and the purple end of the main buttons.
+
 ## [1.27.0] - 2026-12-03
 ### Added
 - **Print-ready check** on the PDF: under the score you now get plain notes when a few lines are stranded alone on the last page,
@@ -329,7 +339,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.27.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.28.0...HEAD
+[1.28.0]: https://github.com/lance6x5/resumewrite/compare/v1.27.0...v1.28.0
 [1.27.0]: https://github.com/lance6x5/resumewrite/compare/v1.26.0...v1.27.0
 [1.26.0]: https://github.com/lance6x5/resumewrite/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/lance6x5/resumewrite/compare/v1.24.1...v1.25.0

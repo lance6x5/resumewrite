@@ -1,10 +1,10 @@
 /* ResumeWrite design system */
 :root {
-  --bg: #f6f7fb; --bg2: #eef0f7; --panel: #ffffff; --panel2: #fafbff; --ink: #141a2e; --ink2: #3b4258; --muted: #6b7290;
+  --bg: #f6f7fb; --bg2: #eef0f7; --panel: #ffffff; --panel2: #fafbff; --ink: #141a2e; --ink2: #3b4258; --muted: #5f6684;
   --line: #e4e7f0; --line2: #d5d9e6;
   --accent: #4f46e5; --accent2: #7c3aed; --accent3: #a855f7; --accent-soft: #eef0ff; --accent-ink: #fff;
-  --grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #a855f7 100%);
-  --good: #0f9d6b; --good-soft: #e7f8f0; --warn: #c2680a; --warn-soft: #fff6e6; --bad: #d92d20; --bad-soft: #fff0ee;
+  --grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #9333ea 100%);
+  --good: #0b7a53; --good-soft: #e7f8f0; --warn: #a8570a; --warn-soft: #fff6e6; --bad: #c0261b; --bad-soft: #fff0ee;
   --radius: 14px; --radius-sm: 10px;
   --shadow: 0 1px 2px rgba(20, 26, 46, .04), 0 4px 16px rgba(20, 26, 46, .05);
   --shadow-lg: 0 10px 40px rgba(40, 30, 120, .16);
