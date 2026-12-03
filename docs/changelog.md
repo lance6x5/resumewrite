@@ -12,6 +12,27 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-02
+### Added
+- **Application tracker**: a board with Saved, Applied, Interviewing, Offer, and Closed columns. Drag cards
+  between columns or use each card's status menu (works on phones). Stats show applications, response
+  rate, interviews, and offers.
+- Per-job application details on the review page: status, applied date, follow-up date, interview
+  date and time, posting link, contact, notes, and a timeline of every change.
+- Follow-up reminders: marking a job Applied sets a follow-up one week later. Due follow-ups are
+  highlighted on the board, in the sidebar, and once a day at startup. "Add to calendar" downloads
+  an .ics file so your own calendar reminds you.
+- **Interview prep**: likely questions for the job and interview type (recruiter, hiring manager,
+  technical, behavioral), each with why they ask it, a STAR answer from your real experience,
+  talking points, and the source. Unsupported answers are flagged instead of invented.
+- Practice mode (answers hidden until revealed), practiced checkmarks with a progress bar, your own
+  notes per question, questions to ask them, focus areas, and gaps. Download as Word or text, or copy.
+- The review page's left column has tabs: Resume, Cover letter, Interview prep, Application.
+- `scripts/release.py --trailer` adds lines (such as a co-author) to the release commit.
+### Changed
+- Regenerating interview questions or rewriting a cover letter asks before replacing your work.
+- The sidebar shows each job's status and due follow-ups.
+
 ## [1.7.0] - 2026-12-02
 ### Added
 - Cover letter generator on the review page: choose a tone (professional, warm, confident, concise)
@@ -108,7 +129,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/lance6x5/resumewrite/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/lance6x5/resumewrite/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/lance6x5/resumewrite/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/lance6x5/resumewrite/compare/v1.4.0...v1.5.0

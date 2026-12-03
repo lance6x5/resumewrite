@@ -73,7 +73,7 @@ const RULES_LITE = `You are an expert resume writer. Tailor the candidate's resu
 
 // Compact example of the reply shape, generated from the schema (much shorter than the full JSON Schema).
 const skeleton = x => x.type === "object" ? Object.fromEntries(Object.entries(x.properties).map(([k, v]) => [k, skeleton(v)]))
-  : x.type === "array" ? (x.items.type === "string" ? [] : [skeleton(x.items)]) : x.type === "integer" ? 1 : "";
+  : x.type === "array" ? (x.items.type === "string" ? [] : [skeleton(x.items)]) : x.type === "integer" ? 1 : x.type === "boolean" ? true : "";
 
 // Drop template comments, "<placeholder>" lines, and empty "- Label:" lines so prompts carry only real content.
 export function cleanProfile(p) {
@@ -387,6 +387,112 @@ export async function apiProfile(settings, db, pasted, onProgress) {
 }
 export async function apiCover(settings, db, item, opts, onProgress) {
   return parseCover(await generate(settings, COVER_RULES, coverPrompt(db, item, opts), COVER_SCHEMA, onProgress));
+}
+export async function apiInterview(settings, db, item, opts, onProgress) {
+  return parseInterview(await generate(settings, PREP_RULES, interviewPrompt(db, item, opts), PREP_SCHEMA, onProgress));
+}
+
+// ---------------------------------------------------------------- interview prep
+
+export const INTERVIEW_TYPES = {
+  recruiter: "Recruiter screen: motivation, background walkthrough, logistics, salary expectations, high-level fit.",
+  manager: "Hiring manager: impact, how the candidate works, collaboration, handling problems, fit for the team's goals.",
+  technical: "Technical: the hard skills and tools in the posting, problem-solving and design questions, depth on past technical work.",
+  behavioral: "Behavioral / panel: past situations (leadership, conflict, failure, ambiguity, influence), mostly STAR stories.",
+};
+export const PREP_CATEGORIES = ["Behavioral", "Technical", "Role-specific", "Motivation", "Gap"];
+
+const PREP_RULES = `You are an expert interview coach. Prepare the candidate for an interview for this specific job.
+
+TRUTHFULNESS (non-negotiable):
+- Answers use ONLY real experience from the candidate's profile and tailored resume. Never invent projects, numbers, employers, or skills.
+- When the profile has no direct evidence for a question, set has_evidence to false and make the answer an honest approach (adjacent experience, how they would learn it), not a made-up story.
+
+CONTENT:
+- 12 questions this interviewer is likely to ask, matched to the interview type and the job's top requirements. Mix categories: Behavioral, Technical, Role-specific, Motivation, and Gap (questions probing the candidate's weak spots against this job).
+- For each: why they ask it (what they're really assessing, one sentence), a STAR answer (situation, task, action, result: 1-2 sentences each, first person, with real numbers where the profile has them), 2-3 short talking points, and evidence (which role or project the answer draws from).
+- ask_them: 5 sharp questions for the candidate to ask, specific to this role and posting.
+- focus_areas: the 3-5 things to brush up on before the interview.
+- gaps: requirements in the posting the candidate is weakest on, each with a one-line honest way to address it.
+Be concise; no filler.`;
+
+const STAR = obj({ situation: str, task: str, action: str, result: str });
+export const PREP_SCHEMA = obj({
+  questions: { type: "array", items: obj({ category: str, question: str, why: str, answer: STAR, talking_points: strs, evidence: str, has_evidence: { type: "boolean" } }) },
+  ask_them: strs, focus_areas: strs, gaps: strs,
+});
+
+export function interviewPrompt(db, item, opts = {}) {
+  return `${profileBlock(db)}
+
+<tailored_resume>
+${JSON.stringify(item.resume)}
+</tailored_resume>
+
+<job_description>
+${trimJd(item.jd)}
+</job_description>
+
+Company: ${item.company || "(see job description)"}
+Role: ${item.role || item.keywords?.job_title || "(see job description)"}
+Interview type: ${INTERVIEW_TYPES[opts.type] || INTERVIEW_TYPES.manager}${opts.notes ? `\nWhat the candidate knows about the interview: ${opts.notes}` : ""}
+
+Prepare the interview kit.`;
+}
+
+export function copyPasteInterview(user) {
+  return `${PREP_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(PREP_SCHEMA))}`;
+}
+
+export function parseInterview(text) {
+  let t = String(text || "").trim();
+  if (!t) throw new Error("Paste the chatbot's reply first.");
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)(```|$)/);
+  if (fence) t = fence[1];
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("No JSON found. Copy the reply with the copy button on its code block.");
+  t = t.slice(a, t.lastIndexOf("}") + 1 || undefined);
+  let r;
+  try { r = JSON.parse(t); }
+  catch {
+    try { r = JSON.parse(t.replace(/,\s*([}\]])/g, "$1")); }
+    catch { throw new Error('The reply looks cut off or invalid. Ask the chatbot: "Please resend the complete JSON in one code block".'); }
+  }
+  if (!Array.isArray(r.questions) || !r.questions.length) throw new Error("This JSON doesn't contain interview questions. Make sure you pasted the reply to the interview prep prompt.");
+  const cat = c => PREP_CATEGORIES.find(x => x.toLowerCase() === String(c || "").toLowerCase().split(/[\s/-]/)[0]) ||
+    (/gap|weak/i.test(c) ? "Gap" : /tech/i.test(c) ? "Technical" : /motiv|why/i.test(c) ? "Motivation" : /role|situation|domain/i.test(c) ? "Role-specific" : "Behavioral");
+  return {
+    questions: r.questions.filter(q => q?.question).map(q => ({
+      category: cat(q.category), question: q.question, why: q.why || "",
+      answer: { situation: q.answer?.situation || "", task: q.answer?.task || "", action: q.answer?.action || "", result: q.answer?.result || "" },
+      talking_points: q.talking_points || [], evidence: q.evidence || "", has_evidence: q.has_evidence !== false,
+    })),
+    ask_them: r.ask_them || [], focus_areas: r.focus_areas || [], gaps: r.gaps || [],
+  };
+}
+
+export function describeInterview(p) {
+  const weak = p.questions.filter(q => !q.has_evidence).length;
+  const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  return `Interview kit: ${n(p.questions.length, "question")}${weak ? ` (${weak} flagged as needing an honest answer)` : ""}, ${n(p.ask_them.length, "question")} to ask them.`;
+}
+
+/** Interview kit as plain text (for download / copy). */
+export function interviewToText(p, item, state = {}) {
+  const out = [`INTERVIEW PREP: ${item.title}`, ""];
+  p.questions.forEach((q, i) => {
+    out.push(`${i + 1}. [${q.category}] ${q.question}`);
+    if (q.why) out.push(`   Why they ask: ${q.why}`);
+    const a = q.answer;
+    [["Situation", a.situation], ["Task", a.task], ["Action", a.action], ["Result", a.result]].forEach(([k, v]) => v && out.push(`   ${k}: ${v}`));
+    q.talking_points.forEach(t => out.push(`   - ${t}`));
+    if (!q.has_evidence) out.push("   (No direct evidence in your profile: prepare an honest answer.)");
+    if (state.notes?.[i]) out.push(`   My notes: ${state.notes[i]}`);
+    out.push("");
+  });
+  const list = (title, xs) => { if (xs.length) out.push(title, ...xs.map(x => `- ${x}`), ""); };
+  list("QUESTIONS TO ASK THEM", p.ask_them); list("FOCUS AREAS", p.focus_areas); list("GAPS TO ADDRESS", p.gaps);
+  return out.join("\n").trim() + "\n";
 }
 
 // ---------------------------------------------------------------- cover letters

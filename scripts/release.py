@@ -44,6 +44,7 @@ def main():
     ap.add_argument("part", choices=["patch", "minor", "major"])
     ap.add_argument("--dry-run", action="store_true", help="show what would change without writing anything")
     ap.add_argument("--no-commit", action="store_true", help="update files but don't commit or tag")
+    ap.add_argument("--trailer", action="append", default=[], help='line appended to the commit message, e.g. "Co-Authored-By: Name <email>"')
     args = ap.parse_args()
 
     js = VERSION_JS.read_text(encoding="utf-8")
@@ -88,7 +89,8 @@ def main():
         print(f"Updated files for v{new}. Commit and tag when ready.")
         return
     git("add", "-A")
-    git("commit", "-m", f"Release v{new}\n\n{notes}")
+    trailers = ("\n\n" + "\n".join(args.trailer)) if args.trailer else ""
+    git("commit", "-m", f"Release v{new}\n\n{notes}{trailers}")
     git("tag", "-a", f"v{new}", "-m", f"v{new}\n\n{notes}")
     print(f"Committed and tagged v{new}. Publish with:\n  git push && git push --tags")
 

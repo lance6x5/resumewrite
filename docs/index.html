@@ -10,12 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.7.0">
-<link rel="stylesheet" href="fx.css?v=1.7.0">
+<link rel="stylesheet" href="app.css?v=1.8.0">
+<link rel="stylesheet" href="fx.css?v=1.8.0">
+<link rel="stylesheet" href="features.css?v=1.8.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.7.0"></script>
+<script type="module" src="js/app.js?v=1.8.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -37,6 +38,7 @@
 <div class="layout">
   <aside class="sidebar">
     <button class="btn primary block" id="btn-new"><span class="i">＋</span> New tailored resume</button>
+    <button class="btn ghost block tracker-btn" id="btn-tracker">📋 Application tracker <span class="badge" id="tracker-badge" hidden></span></button>
     <h3>My resumes</h3>
     <ul class="hist" id="hist"></ul>
     <div class="aside-foot">
@@ -174,6 +176,17 @@
     </section>
 
     <!-- ============ REVIEW ============ -->
+    <!-- ============ TRACKER ============ -->
+    <section class="view" id="view-tracker">
+      <div class="page-head">
+        <div><h1>Application tracker</h1><p>Drag cards between columns as things move. Due follow-ups are highlighted.</p></div>
+        <button class="btn primary" data-goto="job">＋ New application</button>
+      </div>
+      <div class="stats" id="tr-stats"></div>
+      <div class="due" id="tr-due" hidden></div>
+      <div class="board" id="board"></div>
+    </section>
+
     <section class="view" id="view-review">
       <div class="review-top card">
         <div class="ring-wrap" id="r-ring"></div>
@@ -192,7 +205,13 @@
       </div>
       <div class="split">
         <div class="stack">
-          <div class="card">
+          <div class="ltabs" id="ltabs" role="tablist">
+            <button data-l="resume" class="active">📄 Resume</button>
+            <button data-l="cover">✉️ Cover letter</button>
+            <button data-l="prep">🎤 Interview prep</button>
+            <button data-l="app">📋 Application <i class="ltab-dot" id="ltab-app-dot" hidden></i></button>
+          </div>
+          <div class="card" data-lpane="resume">
             <div class="card-h"><span class="ci">✎</span><div style="flex:1"><h2>Edit content</h2><p class="sub">Change anything, then save. Files and score update instantly.</p></div>
               <button class="btn primary" id="btn-save">Save &amp; update</button></div>
             <div id="editor"></div>
@@ -201,7 +220,7 @@
               <button class="btn small" style="margin-top:6px" id="btn-raw">Load JSON into editor</button>
             </details>
           </div>
-          <div class="card revise">
+          <div class="card revise" data-lpane="resume">
             <div class="card-h"><span class="ci">💬</span><div><h2>Ask the AI to revise</h2><p class="sub">Answer the questions in <b>Notes</b>, add missing numbers, or ask for changes.</p></div></div>
             <div class="chips" id="fb-chips">
               <button class="chip" data-fb="Make it more leadership-focused.">More leadership</button>
@@ -213,7 +232,7 @@
             <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with AI</button></div>
             <div class="task" id="task-rev"></div>
           </div>
-          <div class="card cover-card" id="cover-card">
+          <div class="card cover-card" id="cover-card" data-lpane="cover" hidden>
             <div class="card-h"><span class="ci">✉️</span><div style="flex:1"><h2>Cover letter</h2><p class="sub">A matching letter for this job, written from your resume. Nothing is invented about you or the company.</p></div></div>
             <div class="f5">
               <div class="w3"><label>Tone</label><div class="chips" id="cl-tone"></div></div>
@@ -238,6 +257,51 @@
                 <button class="btn ghost" id="btn-cover-copy" title="Copy the letter (with subject line) to paste into an email">📋 Copy for email</button>
               </div>
             </div>
+          </div>
+          <div class="card prep-card" id="prep-card" data-lpane="prep" hidden>
+            <div class="card-h"><span class="ci">🎤</span><div style="flex:1"><h2>Interview prep</h2><p class="sub">Likely questions for this job, with STAR answers built from your real experience. Practice until you're ready.</p></div></div>
+            <div class="f5" id="prep-opts">
+              <div class="w6"><label>Interview type</label><div class="chips" id="ip-type"></div></div>
+              <div class="w6"><label for="ip-notes">Anything you know about the interview? <span class="hint">(optional)</span></label>
+                <input type="text" id="ip-notes" placeholder="e.g. 45 min with the engineering manager; they mentioned a system design question"></div>
+            </div>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-prep">✨ Prepare me</button><span class="hint" id="ip-hint"></span></div>
+            <div class="task" id="task-prep"></div>
+            <div id="prep-result" hidden>
+              <div class="prep-bar">
+                <div class="prep-progress"><div class="sh"><b id="ip-count">0 of 0 practiced</b><span class="hint" id="ip-pct"></span></div><div class="meter"><i id="ip-meter"></i></div></div>
+                <label class="check-l"><input type="checkbox" id="ip-practice"> Practice mode <span class="hint">(hide answers)</span></label>
+              </div>
+              <div class="chips" id="ip-filter"></div>
+              <div id="ip-list"></div>
+              <div class="prep-extra" id="ip-extra"></div>
+              <div class="row" style="margin-top:14px">
+                <button class="btn" id="btn-prep-docx">⬇ Word</button>
+                <button class="btn" id="btn-prep-txt">⬇ Text</button>
+                <button class="btn ghost" id="btn-prep-copy">📋 Copy all</button>
+              </div>
+            </div>
+          </div>
+          <div class="card app-card" id="app-card" data-lpane="app" hidden>
+            <div class="card-h"><span class="ci">📋</span><div style="flex:1"><h2>Application</h2><p class="sub">Track where this application stands. It shows up on your <a href="#" data-goto="tracker">tracker board</a>.</p></div></div>
+            <label>Status</label>
+            <div class="status-seg" id="ap-status"></div>
+            <div class="f5">
+              <div class="w2"><label for="ap-applied">Applied on</label><input type="date" id="ap-applied"></div>
+              <div class="w2"><label for="ap-follow">Follow up on</label><input type="date" id="ap-follow"></div>
+              <div class="w2"><label for="ap-interview">Interview</label><input type="datetime-local" id="ap-interview"></div>
+              <div class="w6 row tight" style="margin-top:8px">
+                <button class="btn small" id="ap-ics-follow">📅 Add follow-up to calendar</button>
+                <button class="btn small" id="ap-ics-interview">📅 Add interview to calendar</button>
+                <button class="btn small ghost" id="ap-followed">✓ I followed up</button>
+              </div>
+              <div class="w3"><label for="ap-link">Job posting link</label><input type="url" id="ap-link" placeholder="https://…"></div>
+              <div class="w3"><label for="ap-contact">Contact</label><input type="text" id="ap-contact" placeholder="Recruiter name, email"></div>
+              <div class="w6"><label for="ap-notes">Notes</label><textarea id="ap-notes" rows="4" placeholder="Salary range, referral, next steps…"></textarea></div>
+            </div>
+            <span class="hint saved" id="ap-saved"></span>
+            <label style="margin-top:14px">Timeline</label>
+            <ol class="timeline" id="ap-timeline"></ol>
           </div>
         </div>
         <div class="card sticky preview-card">

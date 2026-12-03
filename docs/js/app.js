@@ -1,11 +1,11 @@
-import * as store from "./store.js?v=1.7.0";
-import { extractText } from "./extract.js?v=1.7.0";
-import { renderAll, renderCover } from "./render.js?v=1.7.0";
-import { scoreResume } from "./ats.js?v=1.7.0";
-import * as ai from "./ai.js?v=1.7.0";
-import { SAMPLE } from "./sample.js?v=1.7.0";
-import * as fx from "./fx.js?v=1.7.0";
-import { VERSION, RELEASED } from "./version.js?v=1.7.0";
+import * as store from "./store.js?v=1.8.0";
+import { extractText } from "./extract.js?v=1.8.0";
+import { renderAll, renderCover, buildPrepDocx } from "./render.js?v=1.8.0";
+import { scoreResume } from "./ats.js?v=1.8.0";
+import * as ai from "./ai.js?v=1.8.0";
+import { SAMPLE } from "./sample.js?v=1.8.0";
+import * as fx from "./fx.js?v=1.8.0";
+import { VERSION, RELEASED } from "./version.js?v=1.8.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -52,6 +52,7 @@ const STAGES = {
   revise: ["Reading your feedback", "Rewriting", "Scoring & formatting"],
   profile: ["Reading your files", "Organizing your history", "Saving your profile"],
   cover: ["Reading the job", "Picking your best proof points", "Writing your letter"],
+  prep: ["Reading the job", "Predicting questions", "Drafting STAR answers"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -90,6 +91,8 @@ function task(sel, kind = "tailor") {
 function show(view) {
   $$("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
+  $("#btn-tracker").classList.toggle("active", view === "tracker");
+  if (view === "tracker") paintTracker();
   window.scrollTo({ top: 0 });
 }
 // check marks on finished steps
@@ -386,6 +389,7 @@ $("#btn-gen").onclick = async () => {
     if (!job.jd && job.url) { t.label("Reading job posting"); job.jd = await ai.apiFetchJd(db.settings, job.url, m => t.status(m)); t.log("Job description fetched."); }
     const title = [job.role || "Target role", job.company].filter(Boolean).join(" at ");
     const it = { id: store.newId(), title, company: job.company, role: job.role, created: Date.now(),
+                 app: { status: "saved", link: job.url || "", history: [{ status: "saved", at: Date.now() }] },
                  jd: job.jd ? `# ${title}\n\n${job.jd}` : `# ${title}\n\n> No job description provided; tailored from typical requirements for this role.` };
     let result;
     if (hasKey()) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
@@ -415,13 +419,13 @@ $("#btn-qs").onclick = () => {
 // ------------------------------------------------------------ history
 function paintHistory() {
   $("#hist").innerHTML = db.resumes.map(r => `<li data-id="${r.id}" class="${r.id === state.id ? "active" : ""}">
-      <div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="d">${new Date(r.modified || r.created).toLocaleDateString()}</div></div>
+      <div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="d">${r.app && r.app.status !== "saved" ? `<span class="st st-${r.app.status}">${STATUS_LABEL[r.app.status]}</span> · ` : ""}${followDue(r) ? '<b class="due-txt">follow up</b> · ' : ""}${new Date(r.modified || r.created).toLocaleDateString()}</div></div>
       ${r.score != null ? mini(r.score) : ""}</li>`).join("")
     || `<li class="empty-h">No resumes yet.<br><a href="#" id="load-sample">See an example</a></li>`;
   $$("#hist li[data-id]").forEach(li => li.onclick = () => openItem(li.dataset.id));
   const ls = $("#load-sample");
   if (ls) ls.onclick = e => { e.preventDefault(); loadSample(); };
-  paintSteps();
+  paintSteps(); paintTrackerBadge();
 }
 function loadSample() {
   const it = structuredClone(SAMPLE); it.id = store.newId(); it.created = it.modified = Date.now();
@@ -470,12 +474,13 @@ function paintKeywords(it) {
     f.scrollIntoView({ behavior: "smooth", block: "center" }); f.focus(); f.setSelectionRange(f.value.length, f.value.length);
   });
 }
-async function openItem(id) {
+async function openItem(id, tab = "resume") {
   const it = item(id); if (!it) return;
   state.id = id; state.resume = structuredClone(it.resume);
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
-  paintReview(it); buildEditor(); paintCover(it);
+  paintReview(it); buildEditor(); paintCover(it); paintPrep(it); paintApp(it);
+  selectLeft(tab);
   // celebrate a freshly generated strong match
   if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.confetti(), 450); }
   try { await renderFiles(it); } catch (e) { toast("Render failed: " + e.message, true); }
@@ -561,6 +566,7 @@ async function paintCover(it) {
 $("#btn-cover").onclick = async () => {
   const it = item(); if (!it) return;
   it.resume = structuredClone(state.resume); // write from the resume as currently edited
+  if (it.cover?.letter && !confirm("Rewrite the cover letter? The current letter (including your edits) will be replaced.")) return;
   const opts = coverOpts(), btn = $("#btn-cover"); btn.disabled = true;
   const t = hasKey() ? task("#task-cover", "cover") : null;
   try {
@@ -592,6 +598,217 @@ $("#btn-cover-copy").onclick = async () => {
   const text = (c.subject ? `Subject: ${c.subject}\n\n` : "") + ai.coverToText(c);
   try { await navigator.clipboard.writeText(text); toast("Cover letter copied. Paste it into your email."); }
   catch { $("#cl-text").select(); document.execCommand("copy"); toast("Cover letter copied"); }
+};
+
+// ------------------------------------------------------------ review page: left-column tabs
+function selectLeft(l) {
+  $$("#ltabs button").forEach(b => b.classList.toggle("active", b.dataset.l === l));
+  $$("[data-lpane]").forEach(c => c.hidden = c.dataset.lpane !== l);
+  selectPane({ cover: "cover", prep: "jd", app: "jd" }[l] || "preview"); // matching reference on the right
+}
+$$("#ltabs button").forEach(b => b.onclick = () => selectLeft(b.dataset.l));
+
+// ------------------------------------------------------------ application tracking
+const STATUSES = [["saved", "Saved", "🔖"], ["applied", "Applied", "📨"], ["interview", "Interviewing", "🎤"], ["offer", "Offer", "🎉"], ["rejected", "Rejected", "✖"], ["withdrawn", "Withdrawn", "↩"]];
+const STATUS_LABEL = Object.fromEntries(STATUSES.map(([k, l]) => [k, l]));
+const COLUMNS = [["saved", "Saved"], ["applied", "Applied"], ["interview", "Interviewing"], ["offer", "Offer"], ["closed", "Closed"]];
+const colOf = s => ["rejected", "withdrawn"].includes(s) ? "closed" : s || "saved";
+const localDate = (d = Date.now()) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+const addDays = (day, n) => { const d = new Date(day + "T00:00"); d.setDate(d.getDate() + n); return localDate(d); };
+const daysSince = day => Math.round((new Date(localDate() + "T00:00") - new Date(day + "T00:00")) / 864e5);
+const niceDate = day => new Date(day + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const niceDateTime = dt => new Date(dt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const appOf = it => (it.app ||= { status: "saved", history: [{ status: "saved", at: it.created || Date.now() }] });
+const followDue = it => !!(it.app?.followUp && ["applied", "interview"].includes(it.app.status) && it.app.followUp <= localDate());
+const dueCount = () => db.resumes.filter(followDue).length;
+
+function setStatus(it, status) {
+  const a = appOf(it);
+  if (a.status === status) return;
+  a.status = status; (a.history ||= []).push({ status, at: Date.now() });
+  if (status === "applied") { a.appliedAt ||= localDate(); a.followUp ||= addDays(a.appliedAt, 7); } // default: nudge after a week
+  if (["offer", "rejected", "withdrawn"].includes(status)) a.followUp = "";
+  it.modified = Date.now(); persist();
+  if (status === "offer") fx.confetti({ count: 200 });
+}
+function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+
+// calendar file (.ics) so the user's own calendar does the reminding
+function ics(title, when, allDay, details) {
+  const f = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const esc = t => String(t || "").replace(/[\\,;]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const span = allDay ? [`DTSTART;VALUE=DATE:${when.replace(/-/g, "")}`, `DTEND;VALUE=DATE:${addDays(when, 1).replace(/-/g, "")}`]
+    : [`DTSTART:${f(new Date(when))}`, `DTEND:${f(new Date(new Date(when).getTime() + 3600e3))}`];
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ResumeWrite//EN", "BEGIN:VEVENT", `UID:${store.newId()}@resumewrite`, `DTSTAMP:${f(new Date())}`,
+    ...span, `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(details)}`,
+    "BEGIN:VALARM", allDay ? "TRIGGER:PT9H" : "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${esc(title)}`, "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+}
+
+function paintApp(it) {
+  const a = appOf(it);
+  $("#ap-status").innerHTML = STATUSES.map(([k, l, i]) => `<button class="seg st-${k} ${a.status === k ? "sel" : ""}" data-s="${k}">${i} ${l}</button>`).join("");
+  $$("#ap-status [data-s]").forEach(b => b.onclick = () => { setStatus(it, b.dataset.s); paintApp(it); paintHistory(); toast(`Marked as ${STATUS_LABEL[b.dataset.s]}`); });
+  $("#ap-applied").value = a.appliedAt || ""; $("#ap-follow").value = a.followUp || ""; $("#ap-interview").value = a.interviewAt || "";
+  $("#ap-link").value = a.link || ""; $("#ap-contact").value = a.contact || ""; $("#ap-notes").value = a.notes || "";
+  $("#ap-ics-follow").disabled = !a.followUp; $("#ap-ics-interview").disabled = !a.interviewAt;
+  $("#ap-followed").hidden = !followDue(it);
+  $("#ltab-app-dot").hidden = !followDue(it);
+  const events = [...(a.history || []).map(h => ({ at: h.at, text: h.note || `Status: ${STATUS_LABEL[h.status] || h.status}`, s: h.status }))].sort((x, y) => y.at - x.at);
+  $("#ap-timeline").innerHTML = events.map(e => `<li class="st-${e.s || "note"}"><b>${esc(e.text)}</b><span class="hint">${new Date(e.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></li>`).join("");
+}
+let appTimer;
+["#ap-applied", "#ap-follow", "#ap-interview", "#ap-link", "#ap-contact", "#ap-notes"].forEach(sel => $(sel).addEventListener("input", () => {
+  clearTimeout(appTimer);
+  appTimer = setTimeout(() => {
+    const it = item(); if (!it) return;
+    const a = appOf(it);
+    Object.assign(a, { appliedAt: $("#ap-applied").value, followUp: $("#ap-follow").value, interviewAt: $("#ap-interview").value,
+      link: $("#ap-link").value.trim(), contact: $("#ap-contact").value.trim(), notes: $("#ap-notes").value });
+    if (a.interviewAt && ["saved", "applied"].includes(a.status)) setStatus(it, "interview"); // an interview date means it's moving
+    it.modified = Date.now(); persist(); paintApp(it); paintHistory();
+    $("#ap-saved").textContent = "Saved"; setTimeout(() => $("#ap-saved").textContent = "", 1400);
+  }, 450);
+}));
+$("#ap-ics-follow").onclick = () => {
+  const it = item(), a = appOf(it);
+  saveBlob(new Blob([ics(`Follow up: ${it.title}`, a.followUp, true, `Check in on your application.${a.contact ? `\nContact: ${a.contact}` : ""}${a.link ? `\n${a.link}` : ""}`)], { type: "text/calendar" }), "follow-up.ics");
+};
+$("#ap-ics-interview").onclick = () => {
+  const it = item(), a = appOf(it);
+  saveBlob(new Blob([ics(`Interview: ${it.title}`, a.interviewAt, false, `Prep sheet: open ResumeWrite > Interview prep.${a.contact ? `\nContact: ${a.contact}` : ""}`)], { type: "text/calendar" }), "interview.ics");
+};
+$("#ap-followed").onclick = () => {
+  const it = item(), a = appOf(it);
+  a.history.push({ status: a.status, at: Date.now(), note: "Followed up" });
+  a.followUp = addDays(localDate(), 7); it.modified = Date.now(); persist();
+  paintApp(it); paintHistory(); toast(`Nice. Next follow-up set for ${niceDate(a.followUp)}.`);
+};
+
+// tracker board
+function paintTracker() {
+  const all = db.resumes, n = s => all.filter(r => appOf(r).status === s).length;
+  const applied = all.filter(r => appOf(r).status !== "saved").length;
+  const heard = all.filter(r => ["interview", "offer", "rejected"].includes(appOf(r).status)).length;
+  const stat = (v, l, cls = "") => `<div class="stat ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  $("#tr-stats").innerHTML = stat(all.length, "Total") + stat(applied, "Applied") + stat(applied ? Math.round(100 * heard / applied) + "%" : "–", "Response rate")
+    + stat(n("interview"), "Interviewing", "c-interview") + stat(n("offer"), "Offers", "c-offer");
+  const due = all.filter(followDue);
+  $("#tr-due").hidden = !due.length;
+  $("#tr-due").innerHTML = `<b>⏰ ${due.length} follow-up${due.length > 1 ? "s" : ""} due</b>` + due.map(r =>
+    `<button class="chip" data-open="${r.id}">${esc(r.title)} · ${r.app.followUp < localDate() ? "overdue since " : "due "}${niceDate(r.app.followUp)}</button>`).join("");
+  const card = r => {
+    const a = appOf(r), meta = [];
+    if (followDue(r)) meta.push(`<span class="tag-due">⏰ Follow up</span>`);
+    if (a.interviewAt && new Date(a.interviewAt) > new Date()) meta.push(`<span class="tag-int">🎤 ${niceDateTime(a.interviewAt)}</span>`);
+    if (a.appliedAt && a.status === "applied") meta.push(`<span class="hint">Applied ${daysSince(a.appliedAt) === 0 ? "today" : daysSince(a.appliedAt) + "d ago"}</span>`);
+    if (["rejected", "withdrawn"].includes(a.status)) meta.push(`<span class="hint">${STATUS_LABEL[a.status]}</span>`);
+    if (r.prep?.data) meta.push(`<span class="hint">🎤 ${Object.values(r.prep.practiced || {}).filter(Boolean).length}/${r.prep.data.questions.length} practiced</span>`);
+    return `<div class="tcard ${followDue(r) ? "is-due" : ""}" draggable="true" data-id="${r.id}">
+      <div class="tc-top"><div style="min-width:0"><b>${esc(r.role || r.title)}</b><div class="hint">${esc(r.company || "")}</div></div>${r.score != null ? mini(r.score) : ""}</div>
+      ${meta.length ? `<div class="tc-meta">${meta.join("")}</div>` : ""}
+      <select class="tc-status" aria-label="Status">${STATUSES.map(([k, l]) => `<option value="${k}" ${a.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`;
+  };
+  $("#board").innerHTML = all.length ? COLUMNS.map(([k, label]) => {
+    const rs = all.filter(r => colOf(appOf(r).status) === k).sort((x, y) => (y.modified || y.created) - (x.modified || x.created));
+    return `<div class="col c-${k}" data-col="${k}"><div class="col-h"><span>${label}</span><span class="count">${rs.length}</span></div>
+      <div class="col-body">${rs.map(card).join("") || '<div class="col-empty">Drop here</div>'}</div></div>`;
+  }).join("") : `<div class="board-empty"><div class="ec-i">📋</div><b>No applications yet</b><p class="hint">Every tailored resume you create lands here as "Saved". Move it along as you apply.</p>
+      <button class="btn primary" data-goto2="job">＋ Tailor a resume</button></div>`;
+  $$("#tr-due [data-open]").forEach(b => b.onclick = () => openItem(b.dataset.open, "app"));
+  $$("[data-goto2]").forEach(b => b.onclick = () => show(b.dataset.goto2));
+  $$("#board .tcard").forEach(c => {
+    const it = item(c.dataset.id);
+    c.onclick = e => { if (!e.target.closest("select")) openItem(c.dataset.id, "app"); };
+    $(".tc-status", c).onchange = e => { setStatus(it, e.target.value); paintTracker(); paintHistory(); };
+    c.ondragstart = e => { e.dataTransfer.setData("text/plain", c.dataset.id); c.classList.add("dragging"); };
+    c.ondragend = () => c.classList.remove("dragging");
+  });
+  $$("#board .col").forEach(col => {
+    col.ondragover = e => { e.preventDefault(); col.classList.add("over"); };
+    col.ondragleave = () => col.classList.remove("over");
+    col.ondrop = e => {
+      e.preventDefault(); col.classList.remove("over");
+      const it = item(e.dataTransfer.getData("text/plain")); if (!it) return;
+      const k = col.dataset.col;
+      if (colOf(appOf(it).status) !== k) { setStatus(it, k === "closed" ? "rejected" : k); paintTracker(); paintHistory(); toast(`${it.role || it.title}: ${STATUS_LABEL[appOf(it).status]}`); }
+    };
+  });
+}
+function paintTrackerBadge() {
+  const n = dueCount(), b = $("#tracker-badge");
+  b.hidden = !n; b.textContent = n;
+}
+$("#btn-tracker").onclick = () => show("tracker");
+
+// ------------------------------------------------------------ interview prep
+const TYPE_LABELS = { recruiter: "Recruiter screen", manager: "Hiring manager", technical: "Technical", behavioral: "Behavioral / panel" };
+let prepFilter = "All";
+function paintPrep(it) {
+  chipGroup("#ip-type", Object.keys(ai.INTERVIEW_TYPES).map(k => [k, TYPE_LABELS[k]]), it.prep?.opts?.type || "manager");
+  $("#ip-notes").value = it.prep?.opts?.notes || "";
+  $("#ip-hint").textContent = hasKey() ? `Written by ${provLabel()}. Takes 1-2 minutes.` : `You'll paste a prompt into ${chatbot().label}.`;
+  $("#task-prep").className = "task";
+  const p = it.prep?.data;
+  $("#prep-result").hidden = !p; $("#btn-prep").innerHTML = p ? "↻ Regenerate questions" : "✨ Prepare me";
+  if (!p) return;
+  it.prep.practiced ||= {}; it.prep.notes ||= {};
+  const done = p.questions.filter((q, i) => it.prep.practiced[i]).length, pct = Math.round(100 * done / p.questions.length);
+  $("#ip-count").textContent = `${done} of ${p.questions.length} practiced`; $("#ip-pct").textContent = pct + "%";
+  $("#ip-meter").style.width = Math.max(pct, 3) + "%";
+  const cats = ["All", ...ai.PREP_CATEGORIES.filter(c => p.questions.some(q => q.category === c))];
+  if (!cats.includes(prepFilter)) prepFilter = "All";
+  $("#ip-filter").innerHTML = cats.map(c => `<button class="chip ${c === prepFilter ? "sel" : ""}" data-f="${c}">${c}${c === "All" ? "" : ` · ${p.questions.filter(q => q.category === c).length}`}</button>`).join("");
+  $$("#ip-filter [data-f]").forEach(b => b.onclick = () => { prepFilter = b.dataset.f; paintPrep(it); });
+  $("#ip-list").classList.toggle("practice", $("#ip-practice").checked);
+  $("#ip-list").innerHTML = p.questions.map((q, i) => (prepFilter !== "All" && q.category !== prepFilter) ? "" : `
+    <details class="q ${it.prep.practiced[i] ? "done" : ""}" data-i="${i}">
+      <summary><span class="qcat c-${q.category.toLowerCase().replace(/[^a-z]/g, "")}">${esc(q.category)}</span><span class="qt">${esc(q.question)}</span>
+        <label class="qdone" title="Mark as practiced"><input type="checkbox" ${it.prep.practiced[i] ? "checked" : ""}> Practiced</label></summary>
+      <div class="qbody">
+        ${q.why ? `<p class="why"><b>Why they ask:</b> ${esc(q.why)}</p>` : ""}
+        <button class="btn small reveal">👁 Show answer</button>
+        <div class="star">
+          ${[["S", "Situation", q.answer.situation], ["T", "Task", q.answer.task], ["A", "Action", q.answer.action], ["R", "Result", q.answer.result]].filter(x => x[2])
+            .map(([k, l, v]) => `<div class="sr"><span class="sk" title="${l}">${k}</span><div><b>${l}</b><p>${esc(v)}</p></div></div>`).join("")}
+          ${q.talking_points.length ? `<ul class="tp">${q.talking_points.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+          ${q.has_evidence ? (q.evidence ? `<p class="ev">📌 From: ${esc(q.evidence)}</p>` : "") : `<p class="ev warn">⚠ Your profile has no direct evidence for this. Prepare an honest answer (adjacent experience, how you'd learn it), and don't invent a story.</p>`}
+        </div>
+        <label>My notes / my own answer</label><textarea rows="3" class="qnote" placeholder="Rehearse it in your own words…">${esc(it.prep.notes[i] || "")}</textarea>
+      </div>
+    </details>`).join("");
+  $$("#ip-list .q").forEach(d => {
+    const i = +d.dataset.i;
+    $(".qdone", d).onclick = e => e.stopPropagation();
+    $(".qdone input", d).onchange = e => { it.prep.practiced[i] = e.target.checked; persist(); paintPrep(it); if (Object.values(it.prep.practiced).filter(Boolean).length === p.questions.length) { toast("Every question practiced. You're ready! 🎉"); fx.confetti(); } };
+    $(".reveal", d).onclick = () => d.classList.add("revealed");
+    let tm; $(".qnote", d).oninput = e => { clearTimeout(tm); tm = setTimeout(() => { it.prep.notes[i] = e.target.value; persist(); }, 400); };
+  });
+  const sec = (h, xs, icon) => xs.length ? `<div class="px"><h3>${icon} ${h}</h3><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  $("#ip-extra").innerHTML = sec("Questions to ask them", p.ask_them, "🙋") + sec("Brush up on", p.focus_areas, "📚") + sec("Gaps to address honestly", p.gaps, "🧭");
+}
+$("#ip-practice").onchange = () => { $("#ip-list").classList.toggle("practice", $("#ip-practice").checked); $$("#ip-list .q").forEach(d => d.classList.remove("revealed")); };
+$("#btn-prep").onclick = async () => {
+  const it = item(); if (!it) return;
+  it.resume = structuredClone(state.resume);
+  const opts = { type: $("#ip-type .sel")?.dataset.v || "manager", notes: $("#ip-notes").value.trim() };
+  const worked = it.prep && (Object.values(it.prep.practiced || {}).some(Boolean) || Object.values(it.prep.notes || {}).some(Boolean));
+  if (worked && !confirm("Regenerate the questions? Your practiced marks and notes for the current questions will be cleared.")) return;
+  const btn = $("#btn-prep"); btn.disabled = true;
+  const t = hasKey() ? task("#task-prep", "prep") : null;
+  try {
+    let data;
+    if (hasKey()) { t.label("Preparing your interview kit"); data = await ai.apiInterview(db.settings, db, it, opts, m => t.status(m)); }
+    else data = await exchange("Prepare for the interview with a chatbot", () => ai.copyPasteInterview(ai.interviewPrompt(db, it, opts)), ai.parseInterview, ai.describeInterview, false);
+    it.prep = { data, opts, practiced: {}, notes: {}, updated: Date.now() }; it.modified = Date.now();
+    persist(); t?.done("Your interview kit is ready"); prepFilter = "All"; paintPrep(it);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+$("#btn-prep-docx").onclick = async () => { const it = item(); if (!it?.prep) return; saveBlob(await buildPrepDocx(it.title, it.prep.data, it.prep), "Interview_Prep.docx"); };
+$("#btn-prep-txt").onclick = () => { const it = item(); if (!it?.prep) return; saveBlob(new Blob([ai.interviewToText(it.prep.data, it, it.prep)], { type: "text/plain;charset=utf-8" }), "Interview_Prep.txt"); };
+$("#btn-prep-copy").onclick = async () => {
+  const it = item(); if (!it?.prep) return;
+  try { await navigator.clipboard.writeText(ai.interviewToText(it.prep.data, it, it.prep)); toast("Interview kit copied"); } catch { toast("Your browser blocked the clipboard. Use Download instead.", true); }
 };
 
 // ------------------------------------------------------------ editor
@@ -708,6 +925,11 @@ $("#btn-ver").onclick = async () => {
   db.settings.seenVersion = VERSION; persist(); $(".new-dot").hidden = true;
 };
 
+// once a day, mention follow-ups that are due
+if (dueCount() && db.settings.dueNotice !== localDate()) {
+  db.settings.dueNotice = localDate(); persist();
+  setTimeout(() => toast(`⏰ ${dueCount()} follow-up${dueCount() > 1 ? "s" : ""} due. Open the Application tracker.`), 900);
+}
 // welcome-screen effects
 fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Software Engineer", "Marketing Manager", "Financial Analyst", "UX Designer", "Teacher"]);
 fx.tilt($(".hero-art"), $(".paper"));

@@ -308,6 +308,31 @@ export async function renderCover(d, c, meta) {
     txt: new Blob([coverText(d, c, meta)], { type: "text/plain;charset=utf-8" }), base: baseName(d).replace(/_Resume$/, "_Cover_Letter") };
 }
 
+// ---------------------------------------------------------------- interview prep sheet (Word)
+export async function buildPrepDocx(title, p, state = {}) {
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, LevelFormat, AlignmentType } = window.docx;
+  const run = (text, o = {}) => new TextRun({ text, bold: o.bold, italics: o.italics, color: o.color });
+  const para = (runs, o = {}) => new Paragraph({ children: Array.isArray(runs) ? runs : [run(runs)], spacing: { after: o.after ?? 60 }, ...(o.bullet ? { numbering: { reference: "b", level: 0 } } : {}), ...(o.heading ? { heading: o.heading } : {}) });
+  const kids = [para([run(`Interview prep: ${title}`, { bold: true })], { heading: HeadingLevel.TITLE, after: 200 })];
+  p.questions.forEach((q, i) => {
+    kids.push(para([run(`${i + 1}. ${q.question}`, { bold: true })], { heading: HeadingLevel.HEADING_2, after: 40 }));
+    kids.push(para([run(`${q.category}${q.why ? ` · Why they ask: ${q.why}` : ""}`, { italics: true, color: "555555" })]));
+    [["Situation", q.answer.situation], ["Task", q.answer.task], ["Action", q.answer.action], ["Result", q.answer.result]]
+      .filter(([, v]) => v).forEach(([k, v]) => kids.push(para([run(`${k}: `, { bold: true }), run(v)])));
+    q.talking_points.forEach(t => kids.push(para(t, { bullet: true })));
+    if (!q.has_evidence) kids.push(para([run("No direct evidence in your profile: prepare an honest answer.", { italics: true, color: "B42318" })]));
+    if (state.notes?.[i]) kids.push(para([run("My notes: ", { bold: true }), run(state.notes[i])]));
+    kids.push(para("", { after: 120 }));
+  });
+  const section = (h, xs) => { if (!xs.length) return; kids.push(para([run(h, { bold: true })], { heading: HeadingLevel.HEADING_1 })); xs.forEach(x => kids.push(para(x, { bullet: true }))); };
+  section("Questions to ask them", p.ask_them); section("Focus areas", p.focus_areas); section("Gaps to address", p.gaps);
+  const doc = new Document({ title: `Interview prep: ${title}`,
+    styles: { default: { document: { run: { font: "Calibri", size: 22 } } } },
+    numbering: { config: [{ reference: "b", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 360, hanging: 240 } } } }] }] },
+    sections: [{ properties: { page: { margin: { top: 1080, bottom: 1080, left: 1080, right: 1080 } } }, children: kids }] });
+  return Packer.toBlob(doc);
+}
+
 /** Render all three formats. */
 export async function renderAll(d) {
   const pdf = buildPdf(d);

@@ -1,6 +1,6 @@
 // Score a resume against a job description the way an ATS / recruiter search would.
-import { LEXICON } from "./lexicon.js?v=1.7.0";
-import { toText } from "./render.js?v=1.7.0";
+import { LEXICON } from "./lexicon.js?v=1.8.0";
+import { toText } from "./render.js?v=1.8.0";
 
 const TOKEN_RE = /[a-z0-9.#+][a-z0-9+#./&-]*[a-z0-9+#]|[a-z0-9]/gi;
 
