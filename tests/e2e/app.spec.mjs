@@ -132,6 +132,32 @@ test("one bullet can be improved through copy/paste and replaced in the editor",
   expect(errors).toEqual([]);
 });
 
+test("a job link can be read without any key, after asking once", async ({ page }) => {
+  const errors = watchErrors(page), asked = [], reads = [];
+  await page.route("https://r.jina.ai/**", route => {
+    reads.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "text/plain", headers: { "access-control-allow-origin": "*" },
+      body: ["Title: Data Engineer", "URL Source: https://jobs.example.com/1", "Markdown Content:", "# Data Engineer at Initech", "",
+        "Build and run Python, SQL and Airflow pipelines on AWS. ".repeat(8)].join(String.fromCharCode(10)) });
+  });
+  page.on("dialog", d => { asked.push(d.message()); d.accept(); });
+  await seed(page);
+  await page.goto("./");
+  await page.click('nav.tabs [data-view="job"]');
+  await page.locator("details.more summary").click();
+  await page.fill("#j-url", "https://jobs.example.com/1");
+  await page.click("#btn-readlink");
+  await expect(page.locator("#j-jd")).toHaveValue(/Data Engineer at Initech/);
+  expect(await page.inputValue("#j-jd")).not.toContain("URL Source");
+  expect(asked.length).toBe(1);
+  expect(asked[0]).toContain("r.jina.ai");
+  expect(reads).toEqual(["https://r.jina.ai/https://jobs.example.com/1"]);
+  await page.fill("#j-jd", ""); await page.click("#btn-readlink"); // second use: no new question
+  await expect(page.locator("#j-jd")).toHaveValue(/Initech/);
+  expect(asked.length).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

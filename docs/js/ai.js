@@ -683,6 +683,30 @@ export async function apiFetchJd(settings, url, onProgress) {
   return text.trim();
 }
 
+/**
+ * Read a job posting through a free public "reader" (r.jina.ai), which fetches the page for us because browsers can't.
+ * Works in every mode without a key. The link itself is sent to that service, so the app asks before the first use.
+ */
+export const READER_HOST = "r.jina.ai";
+export function cleanReaderText(raw) {
+  let t = String(raw || "").replace(/\r/g, "");
+  const i = t.indexOf("Markdown Content:");
+  if (i >= 0) t = t.slice(i + "Markdown Content:".length);
+  else t = t.replace(/^(Title|URL Source|Published Time|Warning):.*$/gm, "");
+  t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1"); // drop images, keep link text
+  return t.replace(/\n{3,}/g, "\n\n").trim().slice(0, 20000);
+}
+export async function fetchJdViaReader(url, signal) {
+  if (!/^https?:\/\//i.test(url)) throw new Error("Enter a full link starting with https://");
+  let res;
+  try { res = await fetch(`https://${READER_HOST}/${url}`, { headers: { Accept: "text/plain" }, signal }); }
+  catch { throw new Error("Couldn't reach the link reader. Check your connection, or paste the job description text instead."); }
+  if (!res.ok) throw new Error(`The link reader couldn't open that page (error ${res.status}). Paste the job description text instead.`);
+  const text = cleanReaderText(await res.text());
+  if (text.length < 200) throw new Error("That page had hardly any readable text (many job sites need you to be signed in). Paste the job description text instead.");
+  return text;
+}
+
 /** Cheap key check; returns the models available to the key. */
 export async function apiTest(provider, key, model) {
   if (provider !== "anthropic") return listModels(provider, key);

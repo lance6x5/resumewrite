@@ -1,18 +1,18 @@
-import * as store from "./store.js?v=1.23.0";
-import { extractText } from "./extract.js?v=1.23.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.23.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.23.0";
-import * as ai from "./ai.js?v=1.23.0";
-import { SAMPLE } from "./sample.js?v=1.23.0";
-import * as fx from "./fx.js?v=1.23.0";
-import { createMask } from "./privacy.js?v=1.23.0";
-import * as autosave from "./autosave.js?v=1.23.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.23.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.23.0";
-import { VERSION, RELEASED } from "./version.js?v=1.23.0";
-import { preload } from "./lazy.js?v=1.23.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.23.0";
-import { startTour, STEPS } from "./tour.js?v=1.23.0";
+import * as store from "./store.js?v=1.24.0";
+import { extractText } from "./extract.js?v=1.24.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.24.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.24.0";
+import * as ai from "./ai.js?v=1.24.0";
+import { SAMPLE } from "./sample.js?v=1.24.0";
+import * as fx from "./fx.js?v=1.24.0";
+import { createMask } from "./privacy.js?v=1.24.0";
+import * as autosave from "./autosave.js?v=1.24.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.24.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.24.0";
+import { VERSION, RELEASED } from "./version.js?v=1.24.0";
+import { preload } from "./lazy.js?v=1.24.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.24.0";
+import { startTour, STEPS } from "./tour.js?v=1.24.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -511,11 +511,36 @@ async function finalize(it, result, t) {
   return s;
 }
 
+// read a job link through the free link reader; the first use explains that the link goes to that service
+async function readLink(url) {
+  if (!db.settings.readerOk) {
+    if (!confirm(`To read this link, ResumeWrite sends the web address (and only that, never your resume) to a free reader service, ${ai.READER_HOST}.\n\nContinue?`)) return null;
+    db.settings.readerOk = true; persist();
+  }
+  const btn = $("#btn-readlink"); btn.disabled = true; btn.textContent = "Reading…";
+  try {
+    const text = await ai.fetchJdViaReader(url);
+    $("#j-jd").value = text; paintQuickFit();
+    toast("Job description filled in. Check it looks right, then continue.");
+    return text;
+  } catch (e) { toast(e.message, true); return null; }
+  finally { btn.disabled = false; btn.textContent = "📥 Read link"; }
+}
+$("#btn-readlink").onclick = async () => {
+  const url = $("#j-url").value.trim();
+  if (!url) return toast("Paste the job link first", true);
+  await readLink(url);
+};
+
 $("#btn-gen").onclick = async () => {
   const job = { company: $("#j-company").value.trim(), role: $("#j-role").value.trim(), jd: $("#j-jd").value.trim(),
                 url: $("#j-url").value.trim(), max_pages: +$("#j-pages").value, notes: $("#j-notes").value.trim() };
   if (!job.jd && !job.url && !job.role) return toast("Add a job description, URL, or role title", true);
-  if (!job.jd && job.url && !(useKey() && db.settings.provider === "anthropic")) return toast("Paste the job description text. (Reading a posting from a URL needs a Claude API key.)", true);
+  if (!job.jd && job.url && !(useKey() && db.settings.provider === "anthropic")) {
+    const text = await readLink(job.url); // no Claude key: fall back to the free link reader (asks first)
+    if (!text) return;
+    job.jd = text;
+  }
   if (profileEmpty() && !confirm("Your profile is still empty, so the AI will have nothing to work from. Continue anyway?")) return show("profile");
   const btn = $("#btn-gen"); btn.disabled = true;
   const auto = useKey(), t = auto ? task("#task-gen") : null;

@@ -15,11 +15,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.23.0">
-<link rel="stylesheet" href="fx.css?v=1.23.0">
-<link rel="stylesheet" href="features.css?v=1.23.0">
-<link rel="stylesheet" href="motion.css?v=1.23.0">
-<script type="module" src="js/app.js?v=1.23.0"></script>
+<link rel="stylesheet" href="app.css?v=1.24.0">
+<link rel="stylesheet" href="fx.css?v=1.24.0">
+<link rel="stylesheet" href="features.css?v=1.24.0">
+<link rel="stylesheet" href="motion.css?v=1.24.0">
+<script type="module" src="js/app.js?v=1.24.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -160,7 +160,7 @@
               <div class="w6">
                 <details class="adv more"><summary>More options</summary>
                   <div class="f5">
-                    <div class="w6"><label for="j-url">Job posting URL <span class="hint">(API-key mode only; otherwise paste the text above)</span></label><input type="url" id="j-url" placeholder="https://…"></div>
+                    <div class="w6"><label for="j-url">Job posting link <span class="hint">(a Claude key reads it for you; otherwise use Read link)</span></label><div class="row tight"><input type="url" id="j-url" placeholder="https://…" style="flex:1 1 220px;min-width:0"><button class="btn" id="btn-readlink" type="button" title="Fetch the posting text through a free link reader and fill in the job description">📥 Read link</button></div></div>
                     <div class="w1"><label for="j-pages">Max pages</label><select id="j-pages"><option>1</option><option>2</option></select></div>
                     <div style="grid-column:span 5"><label for="j-notes">Extra instructions</label><input type="text" id="j-notes" placeholder="e.g. emphasize leadership; leave out my 2012 internship"></div>
                   </div>

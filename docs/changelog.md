@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.24.0] - 2026-12-03
+### Added
+- **Read a job link, with any AI option**: paste a posting's link and press "Read link" to fill in the job description. It works
+  without a key, with ChatGPT, Gemini, Copilot or any chatbot too. The first time, it explains that the link (never your resume)
+  goes to a free reader service, r.jina.ai, and asks before continuing. Sites that need you to sign in can't be read; paste the text instead.
+
 ## [1.23.0] - 2026-12-03
 ### Added
 - **Improve one bullet**: in the editor, under any job's or project's bullets, pick a single bullet and make it Shorter,
@@ -297,7 +303,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.23.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.24.0...HEAD
+[1.24.0]: https://github.com/lance6x5/resumewrite/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/lance6x5/resumewrite/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/lance6x5/resumewrite/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/lance6x5/resumewrite/compare/v1.20.0...v1.21.0

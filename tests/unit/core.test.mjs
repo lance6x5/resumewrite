@@ -250,3 +250,14 @@ test("bullet prompts only include the profile when a number or job match needs i
   assert.equal(r.bullet, "Cut reporting time 50%");
   assert.throws(() => ai.parseBullet('{"nope":1}'), /doesn't contain a bullet/);
 });
+
+// ------------------------------------------------------------ job link reader
+test("reader output is cleaned down to the posting text", () => {
+  const NL = String.fromCharCode(10);
+  const raw = ["Title: Data Engineer", "URL Source: https://x.test/1", "Markdown Content:", "# Data Engineer", "![logo](https://x.test/l.png)",
+    "Apply via [our site](https://x.test/apply).", "", "", "", "Build pipelines."].join(NL);
+  const t = ai.cleanReaderText(raw);
+  assert.ok(!t.includes("URL Source") && !t.includes("logo") && !t.includes("https://x.test/apply"));
+  assert.ok(t.startsWith("# Data Engineer") && t.includes("Apply via our site.") && t.includes("Build pipelines."));
+  assert.ok(!t.includes(NL + NL + NL));
+});

@@ -1,5 +1,5 @@
 // Job-market insights: which skills your saved jobs ask for, and which of them your profile covers.
-import { containsTerm } from "./ats.js?v=1.23.0";
+import { containsTerm } from "./ats.js?v=1.24.0";
 
 /**
  * @param resumes   saved tailored resumes (each with keywords from its job)
