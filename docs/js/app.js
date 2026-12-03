@@ -1,18 +1,18 @@
-import * as store from "./store.js?v=1.22.0";
-import { extractText } from "./extract.js?v=1.22.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.22.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.22.0";
-import * as ai from "./ai.js?v=1.22.0";
-import { SAMPLE } from "./sample.js?v=1.22.0";
-import * as fx from "./fx.js?v=1.22.0";
-import { createMask } from "./privacy.js?v=1.22.0";
-import * as autosave from "./autosave.js?v=1.22.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.22.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.22.0";
-import { VERSION, RELEASED } from "./version.js?v=1.22.0";
-import { preload } from "./lazy.js?v=1.22.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.22.0";
-import { startTour, STEPS } from "./tour.js?v=1.22.0";
+import * as store from "./store.js?v=1.23.0";
+import { extractText } from "./extract.js?v=1.23.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.23.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.23.0";
+import * as ai from "./ai.js?v=1.23.0";
+import { SAMPLE } from "./sample.js?v=1.23.0";
+import * as fx from "./fx.js?v=1.23.0";
+import { createMask } from "./privacy.js?v=1.23.0";
+import * as autosave from "./autosave.js?v=1.23.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.23.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.23.0";
+import { VERSION, RELEASED } from "./version.js?v=1.23.0";
+import { preload } from "./lazy.js?v=1.23.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.23.0";
+import { startTour, STEPS } from "./tour.js?v=1.23.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -138,9 +138,10 @@ const STAGES = {
   plan: ["Reading your gaps", "Finding the fastest path", "Writing your plan"],
   offer: ["Reading the offer", "Finding your leverage", "Writing your scripts"],
   win: ["Reading your note", "Writing the bullet"],
+  bullet: ["Reading the bullet", "Rewriting it"],
 };
 function task(sel, kind = "tailor") {
-  const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
+  const box = typeof sel === "string" ? $(sel) : sel, t0 = Date.now(), stages = STAGES[kind];
   let cur = -1;
   box.className = "task show tracker";
   box.innerHTML = `<div class="tr-head"><div class="orb"><i></i></div><div class="tr-txt"><b data-l>Working…</b><div class="hint" data-sub></div></div><span class="hint" data-t>0s</span></div>
@@ -1643,6 +1644,47 @@ function buildEditor() {
     r.additional_sections = lines(v).map(l => { const i = l.indexOf(":"); return { title: l.slice(0, i).trim(), items: l.slice(i + 1).split(";").map(s => s.trim()).filter(Boolean) }; }).filter(s => s.title);
   }, { area: true, rows: 2, hint: "one per line: Awards: item ; item" }));
 }
+// "Improve one bullet": pick a bullet and have it made shorter, stronger, given a number, or matched to the job
+function bulletTool(it, bw) {
+  const box = document.createElement("div"); box.className = "w6 bt";
+  const ta = $("textarea", bw);
+  box.innerHTML = `<div class="bt-h"><b>✨ Improve one bullet</b><span class="hint">Pick a bullet, then how to change it. Nothing is added that isn't in your profile.</span></div>
+    <div class="bt-row"><select data-b aria-label="Bullet to improve"></select>
+      <input type="text" data-fig placeholder="Your own figure (optional), e.g. 40 analysts" aria-label="Your own figure"></div>
+    <div class="bt-row">${Object.entries(ai.BULLET_MODES).map(([k, [label]]) => `<button class="btn small" data-m="${k}">${label}</button>`).join("")}</div>
+    <div class="task" data-task></div><div class="bt-out" data-out hidden></div>`;
+  const sel = $("[data-b]", box), out = $("[data-out]", box), taskBox = $("[data-task]", box);
+  const fill = () => { sel.innerHTML = (it.bullets || []).map((b, i) => `<option value="${i}">${i + 1}. ${esc(b.length > 70 ? b.slice(0, 70) + "…" : b)}</option>`).join("") || "<option value=''>Add a bullet first</option>"; };
+  fill(); ta.addEventListener("change", fill);
+  const modeBtns = $$("[data-m]", box);
+  const run = async (mode, forceCopy) => {
+    const i = +sel.value, bullet = (it.bullets || [])[i];
+    if (bullet == null) return toast("Add a bullet first", true);
+    const params = { bullet, mode, role: [it.title, it.company].filter(Boolean).join(", "), jd: item()?.jd, figure: $("[data-fig]", box).value.trim() };
+    state.forceCopy = forceCopy;
+    const auto = useKey();
+    state.forceCopy = false;
+    modeBtns.forEach(b => b.disabled = true); out.hidden = true;
+    const t = auto ? task(taskBox, "bullet") : null;
+    try {
+      let r;
+      if (auto) { t.label("Improving your bullet"); r = await ai.apiBullet(db.settings, db, params, m => t.status(m)); }
+      else r = await exchange("Improve a bullet with a chatbot", () => ai.copyPasteBullet(ai.bulletPrompt(db, params)), ai.parseBullet, ai.describeBullet, false);
+      t?.hide();
+      out.hidden = false;
+      out.innerHTML = `<div class="bt-old"><span class="hint">Before</span><p>${esc(bullet)}</p></div><div class="bt-new"><span class="hint">After</span><p>${esc(r.bullet)}</p></div>
+        ${r.question ? `<p class="hint">❓ ${esc(r.question)}</p>` : ""}<div class="row tight"><button class="btn small primary" data-use>Use this</button><button class="btn small ghost" data-no>Keep mine</button></div>`;
+      $("[data-no]", out).onclick = () => { out.hidden = true; };
+      $("[data-use]", out).onclick = () => {
+        it.bullets[i] = r.bullet; ta.value = it.bullets.join("\n"); fill(); sel.value = String(i); out.hidden = true;
+        toast("Bullet updated. Press “Save & update” to apply it.");
+      };
+    } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, force => run(mode, force)) : toast(e.message, true); } }
+    modeBtns.forEach(b => b.disabled = false);
+  };
+  modeBtns.forEach(b => b.onclick = () => run(b.dataset.m, false));
+  return box;
+}
 function listEditor(key, cfg) {
   const arr = state.resume[key] = state.resume[key] || [], box = document.createElement("div");
   box.innerHTML = `<label style="font-size:13px;color:var(--ink);margin-top:16px">${cfg.label}</label>`;
@@ -1654,8 +1696,11 @@ function listEditor(key, cfg) {
     const body = $(".body", det), sum = $(".grow", det);
     for (const [f, label, cls] of cfg.fields)
       body.append(field(label, it[f], v => { it[f] = v; sum.textContent = cfg.summary(it) || "(new)"; }, { cls: cls || "" }));
-    if (cfg.bullets) body.append(field("Bullets", (it.bullets || []).join("\n"), v => it.bullets = lines(v),
-      { cls: "w6", area: true, rows: Math.max(4, (it.bullets || []).length + 1), hint: "one per line · verb + action + result" }));
+    if (cfg.bullets) {
+      const bw = field("Bullets", (it.bullets || []).join("\n"), v => it.bullets = lines(v),
+        { cls: "w6", area: true, rows: Math.max(4, (it.bullets || []).length + 1), hint: "one per line · verb + action + result" });
+      body.append(bw, bulletTool(it, bw));
+    }
     $$("summary button", det).forEach(b => b.onclick = e => {
       e.preventDefault();
       const a = b.dataset.a;

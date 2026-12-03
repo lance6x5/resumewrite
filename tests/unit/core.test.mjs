@@ -235,3 +235,18 @@ test("honesty check: ordinary small numbers and years are not flagged, and no pr
   assert.deepEqual(check(HPROFILE, { summary: "Mentored 4 engineers across 3 teams since 2019." }).items, []);
   assert.equal(check("", { summary: "x" }).noProfile, true);
 });
+
+// ------------------------------------------------------------ improve one bullet
+test("bullet prompts only include the profile when a number or job match needs it, and replies parse", () => {
+  const db = { profile: "## Experience - Built pipelines", uploads: [] };
+  const base = { bullet: "Responsible for reports", role: "Analyst, Acme", jd: "Looking for SQL and dbt", figure: "" };
+  const shorter = ai.bulletPrompt(db, { ...base, mode: "shorter" });
+  assert.ok(!shorter.includes("<profile>") && shorter.includes("Bullet: Responsible for reports") && shorter.includes("Task: Make it shorter"));
+  const metric = ai.bulletPrompt(db, { ...base, mode: "metric", figure: "40 analysts" });
+  assert.ok(metric.includes("<profile>") && metric.includes("Candidate's own figure: 40 analysts"));
+  const match = ai.bulletPrompt(db, { ...base, mode: "match" });
+  assert.ok(match.includes("<job_description>") && match.includes("SQL and dbt"));
+  const r = ai.parseBullet('{"bullet":"- Cut reporting time 50%","question":""}');
+  assert.equal(r.bullet, "Cut reporting time 50%");
+  assert.throws(() => ai.parseBullet('{"nope":1}'), /doesn't contain a bullet/);
+});

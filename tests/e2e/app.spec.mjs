@@ -110,6 +110,28 @@ test("any resume file can be scored against a posting without adding it to the p
   expect(errors).toEqual([]);
 });
 
+test("one bullet can be improved through copy/paste and replaced in the editor", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  const bt = page.locator("#editor .bt").first();
+  await expect(bt).toBeVisible();
+  const before = await bt.locator("select[data-b] option").first().textContent();
+  expect(before).toMatch(/^1\. /);
+  await bt.locator('[data-m="shorter"]').click();
+  await expect(page.locator("#cp-dlg")).toBeVisible();
+  const prompt = await page.inputValue("#cp-prompt");
+  expect(prompt).toContain("Task: Make it shorter");
+  expect(prompt).not.toContain("<profile>"); // shortening needs no profile
+  await page.fill("#cp-reply", JSON.stringify({ bullet: "Streamed 2B+ claims events monthly with Kafka and Spark.", question: "" }));
+  await page.click("#cp-apply");
+  await expect(bt.locator(".bt-new")).toContainText("Streamed 2B+ claims events monthly");
+  await bt.locator("[data-use]").click();
+  await expect(page.locator("#editor textarea").filter({ hasText: "Streamed 2B+ claims events monthly" })).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

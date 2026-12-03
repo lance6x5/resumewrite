@@ -264,3 +264,13 @@ a.tour-link { text-decoration: underline; }
 .qs-top { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
 .qs-verdict { font-weight: 700; } .qs-verdict.good { color: var(--good); } .qs-verdict.mid { color: var(--warn); } .qs-verdict.bad { color: var(--bad); }
 .qs-full { margin-top: 10px; } .qs-full summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+
+/* ------------------------------------------------ improve one bullet */
+.bt { border: 1px dashed var(--line2); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--panel2); }
+.bt-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+.bt-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.bt-row select, .bt-row input { flex: 1 1 220px; min-width: 0; }
+.bt-out { margin-top: 8px; display: grid; gap: 8px; }
+.bt-old p, .bt-new p { margin: 2px 0 0; }
+.bt-new { border-left: 3px solid var(--good); padding-left: 10px; }
+.bt-old { color: var(--muted); border-left: 3px solid var(--line2); padding-left: 10px; }

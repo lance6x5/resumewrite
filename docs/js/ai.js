@@ -822,6 +822,50 @@ export function parseWin(text) {
 export const describeWin = w => `Bullet: "${w.bullet.slice(0, 80)}${w.bullet.length > 80 ? "…" : ""}"`;
 export const apiWin = (s, text, role, p) => run(s, WIN_RULES, winPrompt(text, role), WIN_SCHEMA, parseWin, p);
 
+// ---------------------------------------------------------------- improve one bullet
+
+export const BULLET_MODES = {
+  shorter: ["Shorter", "Make it shorter and punchier, keeping the key result."],
+  stronger: ["Stronger", "Replace weak verbs and filler with a specific, strong action verb and tighten the impact."],
+  metric: ["Add a number", "Add a measurable result, but ONLY one supported by the profile or by the candidate's own figure. If there is none, keep the bullet as is and ask ONE short question."],
+  match: ["Match the job", "Work in the target job's keywords that are TRUE for this bullet, using the job description. Do not stuff keywords."],
+};
+const BULLET_RULES = `You improve ONE resume bullet.
+TRUTHFULNESS: keep every fact. Never add numbers, tools, employers, scope, or outcomes that are not in the bullet, the profile, or the candidate's own figure.
+Write one bullet: strong verb first, under 230 characters, no first-person pronouns, no trailing period needed.
+If a number would help but nothing supports one, put ONE short question for the candidate in "question"; otherwise "".`;
+export const BULLET_SCHEMA = obj({ bullet: str, question: str });
+const BLANK = `
+
+`; // a blank line between prompt sections
+export function bulletPrompt(db, { bullet, mode, role, jd, figure }) {
+  const parts = [];
+  if (mode === "metric" || mode === "match") parts.push(profileBlock(db));
+  if (mode === "match" && jd) parts.push(`<job_description>
+${trimJd(jd)}
+</job_description>`);
+  parts.push(`Role: ${role || "(not specified)"}
+Bullet: ${bullet}${figure ? `
+Candidate's own figure: ${figure}` : ""}`);
+  parts.push(`Task: ${BULLET_MODES[mode][1]}`);
+  return parts.join(BLANK);
+}
+export function copyPasteBullet(user) {
+  return `${BULLET_RULES}
+
+${user}
+
+OUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:
+${JSON.stringify(skeleton(BULLET_SCHEMA))}`;
+}
+export function parseBullet(text) {
+  const r = readJson(text, "bullet");
+  if (!r.bullet) throw new Error("This JSON doesn't contain a bullet. Make sure you pasted the reply to the bullet prompt.");
+  return { bullet: String(r.bullet).replace(/^[-•*]\s*/, "").trim(), question: r.question || "" };
+}
+export const describeBullet = b => `Bullet: "${b.bullet.slice(0, 80)}${b.bullet.length > 80 ? "…" : ""}"`;
+export const apiBullet = (s, db, params, p) => run(s, BULLET_RULES, bulletPrompt(db, params), BULLET_SCHEMA, parseBullet, p);
+
 // ---------------------------------------------------------------- offer & negotiation
 
 export const PRIORITIES = ["Base salary", "Bonus", "Equity", "Sign-on", "Remote work", "Start date", "Title / level", "Time off"];
