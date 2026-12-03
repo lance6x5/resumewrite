@@ -237,7 +237,8 @@ dialog.xwide { width: min(1180px, 96vw); }
 .tour-btns { display: flex; gap: 6px; align-items: center; }
 .tour-btns .sp { flex: 1; }
 .tour-btns [data-t="skip"] { padding-left: 4px; color: var(--muted); }
-.tour-cta { display: flex; justify-content: center; margin-top: 10px; }
+.tour-cta { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+a.tour-link { text-decoration: underline; }
 .tour-link { background: none; border: 0; padding: 0; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .tour-link:hover { color: var(--accent); }
 @keyframes tour-fade { from { opacity: 0; } }

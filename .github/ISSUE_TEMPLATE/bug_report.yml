@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in ResumeWrite isn't working or looks wrong.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping! Please don't paste your resume, profile or API keys here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to ...\n2. Click ...\n3. See ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: version
+    attributes:
+      label: ResumeWrite version
+      description: Filled in for you when you use "Report a problem" in the app.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Chrome 131 on Windows 11, Safari on iPhone 15
+  - type: textarea
+    id: notes
+    attributes:
+      label: Screenshots or notes
+      description: Screenshots help a lot. Hide any personal details first.

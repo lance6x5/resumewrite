@@ -12,6 +12,11 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-03
+### Added
+- **Report a problem** link in the sidebar: opens a ready-made bug form on GitHub with your app version and browser already
+  filled in. It never includes your resume, profile or keys.
+
 ## [1.19.1] - 2026-12-03
 ### Fixed
 - **Large buttons were squashed on every screen** (reported in lance6x5.github.io issue #1, seen on a Pixel 8 Pro): "Get started",
@@ -273,7 +278,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.19.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.20.0...HEAD
+[1.20.0]: https://github.com/lance6x5/resumewrite/compare/v1.19.1...v1.20.0
 [1.19.1]: https://github.com/lance6x5/resumewrite/compare/v1.19.0...v1.19.1
 [1.19.0]: https://github.com/lance6x5/resumewrite/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/lance6x5/resumewrite/compare/v1.17.1...v1.18.0

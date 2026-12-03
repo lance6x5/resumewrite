@@ -66,6 +66,17 @@ test.describe("on a phone", () => {
   });
 });
 
+test("Report a problem opens a prefilled issue without any personal data", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  const href = new URL(await page.locator("#btn-report").getAttribute("href"));
+  expect(href.pathname).toBe("/lance6x5/resumewrite/issues/new");
+  expect(href.searchParams.get("template")).toBe("bug_report.yml");
+  expect(href.searchParams.get("version")).toMatch(/^v\d+\.\d+\.\d+$/);
+  expect(href.searchParams.get("environment")).toContain("Mozilla");
+  expect(href.toString()).not.toMatch(/Jordan|jordan\.example|555/);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
