@@ -1,0 +1,397 @@
+import * as store from "./store.js";
+import { extractText } from "./extract.js";
+import { renderAll } from "./render.js";
+import { scoreResume } from "./ats.js";
+import * as ai from "./ai.js";
+import { SAMPLE } from "./sample.js";
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+let db = store.load();
+const state = { id: null, resume: null, files: null, urls: [] };
+
+// ------------------------------------------------------------ utils
+function toast(msg, err = false) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(t._h); t._h = setTimeout(() => t.className = "toast", err ? 6000 : 2500);
+}
+function persist() { try { store.save(db); } catch (e) { toast(e.message, true); } }
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hasKey = () => !!db.settings.apiKey;
+const item = id => db.resumes.find(r => r.id === (id ?? state.id));
+const scoreClass = s => s >= 80 ? "good" : s >= 60 ? "mid" : "bad";
+const profileEmpty = () => db.profile.trim() === store.PROFILE_TEMPLATE.trim() && !db.uploads.length;
+
+function md(src) {
+  if (!src) return '<p class="hint">Nothing here yet.</p>';
+  const inline = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\s)_([^_]+)_(?=\s|$)/g, "$1<i>$2</i>");
+  let html = "", inList = false;
+  const close = () => { if (inList) { html += "</ul>"; inList = false; } };
+  for (const raw of src.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/)) {
+    let m;
+    if ((m = raw.match(/^(#{1,4})\s+(.*)/))) { close(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
+    else if ((m = raw.match(/^\s*[-*] \[( |x)\] (.*)/i))) { if (!inList) { html += "<ul>"; inList = true; } const ok = m[1].toLowerCase() === "x"; html += `<li class="chk ${ok ? "" : "fail"}">${ok ? "✅" : "❌"} ${inline(m[2])}</li>`; }
+    else if ((m = raw.match(/^(\s*)[-*] (.*)/))) { if (!inList) { html += "<ul>"; inList = true; } html += `<li style="margin-left:${m[1].length * 6}px">${inline(m[2])}</li>`; }
+    else if (/^\s*>/.test(raw)) { close(); html += `<p class="hint">${inline(raw.replace(/^\s*>\s?/, ""))}</p>`; }
+    else if (raw.trim()) { close(); html += `<p>${inline(raw)}</p>`; }
+    else close();
+  }
+  return html + (inList ? "</ul>" : "");
+}
+
+// progress box for Claude work
+function task(sel) {
+  const box = $(sel), t0 = Date.now();
+  box.className = "task show";
+  box.innerHTML = `<div class="head"><div class="spin"></div><span data-l></span><span class="hint" style="margin-left:auto" data-t></span></div><pre></pre>`;
+  const timer = setInterval(() => $("[data-t]", box).textContent = Math.round((Date.now() - t0) / 1000) + "s", 1000);
+  const pre = $("pre", box);
+  return {
+    label: l => $("[data-l]", box).textContent = l,
+    log: l => { pre.textContent += (pre.textContent ? "\n" : "") + l; pre.scrollTop = pre.scrollHeight; },
+    status: l => { const lines = pre.textContent.split("\n"); if (lines.length && /^Writing…/.test(lines.at(-1))) lines.pop(); pre.textContent = [...lines, l].join("\n"); },
+    done: l => { clearInterval(timer); $(".head", box).innerHTML = `✅ <span>${esc(l)}</span>`; },
+    fail: e => { clearInterval(timer); $(".head", box).innerHTML = `❌ <span>Failed</span>`; pre.textContent += "\n\n" + (e?.message || e); },
+    hide: () => { clearInterval(timer); box.className = "task"; },
+  };
+}
+
+// ------------------------------------------------------------ navigation
+function show(view) {
+  $$("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
+}
+$$("nav.tabs button").forEach(b => b.onclick = () => !b.disabled && show(b.dataset.view));
+$$("#rtabs button").forEach(b => b.onclick = () => {
+  $$("#rtabs button").forEach(x => x.classList.toggle("active", x === b));
+  $$("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.p);
+});
+$("#btn-new").onclick = () => { ["#j-company", "#j-role", "#j-jd", "#j-url", "#j-notes"].forEach(s => $(s).value = ""); show("job"); };
+$$("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+// ------------------------------------------------------------ settings / mode
+function paintMode() {
+  const p = $("#mode-pill");
+  if (hasKey()) { p.className = "pill ok"; p.textContent = "● Claude API · " + (ai.MODELS.find(m => m[0] === db.settings.model)?.[1].split(" (")[0] || db.settings.model); }
+  else { p.className = "pill"; p.textContent = "● Copy/paste mode · add API key"; }
+  $("#gen-hint").textContent = hasKey()
+    ? "Takes 1–3 minutes. Claude analyzes the JD, maps your profile, writes it, and the app renders and scores it."
+    : "You'll get a prompt to paste into claude.ai, then paste the reply back. (Add an API key in settings to automate this.)";
+}
+$("#s-model").innerHTML = ai.MODELS.map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join("");
+function openSettings() {
+  $("#s-key").value = db.settings.apiKey; $("#s-model").value = db.settings.model; $("#s-refine").checked = db.settings.autoRefine;
+  $("#s-status").textContent = hasKey() ? "Key saved in this browser." : "";
+  $("#settings-dlg").showModal();
+}
+$("#mode-pill").onclick = openSettings;
+$("#s-save").onclick = async () => {
+  const key = $("#s-key").value.trim();
+  db.settings = { ...db.settings, apiKey: key, model: $("#s-model").value, autoRefine: $("#s-refine").checked };
+  persist(); paintMode();
+  if (!key) return ($("#s-status").textContent = "No key: copy/paste mode.");
+  $("#s-status").textContent = "Testing…";
+  try { await ai.apiTest(db.settings); $("#s-status").textContent = "✅ Key works."; toast("API key saved"); }
+  catch (e) { $("#s-status").textContent = "❌ " + e.message; }
+};
+$("#s-clear").onclick = () => { db.settings.apiKey = ""; $("#s-key").value = ""; persist(); paintMode(); $("#s-status").textContent = "Key removed. Using copy/paste mode."; };
+
+// copy/paste exchange with claude.ai; resolves with the parsed reply
+function exchange(title, prompt, parse) {
+  const dlg = $("#cp-dlg");
+  $("#cp-title").textContent = title; $("#cp-prompt").value = prompt; $("#cp-reply").value = ""; $("#cp-err").textContent = "";
+  $("#cp-size").textContent = `${Math.round(prompt.length / 1000)}k characters`;
+  dlg.showModal();
+  return new Promise((resolve, reject) => {
+    $("#cp-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(prompt); toast("Prompt copied. Paste it into claude.ai."); }
+      catch { $("#cp-prompt").select(); document.execCommand("copy"); toast("Prompt copied"); }
+    };
+    $("#cp-apply").onclick = () => {
+      try { const r = parse($("#cp-reply").value); dlg.onclose = null; dlg.close(); resolve(r); }
+      catch (e) { $("#cp-err").textContent = e.message; }
+    };
+    dlg.onclose = () => reject(new Error("cancelled"));
+  });
+}
+
+// ------------------------------------------------------------ profile
+function paintProfile() {
+  $("#profile").value = db.profile;
+  $("#uploads").innerHTML = db.uploads.map((u, i) => `<li><span class="n">📄 ${esc(u.name)} <span class="hint">${u.text.length.toLocaleString()} chars</span></span>
+    <button class="btn small danger" data-del="${i}">Remove</button></li>`).join("");
+  $$("#uploads [data-del]").forEach(b => b.onclick = () => { db.uploads.splice(+b.dataset.del, 1); persist(); paintProfile(); });
+  $("#qs-file").innerHTML = db.uploads.map((u, i) => `<option value="${i}">${esc(u.name)}</option>`).join("") || "<option value=''>Upload a resume on the Profile tab first</option>";
+}
+let profileTimer;
+$("#profile").oninput = () => {
+  clearTimeout(profileTimer);
+  profileTimer = setTimeout(() => { db.profile = $("#profile").value; persist(); $("#profile-saved").textContent = "Saved"; setTimeout(() => $("#profile-saved").textContent = "", 1500); }, 500);
+};
+async function addFiles(files) {
+  for (const f of files) {
+    try {
+      const text = (await extractText(f)).trim();
+      db.uploads = db.uploads.filter(u => u.name !== f.name).concat({ name: f.name, text });
+      persist();
+      toast(text.length < 200 ? `${f.name}: very little text found (scanned image?). Paste the text instead.` : `Added ${f.name} (${text.length.toLocaleString()} chars)`, text.length < 200);
+    } catch (e) { toast(`${f.name}: ${e.message}`, true); }
+  }
+  paintProfile();
+}
+const drop = $("#drop");
+drop.onclick = () => $("#file").click();
+$("#file").onchange = e => { addFiles([...e.target.files]); e.target.value = ""; }; // copy first: clearing value empties the FileList
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); };
+
+$("#btn-build").onclick = async () => {
+  db.profile = $("#profile").value;
+  const pasted = $("#pasted").value.trim();
+  if (!pasted && !db.uploads.length) return toast("Upload a resume or paste some info first", true);
+  const btn = $("#btn-build"); btn.disabled = true;
+  const t = hasKey() ? task("#task-profile") : null;
+  try {
+    let profile;
+    if (hasKey()) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
+    else profile = await exchange("Build your profile with claude.ai", ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile);
+    if (pasted) db.uploads.push({ name: `Pasted text (${new Date().toLocaleDateString()})`, text: pasted });
+    db.profile = profile; persist(); paintProfile(); $("#pasted").value = "";
+    t?.done("Profile updated. Review it on the right.");
+    toast("Profile updated. Review it on the right.");
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+
+// ------------------------------------------------------------ generate
+async function finalize(it, result, t) {
+  it.keywords = result.keywords; it.resume = result.resume; it.notes = result.notes;
+  if (result.profile_additions?.trim()) {
+    db.profile = db.profile.trimEnd() + "\n\n## Added during tailoring (" + new Date().toLocaleDateString() + ")\n" + result.profile_additions.trim() + "\n";
+    paintProfile(); toast("New facts you mentioned were added to your profile.");
+  }
+  const s = scoreResume(it.jd, it.resume, it.keywords);
+  it.report = s.report; it.score = s.score; it.modified = Date.now();
+  t?.log(`ATS score: ${s.score}/100` + (s.mustPct != null ? ` · must-haves ${Math.round(s.mustPct)}%` : ""));
+  return s;
+}
+
+$("#btn-gen").onclick = async () => {
+  const job = { company: $("#j-company").value.trim(), role: $("#j-role").value.trim(), jd: $("#j-jd").value.trim(),
+                url: $("#j-url").value.trim(), max_pages: +$("#j-pages").value, notes: $("#j-notes").value.trim() };
+  if (!job.jd && !job.url && !job.role) return toast("Add a job description, URL, or role title", true);
+  if (!job.jd && job.url && !hasKey()) return toast("In copy/paste mode, paste the job description text (URL fetching needs an API key).", true);
+  if (profileEmpty() && !confirm("Your profile is still empty, so Claude will have nothing to work from. Continue anyway?")) return show("profile");
+  const btn = $("#btn-gen"); btn.disabled = true;
+  const t = hasKey() ? task("#task-gen") : null;
+  try {
+    if (!job.jd && job.url) { t.label("Reading job posting"); job.jd = await ai.apiFetchJd(db.settings, job.url, m => t.status(m)); t.log("Job description fetched."); }
+    const title = [job.role || "Target role", job.company].filter(Boolean).join(" at ");
+    const it = { id: store.newId(), title, company: job.company, role: job.role, created: Date.now(),
+                 jd: job.jd ? `# ${title}\n\n${job.jd}` : `# ${title}\n\n> No job description provided; tailored from typical requirements for this role.` };
+    let result;
+    if (hasKey()) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
+    else result = await exchange("Tailor with claude.ai", ai.copyPasteText("tailor", ai.tailorPrompt(db, job)), ai.parseResult);
+    const s = await finalize(it, result, t);
+    if (hasKey() && db.settings.autoRefine && (s.score < 80 || (s.mustPct ?? 100) < 90)) {
+      t.label("Improving ATS coverage"); t.log("Score under target, so running one improvement pass…");
+      const before = { ...it };
+      const s2 = await finalize(it, await ai.apiRefine(db.settings, db, it, s.report, m => t.status(m)), t);
+      if (s2.score < s.score) { Object.assign(it, before); t.log("Kept the first version (it scored higher)."); }
+    }
+    db.resumes.unshift(it); persist(); paintHistory();
+    t?.done("Done");
+    openItem(it.id);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+
+$("#btn-qs").onclick = () => {
+  const u = db.uploads[+$("#qs-file").value], jd = $("#j-jd").value.trim();
+  if (!u) return toast("Upload a resume first", true);
+  if (!jd) return toast("Paste a job description above first", true);
+  $("#qs-report").innerHTML = md(scoreResume(jd, u.text).report);
+};
+
+// ------------------------------------------------------------ history
+function paintHistory() {
+  $("#hist").innerHTML = db.resumes.map(r => `<li data-id="${r.id}" class="${r.id === state.id ? "active" : ""}">
+      <div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="d">${new Date(r.modified || r.created).toLocaleDateString()}</div></div>
+      ${r.score != null ? `<span class="score ${scoreClass(r.score)}" style="font-size:12px;padding:2px 8px">${r.score}</span>` : ""}</li>`).join("")
+    || `<li class="d" style="cursor:default;display:block">None yet. <a href="#" id="load-sample">Load an example</a></li>`;
+  $$("#hist li[data-id]").forEach(li => li.onclick = () => openItem(li.dataset.id));
+  const ls = $("#load-sample");
+  if (ls) ls.onclick = e => { e.preventDefault(); const it = structuredClone(SAMPLE); it.id = store.newId(); it.created = it.modified = Date.now();
+    Object.assign(it, (({ report, score }) => ({ report, score }))(scoreResume(it.jd, it.resume, it.keywords))); db.resumes.unshift(it); persist(); paintHistory(); openItem(it.id); };
+}
+
+// ------------------------------------------------------------ review
+async function renderFiles(it) {
+  state.urls.forEach(u => URL.revokeObjectURL(u));
+  const out = await renderAll(it.resume);
+  const url = b => { const u = URL.createObjectURL(b); state.urls.push(u); return u; };
+  state.files = { base: out.base, pdf: url(out.pdf), docx: url(out.docx), txt: url(out.txt) };
+  $("#pdf").src = state.files.pdf + "#navpanes=0&view=FitH";
+  $("#r-pages").textContent = `${out.pages} page${out.pages > 1 ? "s" : ""} · ${out.size}pt`;
+  if (out.overflow) toast(`Resume is ${out.pages} pages, over the ${it.resume.max_pages || 1}-page target. Cut content rather than shrinking further.`, true);
+  return out;
+}
+function paintReview(it) {
+  $("#r-title").textContent = it.title;
+  const s = $("#r-score");
+  if (it.score != null) { s.textContent = `ATS ${it.score}/100`; s.className = "score " + scoreClass(it.score); } else { s.textContent = ""; s.className = ""; }
+  $("#p-report").innerHTML = md(it.report);
+  $("#p-notes").innerHTML = md(ai.notesMarkdown(it.notes));
+  $("#p-jd").innerHTML = md(it.jd);
+}
+async function openItem(id) {
+  const it = item(id); if (!it) return;
+  state.id = id; state.resume = structuredClone(it.resume);
+  $("#tab-review").disabled = false; show("review");
+  $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
+  paintReview(it); buildEditor();
+  try { await renderFiles(it); } catch (e) { toast("Render failed: " + e.message, true); }
+}
+$$("[data-dl]").forEach(b => b.onclick = () => {
+  if (!state.files) return;
+  const ext = b.dataset.dl, a = document.createElement("a");
+  a.href = state.files[ext]; a.download = `${state.files.base}.${ext}`; a.click();
+});
+$("#btn-del").onclick = () => {
+  if (!confirm("Delete this tailored resume?")) return;
+  db.resumes = db.resumes.filter(r => r.id !== state.id); persist();
+  state.id = null; $("#tab-review").disabled = true; show("job"); paintHistory();
+};
+$("#btn-save").onclick = async () => {
+  const it = item(); if (!it) return;
+  const btn = $("#btn-save"); btn.disabled = true; btn.textContent = "Rendering…";
+  try {
+    it.resume = structuredClone(state.resume);
+    const s = scoreResume(it.jd, it.resume, it.keywords);
+    it.report = s.report; it.score = s.score; it.modified = Date.now();
+    persist(); paintReview(it); paintHistory();
+    $("#raw").value = JSON.stringify(state.resume, null, 2);
+    const out = await renderFiles(it);
+    toast(`Saved · ${out.pages} page(s) · ATS ${s.score}/100`);
+  } catch (e) { toast(e.message, true); }
+  btn.disabled = false; btn.textContent = "Save & re-render";
+};
+$("#btn-rev").onclick = async () => {
+  const it = item(), fb = $("#feedback").value.trim();
+  if (!it) return;
+  if (!fb) return toast("Write some feedback or answers first", true);
+  it.resume = structuredClone(state.resume); // include unsaved edits
+  const btn = $("#btn-rev"); btn.disabled = true;
+  const t = hasKey() ? task("#task-rev") : null;
+  try {
+    let result;
+    if (hasKey()) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
+    else result = await exchange("Revise with claude.ai", ai.copyPasteText("revise", ai.revisePrompt(db, it, fb)), ai.parseResult);
+    await finalize(it, result, t);
+    persist(); paintHistory(); $("#feedback").value = "";
+    t?.done("Revised");
+    openItem(it.id);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+
+// ------------------------------------------------------------ editor
+const LISTS = {
+  experience: { label: "Experience", add: "role", summary: x => [x.title, x.company].filter(Boolean).join(" — "),
+    fields: [["title", "Title", "w3"], ["company", "Company", "w3"], ["location", "Location"], ["start", "Start"], ["end", "End"]], bullets: true },
+  projects: { label: "Projects", add: "project", summary: x => x.name,
+    fields: [["name", "Name", "w3"], ["tech", "Tech / tools", "w3"], ["link", "Link"], ["start", "Start"], ["end", "End"]], bullets: true },
+  education: { label: "Education", add: "degree", summary: x => [x.degree, x.school].filter(Boolean).join(" — "),
+    fields: [["degree", "Degree", "w3"], ["school", "School", "w3"], ["location", "Location"], ["end", "Year"], ["details", "Details (honors, GPA, coursework)"]], bullets: false },
+};
+function field(label, value, onInput, { cls = "", area = false, rows = 3, hint = "" } = {}) {
+  const wrap = document.createElement("div"); if (cls) wrap.className = cls;
+  wrap.innerHTML = `<label>${esc(label)}${hint ? ` <span class="hint" style="font-weight:400">${esc(hint)}</span>` : ""}</label>`;
+  const el = document.createElement(area ? "textarea" : "input");
+  if (!area) el.type = "text"; else el.rows = rows;
+  el.value = value ?? ""; el.oninput = () => onInput(el.value);
+  wrap.appendChild(el); return wrap;
+}
+const lines = v => v.split("\n").map(s => s.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
+function buildEditor() {
+  const r = state.resume, ed = $("#editor"); ed.innerHTML = "";
+  r.contact = r.contact || {};
+  $("#raw").value = JSON.stringify(r, null, 2);
+  const basics = document.createElement("div"); basics.className = "f5";
+  const pages = document.createElement("div"); pages.className = "w1";
+  pages.innerHTML = `<label>Max pages</label><select><option>1</option><option>2</option></select>`;
+  const sel = $("select", pages); sel.value = String(r.max_pages || 1); sel.onchange = () => r.max_pages = +sel.value;
+  basics.append(field("Full name", r.name, v => r.name = v, { cls: "w3" }), pages,
+    field("Headline", r.headline, v => r.headline = v, { cls: "w6", hint: "target title + top skills" }));
+  for (const k of ["location", "phone", "email", "linkedin", "github", "website"])
+    basics.append(field(k[0].toUpperCase() + k.slice(1), r.contact[k], v => r.contact[k] = v));
+  ed.append(basics, field("Professional summary", r.summary, v => r.summary = v, { area: true, rows: 4 }));
+
+  const skillText = (r.skills || []).map(g => typeof g === "string" ? g : `${g.category ? g.category + ": " : ""}${(g.items || []).join(", ")}`).join("\n");
+  ed.append(field("Skills", skillText, v => {
+    r.skills = lines(v).map(l => { const i = l.indexOf(":"); return i > 0 ? { category: l.slice(0, i).trim(), items: l.slice(i + 1).split(",").map(s => s.trim()).filter(Boolean) } : { category: "", items: l.split(",").map(s => s.trim()).filter(Boolean) }; });
+  }, { area: true, rows: 4, hint: "one group per line, e.g. Languages: Python, SQL" }));
+  for (const [key, cfg] of Object.entries(LISTS)) ed.append(listEditor(key, cfg));
+  const certText = (r.certifications || []).map(c => typeof c === "string" ? c : [c.name, c.issuer, c.date].filter(Boolean).join(" | ")).join("\n");
+  ed.append(field("Certifications", certText, v => {
+    r.certifications = lines(v).map(l => { const [name = "", issuer = "", date = ""] = l.split("|").map(s => s.trim()); return { name, issuer, date }; });
+  }, { area: true, rows: 3, hint: "one per line: Name | Issuer | Year" }));
+  const addText = (r.additional_sections || []).map(s => `${s.title}: ${(s.items || []).join(" ; ")}`).join("\n");
+  ed.append(field("Additional sections", addText, v => {
+    r.additional_sections = lines(v).map(l => { const i = l.indexOf(":"); return { title: l.slice(0, i).trim(), items: l.slice(i + 1).split(";").map(s => s.trim()).filter(Boolean) }; }).filter(s => s.title);
+  }, { area: true, rows: 2, hint: "one per line: Awards: item ; item" }));
+}
+function listEditor(key, cfg) {
+  const arr = state.resume[key] = state.resume[key] || [], box = document.createElement("div");
+  box.innerHTML = `<label style="font-size:13px;color:var(--ink);margin-top:16px">${cfg.label}</label>`;
+  arr.forEach((it, idx) => {
+    const det = document.createElement("details"); det.className = "item"; det.open = key === "experience" && idx === 0;
+    det.innerHTML = `<summary><span class="grow">${esc(cfg.summary(it) || "(new)")}</span>
+      <button class="btn small" data-a="up" title="Move up">↑</button><button class="btn small" data-a="down" title="Move down">↓</button>
+      <button class="btn small danger" data-a="del" title="Remove">✕</button></summary><div class="body f5"></div>`;
+    const body = $(".body", det), sum = $(".grow", det);
+    for (const [f, label, cls] of cfg.fields)
+      body.append(field(label, it[f], v => { it[f] = v; sum.textContent = cfg.summary(it) || "(new)"; }, { cls: cls || "" }));
+    if (cfg.bullets) body.append(field("Bullets", (it.bullets || []).join("\n"), v => it.bullets = lines(v),
+      { cls: "w6", area: true, rows: Math.max(4, (it.bullets || []).length + 1), hint: "one per line · verb + action + result" }));
+    $$("summary button", det).forEach(b => b.onclick = e => {
+      e.preventDefault();
+      const a = b.dataset.a;
+      if (a === "del" && !confirm("Remove this entry?")) return;
+      if (a === "del") arr.splice(idx, 1);
+      if (a === "up" && idx > 0) [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+      if (a === "down" && idx < arr.length - 1) [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+      buildEditor();
+    });
+    box.append(det);
+  });
+  const add = document.createElement("button"); add.className = "btn small"; add.textContent = `+ Add ${cfg.add}`;
+  add.onclick = () => { arr.push(cfg.bullets ? { bullets: [] } : {}); buildEditor(); };
+  box.append(add);
+  return box;
+}
+$("#btn-raw").onclick = () => {
+  try { state.resume = JSON.parse($("#raw").value); buildEditor(); toast("JSON loaded. Click Save & re-render."); }
+  catch (e) { toast("Invalid JSON: " + e.message, true); }
+};
+
+// ------------------------------------------------------------ backup
+$("#btn-export").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([store.exportJson(db)], { type: "application/json" }));
+  a.download = `resumewrite-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+};
+$("#btn-import").onclick = () => $("#import-file").click();
+$("#import-file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const next = store.importJson(await f.text(), db);
+    if (!confirm(`Replace the data in this browser with the backup (${next.resumes.length} resumes)?`)) return;
+    db = next; persist(); paintProfile(); paintHistory(); toast("Backup imported");
+  } catch (err) { toast(err.message, true); }
+};
+
+// ------------------------------------------------------------ init
+paintProfile(); paintHistory(); paintMode();
+window.__rw = { get db() { return db; }, scoreResume, renderAll, ai }; // for debugging / self-tests

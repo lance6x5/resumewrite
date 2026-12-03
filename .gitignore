@@ -1,0 +1,13 @@
+# Personal data - never commit
+profile/
+jobs/
+output/
+*.docx
+*.pdf
+resumewrite-backup-*.json
+
+# Local tooling
+.claude/settings.local.json
+__pycache__/
+.DS_Store
+Thumbs.db
