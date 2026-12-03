@@ -11,6 +11,10 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Interview practice with feedback**: on each interview question, write your answer in the notes box and press "Get feedback on my answer".
+  You get a score out of 10, what works, what to improve, a tighter version of your answer (using only facts from your profile and
+  your answer), and a likely follow-up question. The answer and feedback are kept with the question. Works with a key or copy/paste.
 
 ## [1.30.0] - 2026-12-03
 ### Added

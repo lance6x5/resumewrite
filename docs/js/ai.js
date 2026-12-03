@@ -1030,3 +1030,42 @@ export function parseLinkedin(text) {
 }
 export const describeLinkedin = l => `LinkedIn: ${l.headlines.length} headlines, About (${l.about.length} characters), ${l.experiences.length} experience entries, ${l.skills.length} skills.`;
 export const apiLinkedin = (s, db, opts, p) => run(s, LI_RULES, linkedinPrompt(db, opts), LI_SCHEMA, parseLinkedin, p);
+
+// ---------------------------------------------------------------- interview practice: feedback on the candidate's own answer
+
+const PRACTICE_RULES = `You are a candid, encouraging interview coach. The candidate answered one interview question out loud or in writing. Give honest feedback.
+TRUTHFULNESS (non-negotiable): judge the answer against the candidate's profile. Never add numbers, employers, projects or outcomes that are not in the candidate's answer or profile. If the answer claims something the profile doesn't support, say so in "gaps" and do not repeat that claim in the rewrite.
+Judge: does it answer the question directly, is it specific (situation, task, action, result), is it relevant to this job, is it concise (about 60-120 seconds spoken).
+Give a score from 1 to 10 (10 = a strong, specific, relevant answer), short strengths, the most important improvements, a rewrite of the answer in the first person that keeps the same facts and stays under 120 words, and one follow-up question the interviewer is likely to ask next.
+Be concise and specific. No filler.`;
+const PRACTICE_SCHEMA = obj({ score: str, verdict: str, strengths: strs, improvements: strs, rewrite: str, follow_up: str });
+
+export function practicePrompt(db, item, question, answer) {
+  return `${profileBlock(db)}
+
+<job_description>
+${trimJd(item.jd)}
+</job_description>
+
+<question>
+${question.question}
+</question>
+${question.why ? `\nWhat the interviewer is assessing: ${question.why}` : ""}
+
+<candidate_answer>
+${answer}
+</candidate_answer>
+
+Give feedback on the candidate's answer.`;
+}
+export function copyPastePractice(user) {
+  return `${PRACTICE_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(PRACTICE_SCHEMA))}`;
+}
+export function parsePractice(text) {
+  const r = readJson(text, "feedback");
+  const score = Math.max(1, Math.min(10, Math.round(Number(r.score))));
+  if (!Number.isFinite(score) || !r.rewrite) throw new Error("This JSON doesn't contain feedback on an answer. Make sure you pasted the reply to the practice prompt.");
+  return { score, verdict: String(r.verdict || ""), strengths: r.strengths || [], improvements: r.improvements || [], rewrite: String(r.rewrite), follow_up: String(r.follow_up || "") };
+}
+export const describePractice = f => `Answer feedback: ${f.score}/10. ${f.improvements.length} improvement${f.improvements.length === 1 ? "" : "s"} suggested.`;
+export const apiPractice = (s, db, item, question, answer, p) => run(s, PRACTICE_RULES, practicePrompt(db, item, question, answer), PRACTICE_SCHEMA, parsePractice, p);

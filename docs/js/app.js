@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.30.0";
-import { extractText } from "./extract.js?v=1.30.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.30.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.30.0";
-import * as ai from "./ai.js?v=1.30.0";
-import { SAMPLE } from "./sample.js?v=1.30.0";
-import * as fx from "./fx.js?v=1.30.0";
-import { createMask } from "./privacy.js?v=1.30.0";
-import * as autosave from "./autosave.js?v=1.30.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.30.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.30.0";
-import { VERSION, RELEASED } from "./version.js?v=1.30.0";
-import { preload } from "./lazy.js?v=1.30.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.30.0";
-import { advise } from "./advice.js?v=1.30.0";
-import { startTour, STEPS } from "./tour.js?v=1.30.0";
+import * as store from "./store.js?v=1.31.0-dev";
+import { extractText } from "./extract.js?v=1.31.0-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.31.0-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.31.0-dev";
+import * as ai from "./ai.js?v=1.31.0-dev";
+import { SAMPLE } from "./sample.js?v=1.31.0-dev";
+import * as fx from "./fx.js?v=1.31.0-dev";
+import { createMask } from "./privacy.js?v=1.31.0-dev";
+import * as autosave from "./autosave.js?v=1.31.0-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.31.0-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.31.0-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.31.0-dev";
+import { preload } from "./lazy.js?v=1.31.0-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.31.0-dev";
+import { advise } from "./advice.js?v=1.31.0-dev";
+import { startTour, STEPS } from "./tour.js?v=1.31.0-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -139,6 +139,7 @@ const STAGES = {
   plan: ["Reading your gaps", "Finding the fastest path", "Writing your plan"],
   offer: ["Reading the offer", "Finding your leverage", "Writing your scripts"],
   win: ["Reading your note", "Writing the bullet"],
+  practice: ["Reading your answer", "Checking it against the question", "Writing your feedback"],
   bullet: ["Reading the bullet", "Rewriting it"],
 };
 function task(sel, kind = "tailor") {
@@ -1092,6 +1093,8 @@ function paintPrep(it) {
           ${q.has_evidence ? (q.evidence ? `<p class="ev">📌 From: ${esc(q.evidence)}</p>` : "") : `<p class="ev warn">⚠ Your profile has no direct evidence for this. Prepare an honest answer (adjacent experience, how you'd learn it), and don't invent a story.</p>`}
         </div>
         <label>My notes / my own answer</label><textarea rows="3" class="qnote" placeholder="Rehearse it in your own words…">${esc(it.prep.notes[i] || "")}</textarea>
+        <div class="pf-row"><button class="btn small primary practice-go">🎤 Get feedback on my answer</button><span class="hint">Write your answer above first. Nothing is saved until you ask.</span></div>
+        ${feedbackHtml(it.prep.feedback?.[i])}
       </div>
     </details>`).join("");
   $$("#ip-list .q").forEach(d => {
@@ -1099,10 +1102,42 @@ function paintPrep(it) {
     $(".qdone", d).onclick = e => e.stopPropagation();
     $(".qdone input", d).onchange = e => { it.prep.practiced[i] = e.target.checked; persist(); paintPrep(it); if (Object.values(it.prep.practiced).filter(Boolean).length === p.questions.length) { toast("Every question practiced. You're ready! 🎉"); fx.confetti(); } };
     $(".reveal", d).onclick = () => d.classList.add("revealed");
+    $(".practice-go", d).onclick = () => practiceQ(it, p, i);
     let tm; $(".qnote", d).oninput = e => { clearTimeout(tm); tm = setTimeout(() => { it.prep.notes[i] = e.target.value; persist(); }, 400); };
   });
+  if (openQ != null) $(`#ip-list .q[data-i="${openQ}"]`)?.setAttribute("open", "");
   const sec = (h, xs, icon) => xs.length ? `<div class="px"><h3>${icon} ${h}</h3><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
   $("#ip-extra").innerHTML = sec("Questions to ask them", p.ask_them, "🙋") + sec("Brush up on", p.focus_areas, "📚") + sec("Gaps to address honestly", p.gaps, "🧭");
+}
+// interview practice: feedback on the candidate's own answer to one question
+let openQ = null; // keep the card the user is working on open when the list repaints
+function feedbackHtml(f) {
+  if (!f) return "";
+  const tone = f.score >= 8 ? "good" : f.score >= 6 ? "mid" : "bad";
+  const list = (h, xs, icon) => xs?.length ? `<p class="pf-l">${icon} <b>${h}</b></p><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  return `<div class="pf ${tone}">
+      <div class="pf-h"><span class="pf-score">${f.score}<small>/10</small></span><b>${esc(f.verdict || "Feedback on your answer")}</b></div>
+      ${list("Working well", f.strengths, "✓")}${list("Improve", f.improvements, "✎")}
+      <p class="pf-l">💬 <b>A tighter version</b></p><p class="pf-rw">${esc(f.rewrite)}</p>
+      ${f.follow_up ? `<p class="hint">❓ They might ask next: <i>${esc(f.follow_up)}</i></p>` : ""}
+    </div>`;
+}
+async function practiceQ(it, p, i, force = false) {
+  const answer = ($(`#ip-list .q[data-i="${i}"] .qnote`)?.value || "").trim();
+  if (answer.split(/\s+/).filter(Boolean).length < 15) return toast("Write your answer first (a few sentences), then ask for feedback.", true);
+  it.prep.notes[i] = answer; persist();
+  state.forceCopy = force; const auto = useKey(); state.forceCopy = false;
+  const t = auto ? task("#task-prep", "practice") : null;
+  openQ = i;
+  try {
+    let f;
+    if (auto) { t.label("Reviewing your answer"); f = await ai.apiPractice(db.settings, db, it, p.questions[i], answer, m => t.status(m)); }
+    else f = await exchange("Get feedback on your answer", () => ai.copyPastePractice(ai.practicePrompt(db, it, p.questions[i], answer)), ai.parsePractice, ai.describePractice, false);
+    t?.done("Feedback ready");
+    it.prep.feedback ||= {}; it.prep.feedback[i] = { ...f, answer, at: Date.now() };
+    it.prep.practiced ||= {}; it.prep.practiced[i] = true; // asking for feedback counts as practising
+    persist(); paintPrep(it);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, force2 => practiceQ(it, p, i, force2)) : toast(e.message, true); } }
 }
 $("#ip-practice").onchange = () => { $("#ip-list").classList.toggle("practice", $("#ip-practice").checked); $$("#ip-list .q").forEach(d => d.classList.remove("revealed")); };
 $("#btn-prep").onclick = async () => {

@@ -287,6 +287,39 @@ test("region switches the paper size, the date style and the saved resume", asyn
   expect(errors).toEqual([]);
 });
 
+test("interview practice: an answer gets feedback, and the feedback is kept with the question", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await page.evaluate(() => {
+    const db = window.__rw.db, it = db.resumes[0];
+    it.prep = { opts: { type: "manager", notes: "" }, practiced: {}, notes: {}, updated: 0, data: {
+      questions: [{ question: "Tell me about a pipeline you fixed.", category: "Behavioral", why: "Debugging under pressure",
+        answer: { situation: "A nightly job ran late.", task: "Fix it.", action: "Batched the writes.", result: "Finished on time." },
+        talking_points: [], has_evidence: true, evidence: "" }],
+      ask_them: [], focus_areas: [], gaps: [] } };
+    localStorage.setItem("resumewrite.v1", JSON.stringify(db));
+  });
+  await page.reload();
+  await page.locator("#hist li[data-id]").first().click();
+  await page.locator("#rtabs button", { hasText: "Interview prep" }).click();
+  await page.locator("#ip-list .q summary").first().click();
+  await page.fill("#ip-list .q .qnote", "Our nightly load ran late, so I batched the writes into one bulk insert and it finished on time.");
+  await page.click("#ip-list .practice-go");
+  await expect(page.locator("#cp-dlg")).toBeVisible();
+  const prompt = await page.inputValue("#cp-prompt");
+  expect(prompt).toContain("Tell me about a pipeline you fixed");
+  expect(prompt).toContain("batched the writes");
+  await page.fill("#cp-reply", JSON.stringify({ score: "7", verdict: "Good story", strengths: ["Clear action"], improvements: ["Give the time saved"],
+    rewrite: "Our nightly load ran late, so I batched the writes and it finished on time.", follow_up: "What did you measure?" }));
+  await page.click("#cp-apply");
+  await expect(page.locator("#ip-list .pf")).toContainText("Good story");
+  await expect(page.locator("#ip-list .pf-score")).toContainText("7");
+  expect(await page.evaluate(() => window.__rw.db.resumes[0].prep.feedback[0].score)).toBe(7);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

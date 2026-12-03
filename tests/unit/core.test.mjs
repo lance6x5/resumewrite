@@ -334,3 +334,18 @@ test("region sets the default paper and the writing conventions; a resume's own 
   const prompt = ai.tailorPrompt({ profile: "", uploads: [] }, { jd: "x", role: "Analyst", region: "intl", max_pages: 1 });
   assert.match(prompt, /British English/);
 });
+
+// ------------------------------------------------------------ interview practice feedback
+test("practice feedback: prompt includes the question and the answer; replies are clamped and validated", () => {
+  const db = { profile: "## Experience - Built pipelines", uploads: [] };
+  const item = { jd: "Data engineer role" };
+  const q = { question: "Tell me about a pipeline you fixed.", why: "Debugging under pressure" };
+  const prompt = ai.practicePrompt(db, item, q, "I fixed a slow Airflow DAG by batching writes.");
+  assert.match(prompt, /Tell me about a pipeline you fixed/);
+  assert.match(prompt, /batching writes/);
+  assert.ok(!prompt.includes("undefined"));
+  const r = ai.parsePractice('{"score":"14","verdict":"Solid","strengths":["Specific"],"improvements":["Add a result"],"rewrite":"I batched the writes.","follow_up":"What changed?"}');
+  assert.equal(r.score, 10); // clamped
+  assert.deepEqual(r.improvements, ["Add a result"]);
+  assert.throws(() => ai.parsePractice('{"score":"5"}'), /doesn't contain feedback/);
+});

@@ -299,3 +299,14 @@ main:focus { outline: none; }
   .sidebar[data-fade="left"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
   .sidebar[data-fade="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 }
+
+/* ------------------------------------------------ interview practice feedback */
+.pf-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.pf { margin-top: 10px; padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--panel2); font-size: 13.5px; }
+.pf.good { border-color: color-mix(in srgb, var(--good) 40%, transparent); background: var(--good-soft); }
+.pf.mid { border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: var(--warn-soft); }
+.pf.bad { border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: var(--bad-soft); }
+.pf-h { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.pf-score { font-size: 22px; font-weight: 800; color: var(--ink); } .pf-score small { font-size: 12px; color: var(--muted); font-weight: 600; }
+.pf-l { margin: 10px 0 4px; } .pf ul { margin: 0 0 4px 18px; padding: 0; }
+.pf-rw { margin: 0; padding: 10px 12px; background: var(--panel); border-radius: 8px; border: 1px solid var(--line); white-space: pre-wrap; }
