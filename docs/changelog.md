@@ -12,6 +12,11 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-03
+### Added
+- **Print-ready check** on the PDF: under the score you now get plain notes when a few lines are stranded alone on the last page,
+  when the text had to be shrunk to fit, or when it ended up too small to print comfortably (under 10pt), with advice on what to trim.
+
 ## [1.26.0] - 2026-12-03
 ### Added
 - **Paper size: US Letter or A4**, in the Design panel. The PDF and Word files (resume and cover letter) both follow it, and it's
@@ -324,7 +329,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.26.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.27.0...HEAD
+[1.27.0]: https://github.com/lance6x5/resumewrite/compare/v1.26.0...v1.27.0
 [1.26.0]: https://github.com/lance6x5/resumewrite/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/lance6x5/resumewrite/compare/v1.24.1...v1.25.0
 [1.24.1]: https://github.com/lance6x5/resumewrite/compare/v1.24.0...v1.24.1

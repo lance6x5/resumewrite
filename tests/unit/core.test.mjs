@@ -285,3 +285,17 @@ test("paper size: A4 and US Letter dimensions, with a sensible default", async (
   assert.equal(paperOf({ paper: "nonsense" }), PAPERS[defaultPaper()]);
   assert.ok(["letter", "a4"].includes(defaultPaper()));
 });
+
+// ------------------------------------------------------------ print-readiness notes
+test("print advice flags stranded lines, shrunk text and small text, and stays quiet for a clean layout", async () => {
+  const { printAdvice } = await import("../../docs/js/render.js");
+  assert.deepEqual(printAdvice({ pages: 1, maxPages: 1, lastFill: 0.8, size: 10.5, requested: 10.5 }), []);
+  assert.deepEqual(printAdvice({ pages: 2, maxPages: 2, lastFill: 0.6, size: 10.5, requested: 10.5 }), []);
+  const stranded = printAdvice({ pages: 2, maxPages: 2, lastFill: 0.1, size: 10.5, requested: 10.5 });
+  assert.equal(stranded.length, 1);
+  assert.match(stranded[0], /Only a few lines spill onto page 2/);
+  const shrunk = printAdvice({ pages: 1, maxPages: 1, lastFill: 0.9, size: 9.75, requested: 10.5 });
+  assert.equal(shrunk.length, 2); // shrunk, and under 10pt
+  assert.match(shrunk[0], /shrunk from 10.5pt to 9.75pt/);
+  assert.match(printAdvice({ pages: 3, maxPages: 2, lastFill: 0.7, size: 10, requested: 10 })[0], /3 pages, over your 2-page target/);
+});

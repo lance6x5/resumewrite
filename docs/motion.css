@@ -283,3 +283,7 @@ a.tour-link { text-decoration: underline; }
 .adv-plan li > span { flex: 1 1 260px; color: var(--ink2); }
 .adv-plan .adv-yes { background: var(--good-soft); } .adv-plan .adv-no { background: var(--warn-soft); }
 .adv-plan li .btn { margin-left: auto; }
+
+/* ------------------------------------------------ print-readiness notes */
+.print-notes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12.5px; color: var(--warn); }
+.print-notes li { padding: 5px 9px; border-radius: 8px; background: var(--warn-soft); }

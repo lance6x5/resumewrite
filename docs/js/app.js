@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.26.0";
-import { extractText } from "./extract.js?v=1.26.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.26.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.26.0";
-import * as ai from "./ai.js?v=1.26.0";
-import { SAMPLE } from "./sample.js?v=1.26.0";
-import * as fx from "./fx.js?v=1.26.0";
-import { createMask } from "./privacy.js?v=1.26.0";
-import * as autosave from "./autosave.js?v=1.26.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.26.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.26.0";
-import { VERSION, RELEASED } from "./version.js?v=1.26.0";
-import { preload } from "./lazy.js?v=1.26.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.26.0";
-import { advise } from "./advice.js?v=1.26.0";
-import { startTour, STEPS } from "./tour.js?v=1.26.0";
+import * as store from "./store.js?v=1.27.0";
+import { extractText } from "./extract.js?v=1.27.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf } from "./render.js?v=1.27.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.27.0";
+import * as ai from "./ai.js?v=1.27.0";
+import { SAMPLE } from "./sample.js?v=1.27.0";
+import * as fx from "./fx.js?v=1.27.0";
+import { createMask } from "./privacy.js?v=1.27.0";
+import * as autosave from "./autosave.js?v=1.27.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.27.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.27.0";
+import { VERSION, RELEASED } from "./version.js?v=1.27.0";
+import { preload } from "./lazy.js?v=1.27.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.27.0";
+import { advise } from "./advice.js?v=1.27.0";
+import { startTour, STEPS } from "./tour.js?v=1.27.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -626,6 +626,8 @@ async function renderFiles(it) {
   state.files = { base: out.base, pdf: url(out.pdf), docx: url(out.docx), txt: url(out.txt) };
   $("#pdf").src = state.files.pdf + "#navpanes=0&view=FitH";
   $("#r-pages").textContent = `${out.pages} page${out.pages > 1 ? "s" : ""} · ${out.size}pt`;
+  const pn = $("#r-print"); pn.hidden = !out.print.length;
+  pn.innerHTML = out.print.map(n => `<li>🖨 ${esc(n)}</li>`).join("");
   if (out.overflow) toast(`Resume is ${out.pages} pages, over the ${it.resume.max_pages || 1}-page target. Cut content rather than shrinking further.`, true);
   return out;
 }

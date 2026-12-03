@@ -1,7 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
-import { need } from "./lazy.js?v=1.26.0";
+import { need } from "./lazy.js?v=1.27.0";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",
@@ -294,6 +294,7 @@ function layoutPdf(d, size) {
       }
     }
   }
+  doc.lastFill = (y - TOP) / (BOTTOM - TOP); // how full the last page is, 0 to 1
   return doc;
 }
 
@@ -307,7 +308,20 @@ export function buildPdf(d) {
     size = Math.round((size - 0.25) * 100) / 100;
   }
   const pages = doc.getNumberOfPages();
-  return { blob: doc.output("blob"), pages, size, overflow: pages > maxPages };
+  return { blob: doc.output("blob"), pages, size, overflow: pages > maxPages, lastFill: doc.lastFill, requested: d.font_size || 10.5 };
+}
+
+/**
+ * Print-readiness notes for the PDF: a stranded few lines on a last page, text shrunk to fit, or text that's too small to read comfortably.
+ * @returns string[]  (empty when the layout is clean)
+ */
+export function printAdvice({ pages, maxPages = 1, lastFill = 1, size, requested = size }) {
+  const notes = [];
+  if (pages > 1 && lastFill < 0.2) notes.push(`Only a few lines spill onto page ${pages}. Trim a little to fit on ${pages - 1} page${pages > 2 ? "s" : ""}, or it looks unfinished when printed.`);
+  if (pages > maxPages && !(pages > 1 && lastFill < 0.2)) notes.push(`It runs to ${pages} pages, over your ${maxPages}-page target. Cut content rather than shrinking the text.`);
+  if (size < requested - 0.01) notes.push(`The text was shrunk from ${requested}pt to ${size}pt to fit. Trimming a few lines keeps it more readable.`);
+  if (size < 10) notes.push(`${size}pt is small for print. Aim for 10pt or larger by cutting the least relevant bullets.`);
+  return notes;
 }
 
 // ---------------------------------------------------------------- cover letter
@@ -421,5 +435,6 @@ export async function renderAll(d) {
   const pdf = buildPdf(d);
   const docx = await buildDocx(d, pdf.size);
   const txt = new Blob([toText(d)], { type: "text/plain;charset=utf-8" });
-  return { pdf: pdf.blob, docx, txt, pages: pdf.pages, size: pdf.size, overflow: pdf.overflow, base: baseName(d) };
+  return { pdf: pdf.blob, docx, txt, pages: pdf.pages, size: pdf.size, overflow: pdf.overflow, base: baseName(d),
+    print: printAdvice({ pages: pdf.pages, maxPages: d.max_pages || 1, lastFill: pdf.lastFill, size: pdf.size, requested: pdf.requested }) };
 }

@@ -199,6 +199,26 @@ test("the paper size can be switched to A4 and the PDF follows", async ({ page }
   expect(errors).toEqual([]);
 });
 
+test("a clean one-page resume shows no print warnings, and an overlong one does", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await expect(page.locator("#r-pages")).toContainText("1 page");
+  await expect(page.locator("#r-print")).toBeHidden();
+  // stuff the example with extra experience and reopen it
+  await page.evaluate(() => {
+    const db = window.__rw.db, r = db.resumes[0].resume;
+    r.experience[0].bullets = Array.from({ length: 40 }, (_, i) => `Delivered pipeline improvement number ${i + 1} across the analytics platform for the claims team.`);
+    localStorage.setItem("resumewrite.v1", JSON.stringify(db));
+  });
+  await page.reload();
+  await page.locator("#hist li[data-id]").first().click();
+  await expect(page.locator("#r-print li").first()).toBeVisible();
+  await expect(page.locator("#r-print")).toContainText(/pages|shrunk|small/);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
