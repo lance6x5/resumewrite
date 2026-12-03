@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-03
+### Changed
+- **Check a resume you already have**: "Quick-score a resume you already have" now accepts any file (PDF, Word, text) straight
+  from "Check another file…", without adding it to your profile. It shows a score ring, which of the posting's key terms
+  are in the resume and which are missing, with the full ATS report one click away. Still free and instant, no AI.
+
 ## [1.21.0] - 2026-12-03
 ### Added
 - **Honesty check** on every tailored resume: employers, job titles, schools, certifications, dates, numbers (like 35% or $200K)
@@ -284,7 +290,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.21.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.22.0...HEAD
+[1.22.0]: https://github.com/lance6x5/resumewrite/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/lance6x5/resumewrite/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/lance6x5/resumewrite/compare/v1.19.1...v1.20.0
 [1.19.1]: https://github.com/lance6x5/resumewrite/compare/v1.19.0...v1.19.1

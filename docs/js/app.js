@@ -1,18 +1,18 @@
-import * as store from "./store.js?v=1.21.0";
-import { extractText } from "./extract.js?v=1.21.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.21.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.21.0";
-import * as ai from "./ai.js?v=1.21.0";
-import { SAMPLE } from "./sample.js?v=1.21.0";
-import * as fx from "./fx.js?v=1.21.0";
-import { createMask } from "./privacy.js?v=1.21.0";
-import * as autosave from "./autosave.js?v=1.21.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.21.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.21.0";
-import { VERSION, RELEASED } from "./version.js?v=1.21.0";
-import { preload } from "./lazy.js?v=1.21.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.21.0";
-import { startTour, STEPS } from "./tour.js?v=1.21.0";
+import * as store from "./store.js?v=1.22.0";
+import { extractText } from "./extract.js?v=1.22.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.22.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.22.0";
+import * as ai from "./ai.js?v=1.22.0";
+import { SAMPLE } from "./sample.js?v=1.22.0";
+import * as fx from "./fx.js?v=1.22.0";
+import { createMask } from "./privacy.js?v=1.22.0";
+import * as autosave from "./autosave.js?v=1.22.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.22.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.22.0";
+import { VERSION, RELEASED } from "./version.js?v=1.22.0";
+import { preload } from "./lazy.js?v=1.22.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.22.0";
+import { startTour, STEPS } from "./tour.js?v=1.22.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -547,11 +547,31 @@ $("#btn-gen").onclick = async () => {
   btn.disabled = false;
 };
 
-$("#btn-qs").onclick = () => {
-  const u = db.uploads[+$("#qs-file").value], jd = $("#j-jd").value.trim();
-  if (!u) return toast("Upload a resume first", true);
+// free, instant score of any resume text against the posting: a score ring, the keywords found and missing, and the full report
+function quickScore(name, text) {
+  const jd = $("#j-jd").value.trim();
   if (!jd) return toast("Paste a job description above first", true);
-  $("#qs-report").innerHTML = md(scoreResume(jd, u.text).report);
+  if (text.trim().length < 80) return toast("That file has hardly any readable text. Is it a scanned image?", true);
+  const s = scoreResume(jd, text), m = matchTerms(jd, text);
+  $("#qs-report").innerHTML = `<div class="qs-top"><div class="ring-wrap" id="qs-ring">${ring(s.score)}</div>
+      <div><b>${esc(name)}</b><div class="${scoreClass(s.score)} qs-verdict">${s.score >= 80 ? "Strong match" : s.score >= 60 ? "Decent match" : "Weak match"} · ATS score ${s.score}/100</div>
+      <div class="hint">${m.found.length} of ${m.found.length + m.missing.length} of the posting's key terms appear in this resume.</div></div></div>
+    <div class="kw-chips">${m.found.slice(0, 16).map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${m.missing.slice(0, 12).map((k, i) => `<span class="kw miss" style="--i:${i + 16}">${esc(k)}</span>`).join("")}</div>
+    <details class="qs-full"><summary>Full ATS report</summary>${md(s.report)}</details>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="qs-tailor">✨ Tailor it for this job</button></div>`;
+  animateRing($("#qs-ring"));
+  $("#qs-tailor").onclick = () => $("#btn-gen").click();
+}
+$("#btn-qs").onclick = () => {
+  const u = db.uploads[+$("#qs-file").value];
+  if (!u) return toast("Upload a resume first, or use 'Check another file'", true);
+  quickScore(u.name, u.text);
+};
+$("#btn-qs-file").onclick = () => $("#qs-upload").click();
+$("#qs-upload").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try { quickScore(f.name, await extractText(f)); } catch (err) { toast(`Couldn't read ${f.name}: ${err.message}`, true); }
 };
 
 // ------------------------------------------------------------ history

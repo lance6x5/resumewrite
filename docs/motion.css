@@ -259,3 +259,8 @@ a.tour-link { text-decoration: underline; }
 .honest .hon-more { margin-top: 6px; } .honest .hon-more summary { cursor: pointer; color: var(--accent); font-size: 12.5px; display: block; }
 .honest .hon-skills { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line2); }
 .honest .hon-skills .btn { margin-left: auto; }
+
+/* ------------------------------------------------ quick-score a resume file */
+.qs-top { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.qs-verdict { font-weight: 700; } .qs-verdict.good { color: var(--good); } .qs-verdict.mid { color: var(--warn); } .qs-verdict.bad { color: var(--bad); }
+.qs-full { margin-top: 10px; } .qs-full summary { cursor: pointer; color: var(--accent); font-size: 13px; }

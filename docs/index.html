@@ -15,11 +15,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.21.0">
-<link rel="stylesheet" href="fx.css?v=1.21.0">
-<link rel="stylesheet" href="features.css?v=1.21.0">
-<link rel="stylesheet" href="motion.css?v=1.21.0">
-<script type="module" src="js/app.js?v=1.21.0"></script>
+<link rel="stylesheet" href="app.css?v=1.22.0">
+<link rel="stylesheet" href="fx.css?v=1.22.0">
+<link rel="stylesheet" href="features.css?v=1.22.0">
+<link rel="stylesheet" href="motion.css?v=1.22.0">
+<script type="module" src="js/app.js?v=1.22.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -191,6 +191,8 @@
             <div class="row" style="margin-top:12px">
               <select id="qs-file" style="max-width:340px"></select>
               <button class="btn" id="btn-qs">Score it</button>
+              <button class="btn ghost" id="btn-qs-file" title="Check any resume file without adding it to your profile">📎 Check another file…</button>
+              <input type="file" id="qs-upload" accept=".pdf,.docx,.txt,.md" hidden>
             </div>
             <div class="md" id="qs-report" style="margin-top:10px;max-height:none"></div>
           </details>

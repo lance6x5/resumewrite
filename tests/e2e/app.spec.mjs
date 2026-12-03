@@ -93,6 +93,23 @@ test("the honesty check flags what the profile doesn't back up, and 'I have thes
   expect(errors).toEqual([]);
 });
 
+test("any resume file can be scored against a posting without adding it to the profile", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click('nav.tabs [data-view="job"]');
+  const { SAMPLE } = await page.evaluate(async () => (await import("./js/sample.js")));
+  await page.fill("#j-jd", SAMPLE.jd);
+  await page.locator("details.fold", { has: page.locator("#btn-qs") }).locator("summary").click();
+  await page.setInputFiles("#qs-upload", { name: "pat.txt", mimeType: "text/plain",
+    buffer: Buffer.from("Pat Doe pat@mail.com (555) 111-2222. Data analyst. Built Python and SQL reports with Snowflake. Managed Kafka feeds and Airflow jobs on AWS. ".repeat(2)) });
+  await expect(page.locator("#qs-report .qs-top")).toContainText("pat.txt");
+  await expect(page.locator("#qs-report .kw.ok").first()).toBeVisible();
+  await expect(page.locator("#qs-report .kw.miss").first()).toBeVisible();
+  expect(await page.evaluate(() => window.__rw.db.uploads.length)).toBe(0); // checked, not saved
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
