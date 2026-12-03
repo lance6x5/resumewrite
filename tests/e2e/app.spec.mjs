@@ -167,6 +167,8 @@ test("insights rank requested skills and 'I have this' updates the profile", asy
   await expect(page.locator("#in-chart .bar-row").first()).toContainText("Python");
   await expect(page.locator("#in-chart .bar-row.miss").first()).toContainText("Kubernetes");
   await page.click('#in-gaps [data-have="Kubernetes"]');
-  await expect(page.locator("#in-gaps .gap-row")).toHaveCount(1); // only dbt left
+  // the test profile already lists dbt, so with Kubernetes added there are no gaps left
+  await expect(page.locator("#in-gaps .gap-row")).toHaveCount(0);
+  await expect(page.locator("#in-gaps")).toContainText("No gaps");
   expect(await page.evaluate(() => window.__rw.db.profile)).toMatch(/Additional skills: Kubernetes/);
 });
