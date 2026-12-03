@@ -1,11 +1,11 @@
-import * as store from "./store.js?v=1.6.0";
-import { extractText } from "./extract.js?v=1.6.0";
-import { renderAll } from "./render.js?v=1.6.0";
-import { scoreResume } from "./ats.js?v=1.6.0";
-import * as ai from "./ai.js?v=1.6.0";
-import { SAMPLE } from "./sample.js?v=1.6.0";
-import * as fx from "./fx.js?v=1.6.0";
-import { VERSION, RELEASED } from "./version.js?v=1.6.0";
+import * as store from "./store.js?v=1.7.0";
+import { extractText } from "./extract.js?v=1.7.0";
+import { renderAll, renderCover } from "./render.js?v=1.7.0";
+import { scoreResume } from "./ats.js?v=1.7.0";
+import * as ai from "./ai.js?v=1.7.0";
+import { SAMPLE } from "./sample.js?v=1.7.0";
+import * as fx from "./fx.js?v=1.7.0";
+import { VERSION, RELEASED } from "./version.js?v=1.7.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -51,6 +51,7 @@ const STAGES = {
   tailor: ["Reading your profile", "Matching job keywords", "Writing your resume", "Scoring & formatting"],
   revise: ["Reading your feedback", "Rewriting", "Scoring & formatting"],
   profile: ["Reading your files", "Organizing your history", "Saving your profile"],
+  cover: ["Reading the job", "Picking your best proof points", "Writing your letter"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -474,7 +475,7 @@ async function openItem(id) {
   state.id = id; state.resume = structuredClone(it.resume);
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
-  paintReview(it); buildEditor();
+  paintReview(it); buildEditor(); paintCover(it);
   // celebrate a freshly generated strong match
   if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.confetti(), 450); }
   try { await renderFiles(it); } catch (e) { toast("Render failed: " + e.message, true); }
@@ -485,7 +486,8 @@ $$("[data-dl]").forEach(b => b.onclick = () => {
   a.href = state.files[ext]; a.download = `${state.files.base}.${ext}`; a.click();
 });
 $("#btn-del").onclick = () => {
-  if (!confirm("Delete this tailored resume?")) return;
+  const it = item(); if (!it) return;
+  if (!confirm(`Delete "${it.title}"?\n\nThis removes the tailored resume${it.cover ? " and its cover letter" : ""} from this browser. It can't be undone (unless you have a backup).`)) return;
   db.resumes = db.resumes.filter(r => r.id !== state.id); persist();
   state.id = null; $("#tab-review").disabled = true; show("job"); paintHistory();
 };
@@ -521,6 +523,75 @@ $("#btn-rev").onclick = async () => {
     openItem(it.id);
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
   btn.disabled = false;
+};
+
+// ------------------------------------------------------------ cover letter
+const COVER_DEFAULTS = { tone: "professional", length: "standard", manager: "", why: "", extra: "" };
+const coverOpts = () => ({ tone: $("#cl-tone .sel")?.dataset.v || "professional", length: $("#cl-length .sel")?.dataset.v || "standard",
+  manager: $("#cl-manager").value.trim(), why: $("#cl-why").value.trim(), extra: $("#cl-extra").value.trim() });
+const coverUrls = [];
+function chipGroup(sel, options, chosen) {
+  $(sel).innerHTML = options.map(([v, label]) => `<button class="chip ${v === chosen ? "sel" : ""}" data-v="${v}">${esc(label)}</button>`).join("");
+  $$(`${sel} .chip`).forEach(b => b.onclick = () => $$(`${sel} .chip`).forEach(x => x.classList.toggle("sel", x === b)));
+}
+function selectPane(p) { $$("#rtabs button").forEach(x => x.classList.toggle("active", x.dataset.p === p)); $$("[data-pane]").forEach(x => x.hidden = x.dataset.pane !== p); }
+async function paintCover(it) {
+  const o = { ...COVER_DEFAULTS, ...(it.cover?.opts || {}) };
+  chipGroup("#cl-tone", Object.keys(ai.TONES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), o.tone);
+  chipGroup("#cl-length", Object.entries(ai.LENGTHS).map(([k, [lo, hi]]) => [k, `${k[0].toUpperCase() + k.slice(1)} · ${lo}-${hi}`]), o.length);
+  $("#cl-manager").value = o.manager; $("#cl-why").value = o.why; $("#cl-extra").value = o.extra;
+  $("#cl-hint").textContent = hasKey() ? `Written by ${provLabel()}. Takes about a minute.` : `You'll paste a prompt into ${chatbot().label}.`;
+  $("#task-cover").className = "task";
+  const c = it.cover?.letter;
+  $("#cl-result").hidden = !c; $("#cover-pdf").hidden = !c; $("#cover-empty").hidden = !!c;
+  $("#btn-cover").innerHTML = c ? "↻ Rewrite cover letter" : "✨ Write cover letter";
+  coverUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  state.coverFiles = null;
+  if (!c) return;
+  $("#cl-text").value = ai.coverToText(c);
+  $("#cl-checks").innerHTML = ai.coverChecks(c, it, o).map(([ok, m]) => `<span class="it ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${esc(m)}</span>`).join("");
+  $("#cl-questions").innerHTML = c.questions?.length ? md("**To make it stronger, tell the AI:**\n" + c.questions.map(q => `- ${q}`).join("\n")) : "";
+  try {
+    const out = await renderCover(it.resume, c, { company: it.company, manager: o.manager });
+    const url = b => { const u = URL.createObjectURL(b); coverUrls.push(u); return u; };
+    state.coverFiles = { base: out.base, pdf: url(out.pdf), docx: url(out.docx), txt: url(out.txt) };
+    $("#cover-pdf").src = state.coverFiles.pdf + "#navpanes=0&view=FitH";
+  } catch (e) { toast("Cover letter render failed: " + e.message, true); }
+}
+$("#btn-cover").onclick = async () => {
+  const it = item(); if (!it) return;
+  it.resume = structuredClone(state.resume); // write from the resume as currently edited
+  const opts = coverOpts(), btn = $("#btn-cover"); btn.disabled = true;
+  const t = hasKey() ? task("#task-cover", "cover") : null;
+  try {
+    let letter;
+    if (hasKey()) { t.label("Writing your cover letter"); letter = await ai.apiCover(db.settings, db, it, opts, m => t.status(m)); }
+    else letter = await exchange("Write a cover letter with a chatbot", () => ai.copyPasteCover(ai.coverPrompt(db, it, opts)), ai.parseCover, ai.describeCover, false);
+    if (!letter.signature) letter.signature = it.resume.name || "";
+    it.cover = { letter, opts, updated: Date.now() }; it.modified = Date.now();
+    persist(); t?.done("Your cover letter is ready");
+    await paintCover(it); selectPane("cover");
+    $("#cover-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+$("#btn-cover-save").onclick = async () => {
+  const it = item(); if (!it?.cover) return;
+  it.cover.letter = ai.textToCover($("#cl-text").value, it.cover.letter);
+  it.cover.opts = coverOpts(); it.modified = Date.now(); persist();
+  await paintCover(it); selectPane("cover"); toast("Cover letter saved");
+};
+$$("[data-cldl]").forEach(b => b.onclick = () => {
+  if (!state.coverFiles) return;
+  const ext = b.dataset.cldl, a = document.createElement("a");
+  a.href = state.coverFiles[ext]; a.download = `${state.coverFiles.base}.${ext}`; a.click();
+});
+$("#btn-cover-copy").onclick = async () => {
+  const it = item(); if (!it?.cover) return;
+  const c = ai.textToCover($("#cl-text").value, it.cover.letter);
+  const text = (c.subject ? `Subject: ${c.subject}\n\n` : "") + ai.coverToText(c);
+  try { await navigator.clipboard.writeText(text); toast("Cover letter copied. Paste it into your email."); }
+  catch { $("#cl-text").select(); document.execCommand("copy"); toast("Cover letter copied"); }
 };
 
 // ------------------------------------------------------------ editor
