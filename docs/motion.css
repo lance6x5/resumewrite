@@ -244,3 +244,18 @@ a.tour-link { text-decoration: underline; }
 @keyframes tour-fade { from { opacity: 0; } }
 @keyframes tour-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .tour, .tour-tip.in { animation: none !important; } .tour-dim, .tour-hole, .tour-tip { transition: none !important; } }
+
+/* ------------------------------------------------ honesty check */
+.honest { flex-basis: 100%; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--line); font-size: 13.5px; }
+.honest.ok { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; background: var(--good-soft); border-color: color-mix(in srgb, var(--good) 35%, transparent); }
+.honest.ok b { color: var(--good); }
+.honest.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.honest.warn summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.honest.warn summary b { color: var(--warn); }
+.honest ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.honest li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.honest .hk { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 7px; border-radius: 6px; background: color-mix(in srgb, var(--warn) 18%, var(--panel)); color: var(--ink2); }
+.honest li .btn { margin-left: auto; }
+.honest .hon-more { margin-top: 6px; } .honest .hon-more summary { cursor: pointer; color: var(--accent); font-size: 12.5px; display: block; }
+.honest .hon-skills { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line2); }
+.honest .hon-skills .btn { margin-left: auto; }

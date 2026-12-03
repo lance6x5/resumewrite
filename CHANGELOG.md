@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.21.0] - 2026-12-03
+### Added
+- **Honesty check** on every tailored resume: employers, job titles, schools, certifications, dates, numbers (like 35% or $200K)
+  and skills are compared with your profile, and anything that can't be found there is listed before you download.
+  Skills you really have can be added to your profile in one click ("I have these"); anything else, edit out or add to your profile.
+
 ## [1.20.0] - 2026-12-03
 ### Added
 - **Report a problem** link in the sidebar: opens a ready-made bug form on GitHub with your app version and browser already
@@ -278,7 +284,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.20.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.21.0...HEAD
+[1.21.0]: https://github.com/lance6x5/resumewrite/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/lance6x5/resumewrite/compare/v1.19.1...v1.20.0
 [1.19.1]: https://github.com/lance6x5/resumewrite/compare/v1.19.0...v1.19.1
 [1.19.0]: https://github.com/lance6x5/resumewrite/compare/v1.18.0...v1.19.0

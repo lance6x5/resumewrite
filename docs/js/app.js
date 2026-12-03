@@ -1,17 +1,18 @@
-import * as store from "./store.js?v=1.20.0";
-import { extractText } from "./extract.js?v=1.20.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.20.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.20.0";
-import * as ai from "./ai.js?v=1.20.0";
-import { SAMPLE } from "./sample.js?v=1.20.0";
-import * as fx from "./fx.js?v=1.20.0";
-import { createMask } from "./privacy.js?v=1.20.0";
-import * as autosave from "./autosave.js?v=1.20.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.20.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.20.0";
-import { VERSION, RELEASED } from "./version.js?v=1.20.0";
-import { preload } from "./lazy.js?v=1.20.0";
-import { startTour, STEPS } from "./tour.js?v=1.20.0";
+import * as store from "./store.js?v=1.21.0";
+import { extractText } from "./extract.js?v=1.21.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.21.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.21.0";
+import * as ai from "./ai.js?v=1.21.0";
+import { SAMPLE } from "./sample.js?v=1.21.0";
+import * as fx from "./fx.js?v=1.21.0";
+import { createMask } from "./privacy.js?v=1.21.0";
+import * as autosave from "./autosave.js?v=1.21.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.21.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.21.0";
+import { VERSION, RELEASED } from "./version.js?v=1.21.0";
+import { preload } from "./lazy.js?v=1.21.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.21.0";
+import { startTour, STEPS } from "./tour.js?v=1.21.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -589,10 +590,35 @@ function paintReview(it) {
     s.className = "score " + scoreClass(it.score);
     $("#r-ring").innerHTML = ring(it.score); animateRing($("#r-ring"));
   } else { s.textContent = ""; s.className = ""; $("#r-ring").innerHTML = ""; }
-  paintKeywords(it);
+  paintKeywords(it); paintHonesty(it);
   $("#p-report").innerHTML = md(it.report);
   $("#p-notes").innerHTML = md(ai.notesMarkdown(it.notes));
   $("#p-jd").innerHTML = md(it.jd);
+}
+// honesty check: anything in the resume that can't be found in the user's own profile
+function paintHonesty(it) {
+  const box = $("#r-honest"), r = honestyCheck(db.profile, it.resume);
+  box.hidden = r.noProfile || !r.checked;
+  if (box.hidden) return;
+  if (!r.items.length) {
+    box.className = "honest ok";
+    box.innerHTML = `<b>✓ Honesty check passed</b><span class="hint">All ${r.checked} employers, dates, numbers, skills and credentials trace back to your profile.</span>`;
+    return;
+  }
+  box.className = "honest warn";
+  const skills = r.items.filter(x => x.kind === "skill"), others = r.items.filter(x => x.kind !== "skill");
+  const row = x => `<li><span class="hk">${KIND_LABEL[x.kind]}</span><b>${esc(x.text)}</b><span class="hint">${esc(x.where)}</span></li>`;
+  box.innerHTML = `<details open><summary><b>⚠ ${r.items.length} thing${r.items.length > 1 ? "s" : ""} to double-check</b>
+      <span class="hint">Not found in your profile. If it's true, add it to your profile; if not, edit it out before you send this.</span></summary>
+    <ul>${others.slice(0, 8).map(row).join("")}</ul>
+    ${others.length > 8 ? `<details class="hon-more"><summary>Show ${others.length - 8} more</summary><ul>${others.slice(8).map(row).join("")}</ul></details>` : ""}
+    ${skills.length ? `<div class="hon-skills"><span class="hk">Skills</span> <span>${skills.map(x => `<b>${esc(x.text)}</b>`).join(", ")}</span>
+      <button class="btn small" id="hon-add">I have ${skills.length > 1 ? "these" : "this"}</button></div>` : ""}</details>`;
+  const addAll = $("#hon-add");
+  if (addAll) addAll.onclick = () => {
+    for (const x of skills) db.profile = addSkillToProfile(db.profile, x.text);
+    persist(); paintProfile(); paintHonesty(it); toast(`Added ${skills.length} skill${skills.length > 1 ? "s" : ""} to your profile`);
+  };
 }
 // matched / missing must-have keywords as chips; a missing one drafts a revision note
 function paintKeywords(it) {

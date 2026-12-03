@@ -185,3 +185,53 @@ test("wins sync into one managed profile section, newest first", () => {
   assert.equal(wins.hasMetric("Rebuilt the ETL"), false);
   assert.equal(wins.hasMetric("Cut time by half"), true);
 });
+
+// ------------------------------------------------------------ honesty check
+const HPROFILE = `## Experience
+### Senior Data Engineer | Acme Health Analytics | Mar 2021 – Present
+- Built Kafka and Spark pipelines processing 2B events per month; cut costs 35% on AWS
+## Education
+- B.S. Computer Science, University of Minnesota, 2018
+## Skills
+- Python, SQL, Spark, Kafka, Snowflake, dbt, Airflow, AWS (S3, Lambda)
+- Certifications: SnowPro Core`;
+
+test("honesty check: a resume that sticks to the profile has nothing to flag", async () => {
+  const { check } = await import("../../docs/js/honesty.js");
+  const r = check(HPROFILE, {
+    summary: "Data engineer who cut pipeline costs 35% on AWS.",
+    experience: [{ title: "Senior Data Engineer", company: "Acme Health Analytics", start: "Mar 2021", end: "Present",
+      bullets: ["Built Kafka and Spark pipelines processing 2B+ events per month."] }],
+    education: [{ school: "University of Minnesota", end: "2018" }],
+    certifications: [{ name: "SnowPro Core" }],
+    skills: [{ category: "Core", items: ["Python", "AWS (S3, Lambda)", "Apache Spark"] }],
+  });
+  assert.deepEqual(r.items, []);
+  assert.ok(r.checked >= 10);
+});
+
+test("honesty check: invented numbers, employers, dates, certifications and skills are flagged", async () => {
+  const { check } = await import("../../docs/js/honesty.js");
+  const r = check(HPROFILE, {
+    summary: "Led a team that saved $4M.",
+    experience: [{ title: "Principal Architect", company: "Globex Corp", start: "2015", end: "2019",
+      bullets: ["Cut load times 80% and grew revenue 12%."] }],
+    education: [{ school: "Stanford University" }],
+    certifications: [{ name: "CISSP" }],
+    skills: [{ category: "Core", items: ["Python", "Kubernetes", "Terraform (EKS)"] }],
+  });
+  const by = k => r.items.filter(i => i.kind === k).map(i => i.text);
+  assert.deepEqual(by("number").sort(), ["$4M", "12%", "80%"]);
+  assert.deepEqual(by("employer"), ["Globex Corp"]);
+  assert.deepEqual(by("title"), ["Principal Architect"]);
+  assert.equal(by("date").length, 2);
+  assert.deepEqual(by("school"), ["Stanford University"]);
+  assert.deepEqual(by("certification"), ["CISSP"]);
+  assert.deepEqual(by("skill").sort(), ["EKS", "Kubernetes", "Terraform"]);
+});
+
+test("honesty check: ordinary small numbers and years are not flagged, and no profile means nothing to compare", async () => {
+  const { check } = await import("../../docs/js/honesty.js");
+  assert.deepEqual(check(HPROFILE, { summary: "Mentored 4 engineers across 3 teams since 2019." }).items, []);
+  assert.equal(check("", { summary: "x" }).noProfile, true);
+});

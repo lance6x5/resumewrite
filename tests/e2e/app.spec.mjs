@@ -77,6 +77,22 @@ test("Report a problem opens a prefilled issue without any personal data", async
   expect(href.toString()).not.toMatch(/Jordan|jordan\.example|555/);
 });
 
+test("the honesty check flags what the profile doesn't back up, and 'I have these' adds skills", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  const box = page.locator("#r-honest");
+  await expect(box).toHaveClass(/warn/);
+  await expect(box).toContainText("Lakeside Insurance"); // an employer that isn't in the test profile
+  await expect(box).toContainText("Scala");
+  await page.click("#hon-add");
+  await expect(page.locator("#hon-add")).toHaveCount(0);
+  expect(await page.evaluate(() => window.__rw.db.profile)).toMatch(/Additional skills:.*Scala/);
+  await expect(box).toContainText("Lakeside Insurance"); // employers are never auto-added
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
