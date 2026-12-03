@@ -12,6 +12,11 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.29.1] - 2026-12-03
+### Fixed
+- **Phone: hidden buttons in the top strip are now obvious.** On small screens the sidebar buttons (New resume, Tracker, LinkedIn, Insights, Log a win)
+  sit in a sideways-scrolling strip; the edge that has more buttons behind it now fades out so it's clear you can swipe.
+
 ## [1.29.0] - 2026-12-03
 ### Changed
 - **Clearer backup restore**: choosing the wrong file (a resume, an empty file, other JSON) now says exactly what's wrong, and a backup
@@ -345,7 +350,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.29.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.29.1...HEAD
+[1.29.1]: https://github.com/lance6x5/resumewrite/compare/v1.29.0...v1.29.1
 [1.29.0]: https://github.com/lance6x5/resumewrite/compare/v1.28.0...v1.29.0
 [1.28.0]: https://github.com/lance6x5/resumewrite/compare/v1.27.0...v1.28.0
 [1.27.0]: https://github.com/lance6x5/resumewrite/compare/v1.26.0...v1.27.0

@@ -52,6 +52,14 @@ test.describe("on a phone", () => {
     expect(m.w, sel + " width").toBeGreaterThanOrEqual(80);
     expect(m.cut, sel + " text clipped").toBe(false);
   };
+  test("the button strip fades the edge that still has buttons behind it", async ({ page }) => {
+    await seed(page);
+    await page.goto("./");
+    const strip = page.locator(".sidebar");
+    await expect(strip).toHaveAttribute("data-fade", "right"); // more to the right at the start
+    await strip.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+    await expect(strip).toHaveAttribute("data-fade", "left");  // scrolled to the end
+  });
   test("the big buttons on the welcome screen and the LinkedIn page are fully visible", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("./");
