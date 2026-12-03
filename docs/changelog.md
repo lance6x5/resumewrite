@@ -12,6 +12,15 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-02
+### Added
+- Automated tests: unit tests for scoring, rendering, AI reply parsing, provider error recognition, privacy masking,
+  and storage, plus browser tests for the main journeys (with the AI simulated). They run on GitHub on every push.
+- The site now deploys only after every test passes, so a broken build can't go live.
+### Fixed
+- Hiding personal details: a first name used by the AI on its own (for example a sign-off) is now restored even when
+  the prompt contained only the full name.
+
 ## [1.13.0] - 2026-12-02
 ### Added
 - **Auto-save to a file** (Chrome and Edge on desktop): link a backup file once and every change is saved to it
@@ -201,7 +210,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.13.1...HEAD
+[1.13.1]: https://github.com/lance6x5/resumewrite/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/lance6x5/resumewrite/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/lance6x5/resumewrite/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/lance6x5/resumewrite/compare/v1.10.0...v1.11.0

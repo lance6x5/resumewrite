@@ -1,13 +1,13 @@
-import * as store from "./store.js?v=1.13.0";
-import { extractText } from "./extract.js?v=1.13.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.13.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.13.0";
-import * as ai from "./ai.js?v=1.13.0";
-import { SAMPLE } from "./sample.js?v=1.13.0";
-import * as fx from "./fx.js?v=1.13.0";
-import { createMask } from "./privacy.js?v=1.13.0";
-import * as autosave from "./autosave.js?v=1.13.0";
-import { VERSION, RELEASED } from "./version.js?v=1.13.0";
+import * as store from "./store.js?v=1.13.1";
+import { extractText } from "./extract.js?v=1.13.1";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.13.1";
+import { scoreResume, matchTerms } from "./ats.js?v=1.13.1";
+import * as ai from "./ai.js?v=1.13.1";
+import { SAMPLE } from "./sample.js?v=1.13.1";
+import * as fx from "./fx.js?v=1.13.1";
+import { createMask } from "./privacy.js?v=1.13.1";
+import * as autosave from "./autosave.js?v=1.13.1";
+import { VERSION, RELEASED } from "./version.js?v=1.13.1";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
