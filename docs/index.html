@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.13.1">
-<link rel="stylesheet" href="fx.css?v=1.13.1">
-<link rel="stylesheet" href="features.css?v=1.13.1">
-<link rel="stylesheet" href="motion.css?v=1.13.1">
+<link rel="stylesheet" href="app.css?v=1.14.0">
+<link rel="stylesheet" href="fx.css?v=1.14.0">
+<link rel="stylesheet" href="features.css?v=1.14.0">
+<link rel="stylesheet" href="motion.css?v=1.14.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.13.1"></script>
+<script type="module" src="js/app.js?v=1.14.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -41,6 +41,7 @@
     <button class="btn primary block" id="btn-new"><span class="i">＋</span> New tailored resume</button>
     <button class="btn ghost block tracker-btn" id="btn-tracker">📋 Application tracker <span class="badge" id="tracker-badge" hidden></span></button>
     <button class="btn ghost block tracker-btn" id="btn-linkedin">💼 LinkedIn optimizer</button>
+    <button class="btn ghost block tracker-btn" id="btn-insights">📈 Insights</button>
     <h3>My resumes</h3>
     <ul class="hist" id="hist"></ul>
     <div class="aside-foot">
@@ -196,6 +197,39 @@
     </section>
 
     <!-- ============ REVIEW ============ -->
+    <!-- ============ INSIGHTS ============ -->
+    <section class="view" id="view-insights">
+      <div class="page-head">
+        <div><h1>Insights</h1><p>What your saved jobs keep asking for, and how your profile measures up.</p></div>
+      </div>
+      <div class="stats" id="in-stats"></div>
+      <div class="in-grid">
+        <div class="card">
+          <div class="card-h"><span class="ci">📊</span><div style="flex:1"><h2>Most requested skills</h2><p class="sub">How many of your saved jobs ask for each skill, most in demand first.</p></div></div>
+          <div class="in-legend" aria-hidden="true"><span><i class="lg have"></i>✓ In your profile</span><span><i class="lg miss"></i>○ Missing from your profile</span></div>
+          <div class="in-chart" id="in-chart" role="img"></div>
+          <details class="adv"><summary>View as table</summary><div id="in-table"></div></details>
+        </div>
+        <div class="stack">
+          <div class="card">
+            <div class="card-h"><span class="ci">🧩</span><div><h2>Your biggest gaps</h2><p class="sub">Skills employers keep asking for that your profile doesn't show. Have one? Add it.</p></div></div>
+            <div id="in-gaps"></div>
+          </div>
+          <div class="card">
+            <div class="card-h"><span class="ci">💪</span><div><h2>Lead with these</h2><p class="sub">In-demand skills you already have. Put them up front.</p></div></div>
+            <div class="kw-chips" id="in-strengths"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" id="in-plan-card">
+        <div class="card-h"><span class="ci">🗺️</span><div style="flex:1"><h2>Learning plan</h2><p class="sub">A practical plan to close your top gaps: why each matters, how to learn it fast, and a project that proves it.</p></div>
+          <button class="btn primary" id="btn-plan">✨ Make my plan</button></div>
+        <div class="task" id="task-plan"></div>
+        <div id="in-plan"></div>
+      </div>
+      <div class="in-tip" id="in-tooltip" role="tooltip" hidden></div>
+    </section>
+
     <!-- ============ LINKEDIN ============ -->
     <section class="view" id="view-linkedin">
       <div class="page-head">

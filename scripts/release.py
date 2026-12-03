@@ -21,7 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION_JS = ROOT / "docs/js/version.js"
 CHANGELOG = ROOT / "CHANGELOG.md"
 CHANGELOG_COPY = ROOT / "docs/changelog.md"
-CACHE_TAGGED = [ROOT / "docs/index.html", ROOT / "docs/js/app.js", ROOT / "docs/js/ats.js"]
+# every file that imports a local module (or links CSS/JS) with a ?v= tag
+CACHE_TAGGED = [ROOT / "docs/index.html", *sorted((ROOT / "docs/js").glob("*.js"))]
 REPO = "https://github.com/lance6x5/resumewrite"
 LF = "\n"  # write Unix line endings on every OS (the repo uses LF)
 

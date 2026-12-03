@@ -1,13 +1,14 @@
-import * as store from "./store.js?v=1.13.1";
-import { extractText } from "./extract.js?v=1.13.1";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.13.1";
-import { scoreResume, matchTerms } from "./ats.js?v=1.13.1";
-import * as ai from "./ai.js?v=1.13.1";
-import { SAMPLE } from "./sample.js?v=1.13.1";
-import * as fx from "./fx.js?v=1.13.1";
-import { createMask } from "./privacy.js?v=1.13.1";
-import * as autosave from "./autosave.js?v=1.13.1";
-import { VERSION, RELEASED } from "./version.js?v=1.13.1";
+import * as store from "./store.js?v=1.14.0";
+import { extractText } from "./extract.js?v=1.14.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.14.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.14.0";
+import * as ai from "./ai.js?v=1.14.0";
+import { SAMPLE } from "./sample.js?v=1.14.0";
+import * as fx from "./fx.js?v=1.14.0";
+import { createMask } from "./privacy.js?v=1.14.0";
+import * as autosave from "./autosave.js?v=1.14.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.14.0";
+import { VERSION, RELEASED } from "./version.js?v=1.14.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -130,6 +131,7 @@ const STAGES = {
   fit: ["Reading the job", "Comparing with your profile", "Weighing the gaps"],
   outreach: ["Reading the job", "Finding your hook", "Writing the message"],
   li: ["Reading your profile", "Matching recruiter keywords", "Writing your sections"],
+  plan: ["Reading your gaps", "Finding the fastest path", "Writing your plan"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -184,6 +186,8 @@ function show(view) {
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
   $("#btn-tracker").classList.toggle("active", view === "tracker");
   $("#btn-linkedin").classList.toggle("active", view === "linkedin");
+  $("#btn-insights").classList.toggle("active", view === "insights");
+  if (view === "insights") paintInsights();
   if (view === "linkedin") paintLinkedin();
   if (view === "tracker") paintTracker();
   if (view === "job") paintQuickFit();
@@ -1168,6 +1172,77 @@ $("#btn-li").onclick = async () => {
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-li")) : toast(e.message, true); } }
   btn.disabled = false;
 };
+
+// ------------------------------------------------------------ insights
+function paintInsights() {
+  const a = analyze(db.resumes, profileText()), n = a.jobCount;
+  const stat = (v, l, cls = "", num = true) => `<div class="stat ${cls}"><b${num ? ` data-count-to="${v}"` : ""}>${v}${num && l.includes("%") ? "" : ""}</b><span>${l}</span></div>`;
+  $("#in-stats").innerHTML = stat(n, "Jobs analyzed") + stat(a.rows.length, "Skills requested") +
+    `<div class="stat ${a.coverage >= 70 ? "c-offer" : ""}"><b><span data-count-to="${a.coverage}">${a.coverage}</span>%</b><span>Must-have coverage</span></div>` +
+    stat(a.gaps.length, "Gaps") + stat(esc(a.gaps[0]?.term || "None"), "Top gap", "c-interview", false);
+  fx.countAll($("#in-stats"));
+  const empty = msg => `<div class="board-empty"><div class="ec-i">📈</div><b>${msg}</b><p class="hint">Insights come from the keywords of the jobs you tailor resumes for. They get useful after 3 or more.</p><button class="btn primary" data-goto3="job">＋ Tailor a resume</button></div>`;
+  if (!n) {
+    $("#in-chart").innerHTML = empty("No jobs analyzed yet"); $("#in-table").innerHTML = ""; $("#in-gaps").innerHTML = '<p class="hint">Nothing yet.</p>'; $("#in-strengths").innerHTML = "";
+    $$("[data-goto3]").forEach(b => b.onclick = () => show("job")); return;
+  }
+  // ranked bar chart: one measure (how many jobs ask), state = in profile or not (icon + label + texture, not color alone)
+  const top = a.rows.slice(0, 15);
+  $("#in-chart").setAttribute("aria-label", `Bar chart of the ${top.length} most requested skills across ${n} jobs`);
+  $("#in-chart").innerHTML = top.map((r, i) => `<div class="bar-row ${r.have ? "have" : "miss"}" data-i="${i}" tabindex="0">
+      <span class="bar-label">${r.have ? "✓" : "○"} ${esc(r.term)}</span>
+      <span class="bar-track"><i style="--w:${Math.max(4, Math.round(100 * r.jobs / n))}%; --d:${i * 40}ms"></i></span>
+      <span class="bar-val">${r.jobs}<small>/${n}</small></span></div>`).join("");
+  const tip = $("#in-tooltip");
+  $$("#in-chart .bar-row").forEach(row => {
+    const r = top[+row.dataset.i];
+    const showTip = () => {
+      tip.innerHTML = `<b>${esc(r.term)}</b><div>${r.jobs} of ${n} jobs (${Math.round(100 * r.jobs / n)}%)${r.must ? ` · must-have in ${r.must}` : ""}</div><div>${r.have ? "✓ In your profile" : "○ Not in your profile"}</div>`;
+      const b = row.getBoundingClientRect(); tip.hidden = false;
+      tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 12, b.left + b.width * 0.45)}px`; tip.style.top = `${b.top - tip.offsetHeight - 8}px`;
+    };
+    row.onmouseenter = showTip; row.onfocus = showTip;
+    row.onmouseleave = row.onblur = () => { tip.hidden = true; };
+  });
+  $("#in-table").innerHTML = `<table class="in-tbl"><thead><tr><th>Skill</th><th>Jobs asking</th><th>Must-have in</th><th>In your profile</th></tr></thead><tbody>
+    ${a.rows.map(r => `<tr><td>${esc(r.term)}</td><td>${r.jobs} of ${n}</td><td>${r.must}</td><td>${r.have ? "✓ Yes" : "○ No"}</td></tr>`).join("")}</tbody></table>`;
+  // gaps with one-click "I have this"
+  $("#in-gaps").innerHTML = a.gaps.length ? a.gaps.slice(0, 8).map(g => `<div class="gap-row">
+      <div><b>${esc(g.term)}</b><div class="hint">${g.jobs} of ${n} job${n > 1 ? "s" : ""}${g.must ? ` · must-have in ${g.must}` : ""}</div></div>
+      <button class="btn small" data-have="${esc(g.term)}" title="Adds it to the Skills section of your profile">✓ I have this</button></div>`).join("")
+    : '<p class="hint">No gaps. Your profile covers every skill your saved jobs ask for. 🎉</p>';
+  $$("#in-gaps [data-have]").forEach(b => b.onclick = () => {
+    db.profile = addSkillToProfile(db.profile, b.dataset.have); persist(); paintProfile(); paintInsights();
+    toast(`Added ${b.dataset.have} to your profile. Revise a resume to use it, and add details (where, how much) in your profile.`);
+  });
+  $("#in-strengths").innerHTML = a.strengths.slice(0, 16).map((r, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(r.term)} <small>${r.jobs}/${n}</small></span>`).join("") || '<span class="hint">None yet.</span>';
+  // learning plan
+  const P = db.insightsPlan?.data;
+  $("#btn-plan").innerHTML = P ? "↻ Update my plan" : "✨ Make my plan";
+  $("#btn-plan").disabled = !a.gaps.length;
+  $("#in-plan").innerHTML = P ? `${P.summary ? `<p class="plan-sum">${esc(P.summary)}</p>` : ""}<div class="plan-grid">${P.plan.map((p, i) => `<div class="px plan" style="--i:${i}">
+      <h3>${esc(p.skill)}</h3>${p.time ? `<span class="tag alt">⏱ ${esc(p.time)}</span>` : ""}
+      ${p.why ? `<p class="why">${esc(p.why)}</p>` : ""}${p.adjacent ? `<p class="hint">🔗 Head start: ${esc(p.adjacent)}</p>` : ""}
+      ${p.steps.length ? `<ol>${p.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+      ${p.project ? `<p class="proj"><b>Prove it:</b> ${esc(p.project)}</p>` : ""}</div>`).join("")}</div>
+      <p class="hint">Made ${new Date(db.insightsPlan.updated).toLocaleDateString()} for: ${esc(db.insightsPlan.gaps.join(", "))}</p>` : "";
+  fx.reveal($("#view-insights"));
+}
+$("#btn-plan").onclick = async () => {
+  const a = analyze(db.resumes, profileText()), gaps = a.gaps.slice(0, 5);
+  if (!gaps.length) return toast("No gaps to plan for.", true);
+  const roles = defaultRoles(), auto = useKey(), btn = $("#btn-plan"); btn.disabled = true;
+  const t = auto ? task("#task-plan", "plan") : null;
+  try {
+    let data;
+    if (auto) { t.label("Making your learning plan"); data = await ai.apiPlan(db.settings, db, gaps, roles, m => t.status(m)); }
+    else data = await exchange("Make a learning plan with a chatbot", () => ai.copyPastePlan(ai.planPrompt(db, gaps, roles)), ai.parsePlan, ai.describePlan, false);
+    db.insightsPlan = { data, gaps: gaps.map(g => g.term), updated: Date.now() }; persist();
+    t?.done("Your learning plan is ready"); paintInsights();
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-plan")) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+$("#btn-insights").onclick = () => show("insights");
 
 // ------------------------------------------------------------ version history
 const MAX_VERSIONS = 15;

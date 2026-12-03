@@ -121,3 +121,26 @@ test("old single-key settings migrate, and backups never include API keys", () =
   const back = store.importJson(backup, { ...db, settings: { ...db.settings, keys: { groq: "gsk-mine" } } });
   assert.deepEqual(back.settings.keys, { groq: "gsk-mine" }, "import keeps this browser's keys");
 });
+
+// ------------------------------------------------------------ insights
+const { analyze, addSkillToProfile } = await import("../../docs/js/insights.js");
+
+test("insights rank skills by demand and mark what the profile covers", () => {
+  const job = (id, must, nice = []) => ({ id, title: `Job ${id}`, keywords: { must_have: must, nice_to_have: nice } });
+  const res = analyze([job("a", ["Python", "SQL", "Kubernetes"]), job("b", ["Python", { term: "CI/CD", aliases: [] }], ["SQL"]), job("c", ["Python"], ["Kubernetes"])],
+    "Python developer. Wrote SQL daily. Set up continuous integration.");
+  assert.equal(res.jobCount, 3);
+  assert.equal(res.rows[0].term, "Python"); assert.equal(res.rows[0].must, 3); assert.equal(res.rows[0].have, true);
+  const sql = res.rows.find(r => r.term === "SQL"); assert.equal(sql.jobs, 2); assert.equal(sql.must, 1);
+  assert.deepEqual(res.gaps.map(r => r.term), ["Kubernetes"]);
+  assert.equal(res.rows.find(r => r.term === "CI/CD").have, true, "synonym continuous integration counts");
+  assert.equal(res.coverage, Math.round(100 * 5 / 6)); // must-have demand: Python 3, SQL 1, CI/CD 1 covered; Kubernetes 1 missing
+});
+
+test("adding a skill to the profile keeps one tidy line", () => {
+  let p = "# P\n## Skills\n- Technical / tools: Python";
+  p = addSkillToProfile(p, "Kubernetes"); p = addSkillToProfile(p, "Terraform");
+  assert.match(p, /^- Additional skills: Kubernetes, Terraform$/m);
+  assert.equal((p.match(/Additional skills/g) || []).length, 1);
+  assert.match(addSkillToProfile("# P", "Go"), /## Skills\n- Additional skills: Go/);
+});

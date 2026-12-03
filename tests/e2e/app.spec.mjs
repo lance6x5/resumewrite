@@ -154,3 +154,19 @@ test("a job sent by the bookmark is filled in", async ({ page }) => {
   await expect(page.locator("#j-company")).toHaveValue("Fabrikam Health");
   await expect(page.locator("#j-url")).toHaveValue(job.u);
 });
+
+test("insights rank requested skills and 'I have this' updates the profile", async ({ page }) => {
+  const mk = (id, must) => ({ id, title: `Job ${id}`, created: Date.now(), jd: "# Job", keywords: { must_have: must, nice_to_have: [] },
+    resume: { name: "Jordan Example", contact: {}, experience: [], skills: [] }, score: 80, app: { status: "saved", history: [] } });
+  await page.addInitScript(([profile, resumes]) => {
+    if (sessionStorage.getItem("seeded")) return; sessionStorage.setItem("seeded", "1");
+    localStorage.setItem("resumewrite.v1", JSON.stringify({ profile, uploads: [], resumes, settings: { welcomed: true, seenVersion: "9.9.9" } }));
+  }, [PROFILE, [mk("a", ["Python", "Kubernetes"]), mk("b", ["Python", "Kubernetes", "dbt"]), mk("c", ["Python"])]]);
+  await page.goto("./");
+  await page.click("#btn-insights");
+  await expect(page.locator("#in-chart .bar-row").first()).toContainText("Python");
+  await expect(page.locator("#in-chart .bar-row.miss").first()).toContainText("Kubernetes");
+  await page.click('#in-gaps [data-have="Kubernetes"]');
+  await expect(page.locator("#in-gaps .gap-row")).toHaveCount(1); // only dbt left
+  expect(await page.evaluate(() => window.__rw.db.profile)).toMatch(/Additional skills: Kubernetes/);
+});

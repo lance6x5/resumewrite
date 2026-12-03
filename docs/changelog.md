@@ -12,6 +12,15 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-02
+### Added
+- **Insights** page (sidebar): across all your saved jobs, a ranked chart of the most requested skills and whether
+  your profile covers each, with must-have coverage, a table view, and hover details.
+- **Your biggest gaps**, ranked by demand, each with "I have this" to add it to your profile, plus the in-demand
+  skills you already have to lead with.
+- **Learning plan** (AI): for your top gaps, why each matters, your head start, efficient learning steps, a project
+  that proves the skill, and a time estimate.
+
 ## [1.13.1] - 2026-12-02
 ### Added
 - Automated tests: unit tests for scoring, rendering, AI reply parsing, provider error recognition, privacy masking,
@@ -210,7 +219,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.13.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/lance6x5/resumewrite/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/lance6x5/resumewrite/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/lance6x5/resumewrite/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/lance6x5/resumewrite/compare/v1.11.0...v1.12.0

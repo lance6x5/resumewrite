@@ -803,6 +803,39 @@ export function parseFit(text) {
 }
 export const describeFit = f => `Fit check: ${f.score}/100 (${f.verdict}), ${f.strengths.length} strengths, ${f.gaps.length} gaps${f.dealbreakers.length ? `, ${f.dealbreakers.length} possible deal-breaker${f.dealbreakers.length > 1 ? "s" : ""}` : ""}.`;
 
+// ---------------------------------------------------------------- learning plan (insights)
+
+const PLAN_RULES = `You are a practical career coach. The candidate keeps seeing these skills in job postings but their profile doesn't show them.
+For each gap skill, give an honest, efficient plan to close it:
+- why: one sentence on why employers in these roles ask for it.
+- adjacent: which of the candidate's existing skills (from the profile) give them a head start, or "" if none.
+- steps: 2-4 concrete learning steps (official docs, free courses, certifications only if widely recognized), most efficient first.
+- project: one small portfolio project that proves the skill and can go on a resume truthfully once done.
+- time: a realistic estimate for a working professional (e.g. "2-3 weeks, ~5 h/week").
+summary: 2 sentences on which gaps to tackle first and why. Never claim the candidate already has these skills.`;
+
+export const PLAN_SCHEMA = obj({ summary: str, plan: { type: "array", items: obj({ skill: str, why: str, adjacent: str, steps: strs, project: str, time: str }) } });
+
+export function planPrompt(db, gaps, roles) {
+  return `${profileBlock(db)}
+
+Target roles: ${roles || "(see the profile)"}
+Gap skills, most requested first (with how many saved jobs ask for each):
+${gaps.map(g => `- ${g.term} (${g.jobs} job${g.jobs > 1 ? "s" : ""}${g.must ? `, must-have in ${g.must}` : ""})`).join("\n")}
+
+Make the learning plan.`;
+}
+export function copyPastePlan(user) {
+  return `${PLAN_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(PLAN_SCHEMA))}`;
+}
+export function parsePlan(text) {
+  const r = readJson(text, "learning plan");
+  if (!Array.isArray(r.plan) || !r.plan.length) throw new Error("This JSON doesn't contain a learning plan. Make sure you pasted the reply to the learning plan prompt.");
+  return { summary: r.summary || "", plan: r.plan.filter(p => p?.skill).map(p => ({ skill: p.skill, why: p.why || "", adjacent: p.adjacent || "", steps: p.steps || [], project: p.project || "", time: p.time || "" })) };
+}
+export const describePlan = p => `Learning plan for ${p.plan.length} skill${p.plan.length === 1 ? "" : "s"}.`;
+export const apiPlan = (s, db, gaps, roles, p) => run(s, PLAN_RULES, planPrompt(db, gaps, roles), PLAN_SCHEMA, parsePlan, p);
+
 // ---------------------------------------------------------------- LinkedIn optimizer
 
 export const LI_LIMITS = { headline: 220, about: 2600, experience: 2000 };
