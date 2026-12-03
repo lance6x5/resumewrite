@@ -41,6 +41,7 @@ def git(*args):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")  # changelog notes contain symbols (e.g. →) that Windows consoles can't print by default
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("part", choices=["patch", "minor", "major"])
     ap.add_argument("--dry-run", action="store_true", help="show what would change without writing anything")
@@ -70,6 +71,9 @@ def main():
     js = re.sub(r'VERSION = "[^"]+"', f'VERSION = "{new}"', js)
     js = re.sub(r'RELEASED = "[^"]+"', f'RELEASED = "{today}"', js)
     VERSION_JS.write_text(js, encoding="utf-8", newline=LF)
+    # the service worker's cache name: a new name makes browsers install the new release and drop the old cache
+    sw = ROOT / "docs/sw.js"
+    sw.write_text(re.sub(r'const CACHE = "resumewrite-[^"]+";', f'const CACHE = "resumewrite-{new}";', sw.read_text(encoding="utf-8")), encoding="utf-8", newline=LF)
 
     # 2. changelog: new section under Unreleased + compare links
     log = log.replace(m.group(0), f"## [Unreleased]\n\n## [{new}] - {today}\n{notes}\n", 1)

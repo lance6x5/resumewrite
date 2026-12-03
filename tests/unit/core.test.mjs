@@ -155,6 +155,21 @@ test("offer amounts parse and first-year total adds up", () => {
   assert.throws(() => ai.parseOffer('{"x":1}'), /negotiation kit/);
 });
 
+// ------------------------------------------------------------ installable app
+test("the offline list covers every script, stylesheet and library, and the cache tracks the version", async () => {
+  const fs = await import("node:fs"), path = await import("node:path");
+  const docs = path.resolve(import.meta.dirname, "../../docs");
+  const sw = fs.readFileSync(path.join(docs, "sw.js"), "utf8");
+  const shell = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"'));
+  const needed = [...fs.readdirSync(path.join(docs, "js")).filter(f => f.endsWith(".js")).map(f => `js/${f}`),
+    ...fs.readdirSync(docs).filter(f => f.endsWith(".css")), ...fs.readdirSync(path.join(docs, "vendor")).map(f => `vendor/${f}`)];
+  assert.deepEqual(needed.filter(f => !shell.includes(f)), [], "files missing from the offline list in sw.js");
+  const { VERSION } = await import("../../docs/js/version.js");
+  assert.match(sw, new RegExp(`const CACHE = "resumewrite-${VERSION.replace(/\./g, "\\.")}"`), "sw.js cache name matches version.js");
+  const manifest = JSON.parse(fs.readFileSync(path.join(docs, "manifest.webmanifest"), "utf8"));
+  for (const i of manifest.icons) assert.ok(fs.existsSync(path.join(docs, i.src)), `missing icon ${i.src}`);
+});
+
 // ------------------------------------------------------------ achievement log
 const wins = await import("../../docs/js/wins.js");
 

@@ -1,15 +1,15 @@
-import * as store from "./store.js?v=1.16.0";
-import { extractText } from "./extract.js?v=1.16.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.16.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.16.0";
-import * as ai from "./ai.js?v=1.16.0";
-import { SAMPLE } from "./sample.js?v=1.16.0";
-import * as fx from "./fx.js?v=1.16.0";
-import { createMask } from "./privacy.js?v=1.16.0";
-import * as autosave from "./autosave.js?v=1.16.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.16.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.16.0";
-import { VERSION, RELEASED } from "./version.js?v=1.16.0";
+import * as store from "./store.js?v=1.17.1";
+import { extractText } from "./extract.js?v=1.17.1";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.17.1";
+import { scoreResume, matchTerms } from "./ats.js?v=1.17.1";
+import * as ai from "./ai.js?v=1.17.1";
+import { SAMPLE } from "./sample.js?v=1.17.1";
+import * as fx from "./fx.js?v=1.17.1";
+import { createMask } from "./privacy.js?v=1.17.1";
+import * as autosave from "./autosave.js?v=1.17.1";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.17.1";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.17.1";
+import { VERSION, RELEASED } from "./version.js?v=1.17.1";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1670,6 +1670,37 @@ fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Softwar
 fx.tilt($(".hero-art"), $(".paper"));
 // first visit: show the welcome screen
 if (!db.settings.welcomed && !db.resumes.length && profileEmpty()) show("welcome");
+// ------------------------------------------------------------ installable app: service worker, install button, updates
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    const offer = w => { $("#update-bar").hidden = false; $("#btn-update").onclick = () => w.postMessage("skip-waiting"); };
+    if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) offer(w); });
+    });
+    setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000); // check for releases hourly while open
+  }).catch(() => { /* offline support is a bonus; the app works without it */ });
+  let reloading = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloading && !$("#update-bar").hidden) { reloading = true; location.reload(); } });
+}
+$("#btn-update-later").onclick = () => { $("#update-bar").hidden = true; };
+let installPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("#btn-install").hidden = false; });
+addEventListener("appinstalled", () => { $("#btn-install").hidden = true; installPrompt = null; toast("ResumeWrite is installed. Open it from your apps anytime, even offline."); });
+$("#btn-install").onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => null);
+  installPrompt = null; $("#btn-install").hidden = true;
+};
+// app shortcuts (manifest) and deep links
+function openShortcut() {
+  if (location.hash === "#new") { history.replaceState(null, "", location.pathname); $("#btn-new").click(); }
+  else if (location.hash === "#tracker") { history.replaceState(null, "", location.pathname); show("tracker"); }
+}
+openShortcut(); addEventListener("hashchange", openShortcut);
+
 // a job sent from the "Send to ResumeWrite" bookmark (also when the app is already open in this tab)
 importFromHash();
 addEventListener("hashchange", importFromHash);

@@ -12,6 +12,18 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-02
+### Added
+- **Install as an app**: an "Install app" button (Chrome, Edge, Android) gives ResumeWrite its own window and icon.
+  On iPhone, use Share → Add to Home Screen. App shortcuts jump straight to a new resume or the tracker.
+- **Works offline** after the first visit: editing, scoring, rendering, and downloads all work without internet.
+  Only the AI step needs a connection.
+- **Update notice**: when a new version is released, a "new version is ready" bar offers a one-click reload instead
+  of mixing old and new files.
+### Fixed
+- The release script no longer crashes on Windows when the notes contain symbols like →. (v1.17.0 was created by
+  mistake during that crash and is identical to v1.16.0.)
+
 ## [1.16.0] - 2026-12-02
 ### Added
 - **Achievement log**: "Log a win" in the sidebar captures accomplishments as they happen, with the role and date,
@@ -243,7 +255,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.17.1...HEAD
+[1.17.1]: https://github.com/lance6x5/resumewrite/compare/v1.17.0...v1.17.1
 [1.16.0]: https://github.com/lance6x5/resumewrite/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/lance6x5/resumewrite/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/lance6x5/resumewrite/compare/v1.14.0...v1.14.1

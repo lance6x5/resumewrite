@@ -210,3 +210,10 @@ dialog.xwide { width: min(1180px, 96vw); }
 .win-polish { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); }
 .win-polish p { margin: 6px 0; }
 .win-btn { border-color: color-mix(in srgb, var(--warn) 35%, transparent) !important; }
+
+/* installable app */
+.install-btn { border-color: color-mix(in srgb, var(--accent) 40%, transparent) !important; color: var(--accent) !important; }
+.update-bar { position: fixed; left: 50%; top: 66px; transform: translateX(-50%); z-index: 55; display: flex; gap: 10px; align-items: center;
+  padding: 10px 14px; border-radius: 14px; background: var(--panel); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--shadow-lg);
+  font-weight: 600; font-size: 13.5px; animation: pop .25s ease; }
+@media (display-mode: standalone) { .topbar { padding-top: max(10px, env(safe-area-inset-top)); } }

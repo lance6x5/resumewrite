@@ -197,3 +197,18 @@ test("a logged win lands in the profile's achievement log", async ({ page }) => 
   await expect(page.locator("#wins-list .win-row")).toHaveCount(1);
   await expect(page.locator("#profile")).toHaveValue(/## Achievement log[\s\S]*Cut cloud costs 30%/);
 });
+
+test("works offline after the first visit", async ({ page, context }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload(); // now controlled by the service worker
+  await page.waitForFunction(async () => !!navigator.serviceWorker.controller && (await caches.keys()).some(k => k.startsWith("resumewrite-")));
+  await page.waitForTimeout(1500); // let the shell finish caching
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator("#view-profile")).toHaveClass(/active/);
+  await page.click("#load-sample");
+  await expect(page.locator("#r-ring [data-n]")).toHaveAttribute("data-n", "100"); // scoring + rendering work offline
+  await context.setOffline(false);
+});
