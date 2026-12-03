@@ -794,3 +794,50 @@ export function parseFit(text) {
       : { requirement: g.requirement || "", severity: /must/i.test(g.severity) ? "must-have" : "nice-to-have", how_to_address: g.how_to_address || "" }).filter(g => g.requirement) };
 }
 export const describeFit = f => `Fit check: ${f.score}/100 (${f.verdict}), ${f.strengths.length} strengths, ${f.gaps.length} gaps${f.dealbreakers.length ? `, ${f.dealbreakers.length} possible deal-breaker${f.dealbreakers.length > 1 ? "s" : ""}` : ""}.`;
+
+// ---------------------------------------------------------------- LinkedIn optimizer
+
+export const LI_LIMITS = { headline: 220, about: 2600, experience: 2000 };
+export const LI_TONES = {
+  professional: "Professional: polished, credible, third-person-free first person.",
+  approachable: "Approachable: warm and human, a little personality, still concise.",
+  bold: "Bold: confident, results-first, strong verbs.",
+};
+
+const LI_RULES = `You are a LinkedIn profile strategist who knows how recruiters search LinkedIn (keyword matching on headline, About, experience, and skills).
+TRUTHFULNESS: use ONLY facts from the candidate's profile. Never invent titles, employers, metrics, skills, or certifications.
+- headlines: 3 options, each at most 220 characters. Lead with the target title, then 2-4 top skills or domains, then a proof point or value statement. Use separators like " | ". No emojis, no "Seeking opportunities".
+- about: at most 2,600 characters, first person, short paragraphs. Hook in the first 2 lines (they show before "see more"), then what they do and for whom, 2-3 quantified wins, core skills woven in naturally, and a closing line on what they're looking for or how to reach them. Include the recruiter keywords provided where the profile supports them.
+- experiences: for the 2-4 most relevant roles, a LinkedIn description (at most 2,000 characters): one line of scope, then 3-5 achievement bullets starting with "- " using real numbers.
+- skills: the 15 best skills for the target roles, most important first, using standard LinkedIn skill names.
+- open_to_work: 3-5 job titles to add to "Open to work".
+- featured_ideas: 2-3 ideas for the Featured section, based on real work in the profile.
+- tips: 3-5 specific, actionable improvements for this profile (missing info, photo/banner ideas, etc.).`;
+
+export const LI_SCHEMA = obj({
+  headlines: strs, about: str,
+  experiences: { type: "array", items: obj({ title: str, company: str, description: str }) },
+  skills: strs, open_to_work: strs, featured_ideas: strs, tips: strs,
+});
+
+export function linkedinPrompt(db, opts = {}) {
+  return `${profileBlock(db)}
+
+Target roles: ${opts.roles || "(infer from the profile)"}
+Tone: ${LI_TONES[opts.tone] || LI_TONES.professional}
+Recruiter keywords to include where the profile truthfully supports them: ${(opts.keywords || []).join(", ") || "(none collected yet; infer from the target roles)"}
+${opts.headline ? `\nCurrent LinkedIn headline (keep their voice where good): ${opts.headline}` : ""}${opts.about ? `\nCurrent About section:\n${opts.about}` : ""}
+
+Optimize the candidate's LinkedIn profile.`;
+}
+export function copyPasteLinkedin(user) {
+  return `${LI_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(LI_SCHEMA))}`;
+}
+export function parseLinkedin(text) {
+  const r = readJson(text, "LinkedIn");
+  if (!Array.isArray(r.headlines) || !r.headlines.length || !r.about) throw new Error("This JSON doesn't contain LinkedIn sections. Make sure you pasted the reply to the LinkedIn prompt.");
+  return { headlines: r.headlines.filter(Boolean), about: r.about, experiences: (r.experiences || []).filter(e => e?.description),
+    skills: r.skills || [], open_to_work: r.open_to_work || [], featured_ideas: r.featured_ideas || [], tips: r.tips || [] };
+}
+export const describeLinkedin = l => `LinkedIn: ${l.headlines.length} headlines, About (${l.about.length} characters), ${l.experiences.length} experience entries, ${l.skills.length} skills.`;
+export const apiLinkedin = (s, db, opts, p) => run(s, LI_RULES, linkedinPrompt(db, opts), LI_SCHEMA, parseLinkedin, p);

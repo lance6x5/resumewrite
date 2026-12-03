@@ -12,6 +12,24 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-02
+### Added
+- **Resume templates**: Classic, Modern (left-aligned with an accent bar), Compact (tighter, fits more), and
+  Executive (serif, double rule). Pick a font (Calibri, Arial, Georgia, Garamond, Times New Roman) and an
+  accent color. Every template stays ATS-safe: one column, real text, standard headings.
+- Template picker with live previews on the Resume tab, saved per resume, with "Use this look for new resumes".
+  The look is kept when the AI revises a resume, and the cover letter matches it.
+- **LinkedIn optimizer** (sidebar): 3 headline options, an About section, experience descriptions, skills in
+  priority order, "Open to work" titles, Featured ideas, and profile tips, with LinkedIn's character limits
+  and copy buttons. Recruiter search keywords from all your tailored jobs show which ones your LinkedIn covers.
+- More motion: cards reveal as you scroll, a cursor spotlight on cards, magnetic call-to-action buttons,
+  click ripples, background parallax, a word-by-word welcome headline, page-title sheen, an animated ring on
+  the current step, and counting numbers on the tracker. All of it is off when your system asks for less motion.
+### Changed
+- The review page tabs wrap onto two lines on narrower screens instead of scrolling.
+### Fixed
+- Restoring a backup now keeps LinkedIn optimizer results.
+
 ## [1.9.0] - 2026-12-02
 ### Added
 - **Fit check** on the Target Job page, before tailoring: an instant, free keyword estimate of how much
@@ -151,7 +169,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/lance6x5/resumewrite/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/lance6x5/resumewrite/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/lance6x5/resumewrite/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/lance6x5/resumewrite/compare/v1.6.0...v1.7.0

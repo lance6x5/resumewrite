@@ -1,11 +1,11 @@
-import * as store from "./store.js?v=1.9.0";
-import { extractText } from "./extract.js?v=1.9.0";
-import { renderAll, renderCover, buildPrepDocx } from "./render.js?v=1.9.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.9.0";
-import * as ai from "./ai.js?v=1.9.0";
-import { SAMPLE } from "./sample.js?v=1.9.0";
-import * as fx from "./fx.js?v=1.9.0";
-import { VERSION, RELEASED } from "./version.js?v=1.9.0";
+import * as store from "./store.js?v=1.10.0";
+import { extractText } from "./extract.js?v=1.10.0";
+import { renderAll, renderCover, buildPrepDocx, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.10.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.10.0";
+import * as ai from "./ai.js?v=1.10.0";
+import { SAMPLE } from "./sample.js?v=1.10.0";
+import * as fx from "./fx.js?v=1.10.0";
+import { VERSION, RELEASED } from "./version.js?v=1.10.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -58,6 +58,7 @@ const STAGES = {
   prep: ["Reading the job", "Predicting questions", "Drafting STAR answers"],
   fit: ["Reading the job", "Comparing with your profile", "Weighing the gaps"],
   outreach: ["Reading the job", "Finding your hook", "Writing the message"],
+  li: ["Reading your profile", "Matching recruiter keywords", "Writing your sections"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -111,8 +112,11 @@ function show(view) {
   $$("nav.tabs button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
   $("#btn-tracker").classList.toggle("active", view === "tracker");
+  $("#btn-linkedin").classList.toggle("active", view === "linkedin");
+  if (view === "linkedin") paintLinkedin();
   if (view === "tracker") paintTracker();
   if (view === "job") paintQuickFit();
+  requestAnimationFrame(() => fx.reveal($("#view-" + view)));
   window.scrollTo({ top: 0 });
 }
 // check marks on finished steps
@@ -396,7 +400,8 @@ $("#btn-build").onclick = async () => {
 
 // ------------------------------------------------------------ generate
 async function finalize(it, result, t) {
-  it.keywords = result.keywords; it.resume = result.resume; it.notes = result.notes;
+  const look = designOf(it.resume) || db.settings.design || {};
+  it.keywords = result.keywords; it.resume = { ...result.resume, ...look }; it.notes = result.notes;
   if (result.profile_additions?.trim()) {
     db.profile = db.profile.trimEnd() + "\n\n## Added during tailoring (" + new Date().toLocaleDateString() + ")\n" + result.profile_additions.trim() + "\n";
     paintProfile(); toast("New facts you mentioned were added to your profile.");
@@ -514,7 +519,7 @@ async function openItem(id, tab = "resume") {
   state.id = id; state.resume = structuredClone(it.resume);
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
-  paintReview(it); buildEditor(); paintCover(it); paintPrep(it); paintOutreach(it); paintApp(it);
+  paintReview(it); buildEditor(); paintDesign(it); paintCover(it); paintPrep(it); paintOutreach(it); paintApp(it);
   selectLeft(tab);
   // celebrate a freshly generated strong match
   if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.confetti(), 450); }
@@ -724,7 +729,7 @@ function paintTracker() {
   const all = db.resumes, n = s => all.filter(r => appOf(r).status === s).length;
   const applied = all.filter(r => appOf(r).status !== "saved").length;
   const heard = all.filter(r => ["interview", "offer", "rejected"].includes(appOf(r).status)).length;
-  const stat = (v, l, cls = "") => `<div class="stat ${cls}"><b>${v}</b><span>${l}</span></div>`;
+  const stat = (v, l, cls = "") => `<div class="stat ${cls}"><b${typeof v === "number" ? ` data-count-to="${v}"` : ""}>${v}</b><span>${l}</span></div>`;
   $("#tr-stats").innerHTML = stat(all.length, "Total") + stat(applied, "Applied") + stat(applied ? Math.round(100 * heard / applied) + "%" : "–", "Response rate")
     + stat(n("interview"), "Interviewing", "c-interview") + stat(n("offer"), "Offers", "c-offer");
   const due = all.filter(followDue);
@@ -750,6 +755,7 @@ function paintTracker() {
       <div class="col-body">${rs.map(card).join("") || '<div class="col-empty">Drop here</div>'}</div></div>`;
   }).join("") : `<div class="board-empty"><div class="ec-i">📋</div><b>No applications yet</b><p class="hint">Every tailored resume you create lands here as "Saved". Move it along as you apply.</p>
       <button class="btn primary" data-goto2="job">＋ Tailor a resume</button></div>`;
+  fx.countAll($("#tr-stats")); fx.reveal($("#board"));
   $$("#tr-due [data-open]").forEach(b => b.onclick = () => openItem(b.dataset.open, "app"));
   $$("[data-goto2]").forEach(b => b.onclick = () => show(b.dataset.goto2));
   $$("#board .tcard").forEach(c => {
@@ -775,6 +781,7 @@ function paintTrackerBadge() {
   b.hidden = !n; b.textContent = n;
 }
 $("#btn-tracker").onclick = () => show("tracker");
+$("#btn-linkedin").onclick = () => show("linkedin");
 
 // ------------------------------------------------------------ interview prep
 const TYPE_LABELS = { recruiter: "Recruiter screen", manager: "Hiring manager", technical: "Technical", behavioral: "Behavioral / panel" };
@@ -971,6 +978,107 @@ $("#btn-or-log").onclick = () => {
   toast(orType === "followup" ? `Logged. Next follow-up set for ${niceDate(a.followUp)}.` : "Logged on the application timeline.");
 };
 
+// ------------------------------------------------------------ resume templates
+const designOf = r => r && (r.template || r.font || r.accent) ? { template: r.template, font: r.font, accent: r.accent } : null;
+function paintDesign(it) {
+  const r = state.resume, cur = TEMPLATES[r.template] ? r.template : (db.settings.design?.template || "classic");
+  const T = TEMPLATES[cur], accent = r.accent || T.accent, font = r.font || T.font;
+  $("#tpl-grid").innerHTML = Object.entries(TEMPLATES).map(([k, t]) => `<button class="tpl ${k === cur ? "sel" : ""}" data-tpl="${k}" style="--ac:#${ACCENTS[k === cur ? accent : t.accent]}">
+      <span class="tpl-thumb t-${k}"><i class="n"></i><i class="c"></i><i class="h"></i><i class="l"></i><i class="l s"></i><i class="h"></i><i class="l"></i><i class="l s"></i><i class="l"></i></span>
+      <b>${esc(t.label)}</b><small>${esc(t.blurb)}</small></button>`).join("");
+  $("#tpl-font").innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}" ${k === font ? "selected" : ""}>${esc(f.label)}</option>`).join("");
+  $("#tpl-accent").innerHTML = Object.entries(ACCENTS).map(([k, hex]) => `<button class="sw ${k === accent ? "sel" : ""}" data-ac="${k}" title="${k}" style="--c:#${hex}"></button>`).join("");
+  $("#tpl-default").checked = !!db.settings.design && db.settings.design.template === cur && (db.settings.design.accent || T.accent) === accent;
+  $$("#tpl-grid [data-tpl]").forEach(b => b.onclick = () => applyDesign(it, { template: b.dataset.tpl, accent: undefined, font: undefined }));
+  $$("#tpl-accent [data-ac]").forEach(b => b.onclick = () => applyDesign(it, { template: cur, font: r.font, accent: b.dataset.ac }));
+  $("#tpl-font").onchange = e => applyDesign(it, { template: cur, accent: r.accent, font: e.target.value });
+  $("#tpl-default").onchange = e => {
+    db.settings.design = e.target.checked ? { template: cur, font: r.font, accent: r.accent } : null; persist();
+    toast(e.target.checked ? "New resumes will use this look" : "New resumes will use Classic");
+  };
+}
+async function applyDesign(it, look) {
+  Object.assign(state.resume, look); Object.assign(it.resume, look);
+  for (const k of ["template", "font", "accent"]) { if (look[k] === undefined) { delete state.resume[k]; delete it.resume[k]; } }
+  if ($("#tpl-default").checked) db.settings.design = designOf(it.resume);
+  it.modified = Date.now(); persist(); paintDesign(it);
+  try { await renderFiles(it); if (it.cover?.letter) paintCover(it); selectPane("preview"); }
+  catch (e) { toast("Render failed: " + e.message, true); }
+}
+
+// ------------------------------------------------------------ LinkedIn optimizer
+function liKeywords() {
+  const count = new Map();
+  for (const r of db.resumes) for (const k of r.keywords?.must_have || []) {
+    const t = (typeof k === "string" ? k : k.term || "").trim(); if (!t) continue;
+    const key = t.toLowerCase(); count.set(key, { t, n: (count.get(key)?.n || 0) + 1 });
+  }
+  return [...count.values()].sort((a, b) => b.n - a.n).slice(0, 24).map(x => x.t);
+}
+const defaultRoles = () => [...new Set(db.resumes.map(r => r.role || r.keywords?.job_title).filter(Boolean))].slice(0, 3).join(", ");
+function counter(n, max) { return `<span class="hint counter ${n > max ? "over" : ""}">${n.toLocaleString()}/${max.toLocaleString()}</span>`; }
+function paintLinkedin() {
+  const L = db.linkedin, o = L?.opts || {};
+  $("#li-roles").value = o.roles ?? defaultRoles();
+  chipGroup("#li-tone", Object.keys(ai.LI_TONES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), o.tone || "professional");
+  $("#li-current-headline").value = o.headline || ""; $("#li-current-about").value = o.about || "";
+  $("#li-hint").textContent = useKey() ? `Written by ${provLabel()}.` : `You'll paste a prompt into ${chatbot().label}.`;
+  $("#btn-li").innerHTML = L?.data ? "↻ Re-optimize" : "✨ Optimize my LinkedIn";
+  $("#task-li").className = "task";
+  const d = L?.data, kws = liKeywords();
+  const have = d ? [d.headlines[0] || "", d.about, d.skills.join(" "), ...d.experiences.map(e => e.description)].join(" ").toLowerCase() : "";
+  $("#li-keywords").innerHTML = kws.length ? kws.map((k, i) => `<span class="kw ${d && have.includes(k.toLowerCase()) ? "ok" : "miss"}" style="--i:${i}">${d && have.includes(k.toLowerCase()) ? "✓ " : ""}${esc(k)}</span>`).join("")
+    : '<span class="hint">Tailor a resume first to collect keywords.</span>';
+  const res = $("#li-result"); res.hidden = !d;
+  if (!d) return;
+  const lim = ai.LI_LIMITS;
+  res.innerHTML = `
+    <div class="card"><div class="card-h"><span class="ci">🏷️</span><div style="flex:1"><h2>Headline options</h2><p class="sub">Pick one. The headline is what recruiter search weighs most.</p></div></div>
+      ${d.headlines.map((h, i) => `<div class="li-opt"><textarea rows="2" data-li="headline" data-i="${i}">${esc(h)}</textarea>
+        <div class="row"><span data-count="headline-${i}">${counter(h.length, lim.headline)}</span><button class="btn small" data-copy="headline-${i}">📋 Copy</button></div></div>`).join("")}</div>
+    <div class="card"><div class="card-h"><span class="ci">📝</span><div style="flex:1"><h2>About</h2><p class="sub">The first two lines show before "see more", so they carry the hook.</p></div></div>
+      <textarea rows="12" data-li="about">${esc(d.about)}</textarea>
+      <div class="row"><span data-count="about">${counter(d.about.length, lim.about)}</span><button class="btn small" data-copy="about">📋 Copy</button></div></div>
+    ${d.experiences.length ? `<div class="card"><div class="card-h"><span class="ci">🏢</span><div><h2>Experience descriptions</h2><p class="sub">Paste each into the matching role on LinkedIn.</p></div></div>
+      ${d.experiences.map((e, i) => `<div class="li-opt"><b>${esc(e.title)}${e.company ? ` · ${esc(e.company)}` : ""}</b><textarea rows="7" data-li="exp" data-i="${i}">${esc(e.description)}</textarea>
+        <div class="row"><span data-count="exp-${i}">${counter(e.description.length, lim.experience)}</span><button class="btn small" data-copy="exp-${i}">📋 Copy</button></div></div>`).join("")}</div>` : ""}
+    <div class="card"><div class="card-h"><span class="ci">⭐</span><div style="flex:1"><h2>Skills, in priority order</h2><p class="sub">Add these on LinkedIn and pin the top 3.</p></div><button class="btn small" data-copy="skills">📋 Copy all</button></div>
+      <div class="li-skills">${d.skills.map((k, i) => `<span class="li-skill" style="--i:${i}"><i>${i + 1}</i>${esc(k)}</span>`).join("")}</div>
+      ${d.open_to_work.length ? `<h3 class="li-h3">Titles for "Open to work"</h3><div class="kw-chips">${d.open_to_work.map(t => `<span class="kw ok">${esc(t)}</span>`).join("")}</div>` : ""}</div>
+    <div class="prep-extra">
+      ${d.featured_ideas.length ? `<div class="px"><h3>📌 Featured section ideas</h3><ul>${d.featured_ideas.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${d.tips.length ? `<div class="px"><h3>🛠️ Profile improvements</h3><ul>${d.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    </div>`;
+  const textOf = key => key === "about" ? d.about : key === "skills" ? d.skills.join(", ")
+    : key.startsWith("headline-") ? d.headlines[+key.split("-")[1]] : d.experiences[+key.split("-")[1]].description;
+  $$("#li-result [data-copy]").forEach(b => b.onclick = () => copyText(textOf(b.dataset.copy), "Copied"));
+  let tm;
+  $$("#li-result [data-li]").forEach(ta => ta.oninput = () => {
+    const f = ta.dataset.li, i = +ta.dataset.i;
+    if (f === "headline") { d.headlines[i] = ta.value; $(`[data-count="headline-${i}"]`).innerHTML = counter(ta.value.length, lim.headline); }
+    else if (f === "about") { d.about = ta.value; $('[data-count="about"]').innerHTML = counter(ta.value.length, lim.about); }
+    else { d.experiences[i].description = ta.value; $(`[data-count="exp-${i}"]`).innerHTML = counter(ta.value.length, lim.experience); }
+    clearTimeout(tm); tm = setTimeout(persist, 400);
+  });
+}
+$("#btn-li").onclick = async () => {
+  if (profileEmpty()) return toast("Add your profile first, so there's something to optimize from.", true);
+  const opts = { roles: $("#li-roles").value.trim(), tone: $("#li-tone .sel")?.dataset.v || "professional", keywords: liKeywords(),
+    headline: $("#li-current-headline").value.trim(), about: $("#li-current-about").value.trim() };
+  if (db.linkedin?.data && !confirm("Re-optimize? The current LinkedIn sections (including edits) will be replaced.")) return;
+  const auto = useKey(), btn = $("#btn-li"); btn.disabled = true;
+  const t = auto ? task("#task-li", "li") : null;
+  try {
+    let data;
+    if (auto) { t.label("Optimizing your LinkedIn"); data = await ai.apiLinkedin(db.settings, db, opts, m => t.status(m)); }
+    else data = await exchange("Optimize LinkedIn with a chatbot", () => ai.copyPasteLinkedin(ai.linkedinPrompt(db, opts)), ai.parseLinkedin, ai.describeLinkedin, false);
+    db.linkedin = { data, opts, updated: Date.now() }; persist();
+    t?.done("Your LinkedIn sections are ready"); paintLinkedin();
+    $("#li-result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-li")) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+
 // ------------------------------------------------------------ editor
 const LISTS = {
   experience: { label: "Experience", add: "role", summary: x => [x.title, x.company].filter(Boolean).join(" — "),
@@ -1090,6 +1198,8 @@ if (dueCount() && db.settings.dueNotice !== localDate()) {
   db.settings.dueNotice = localDate(); persist();
   setTimeout(() => toast(`⏰ ${dueCount()} follow-up${dueCount() > 1 ? "s" : ""} due. Open the Application tracker.`), 900);
 }
+// page-wide motion (all skipped when the user prefers reduced motion)
+fx.spotlight(); fx.magnetic(); fx.ripple(); fx.parallax(); fx.words($(".hero h1"));
 // welcome-screen effects
 fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Software Engineer", "Marketing Manager", "Financial Analyst", "UX Designer", "Teacher"]);
 fx.tilt($(".hero-art"), $(".paper"));

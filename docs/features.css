@@ -6,7 +6,8 @@
 /* ------------------------------------------------ review page: left-column tabs */
 .ltabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--panel) 70%, transparent);
   border: 1px solid var(--line); box-shadow: var(--shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow-x: auto; }
-.ltabs button { flex: 1; white-space: nowrap; background: none; border: 0; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+.ltabs { flex-wrap: wrap; overflow: visible; }
+.ltabs button { flex: 1 1 auto; white-space: nowrap; background: none; border: 0; padding: 9px 12px; border-radius: 10px; cursor: pointer;
   font: 600 13.5px var(--font); color: var(--muted); position: relative; transition: .15s; }
 .ltabs button:hover { color: var(--ink); background: var(--bg2); }
 .ltabs button.active { color: #fff; background: var(--grad); box-shadow: 0 4px 14px rgba(99, 60, 230, .28); }

@@ -1,0 +1,95 @@
+/* ResumeWrite: page-wide motion, template picker, LinkedIn page (loaded last) */
+
+/* ------------------------------------------------ scroll reveal */
+.rv { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(4px); }
+.rv.rv-in { opacity: 1; transform: none; filter: none; transition: opacity .6s ease, transform .6s cubic-bezier(.2, .8, .2, 1), filter .6s ease; }
+
+/* ------------------------------------------------ views: richer entrance */
+section.view.active { animation: view-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes view-in { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.page-head h1 { background: linear-gradient(90deg, var(--ink) 0%, var(--ink) 40%, var(--accent2) 50%, var(--ink) 60%, var(--ink) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: title-sheen 1.4s ease-out .2s both; }
+@keyframes title-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* ------------------------------------------------ cursor spotlight */
+.feature, .stat, .tcard, .px, .tpl, .otype, .fit-card, .card:not(.sticky):not(.tips):not(.li-side) { position: relative; }
+.feature::after, .stat::after, .tcard::after, .px::after, .tpl::after, .otype::after, .fit-card::after, .card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent2) 11%, transparent), transparent 45%); }
+.lit::after { opacity: 1; }
+
+/* ------------------------------------------------ hover depth */
+.stat, .px, .tpl { transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s, border-color .2s; }
+.stat:hover, .px:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+
+/* ------------------------------------------------ magnetic buttons + ripple */
+.btn { position: relative; overflow: hidden; }
+.btn.lg, .btn.primary.block { transition: transform .18s ease-out, box-shadow .2s, background-position .5s; }
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); pointer-events: none; animation: ripple .65s ease-out forwards; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+.chip, .otype, .tpl, .seg { position: relative; overflow: hidden; }
+
+/* ------------------------------------------------ hero: words rise in one by one */
+.hero h1 .w { display: inline-block; animation: word-in .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--wi) * 55ms + 80ms); }
+@keyframes word-in { from { opacity: 0; transform: translateY(.45em) rotate(2deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.hero .lead, .hero .row, .hero .trust, .hero .eyebrow { animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+.hero .eyebrow { animation-delay: .05s; } .hero .lead { animation-delay: .55s; } .hero .row { animation-delay: .7s; } .hero .trust { animation-delay: .85s; }
+.hero-art { animation: art-in 1s cubic-bezier(.2, .8, .2, 1) .3s both; }
+@keyframes art-in { from { opacity: 0; transform: translateX(30px) rotate(3deg); } to { opacity: 1; transform: none; } }
+/* floating sparkles around the hero art */
+.hero-art::before, .hero-art::after { content: "✦"; position: absolute; color: var(--accent3); font-size: 18px; animation: twinkle 3.6s ease-in-out infinite; }
+.hero-art::before { top: 8px; left: 18%; } .hero-art::after { bottom: 34px; left: 6%; font-size: 13px; animation-delay: -1.8s; color: var(--accent); }
+@keyframes twinkle { 0%, 100% { opacity: .2; transform: scale(.8) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+
+/* ------------------------------------------------ animated gradient ring on the active stepper step */
+.stepper button.active .num { position: relative; }
+.stepper button.active .num::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent;
+  background: conic-gradient(from 0deg, var(--accent), var(--accent3), transparent 70%) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: spin 2.4s linear infinite; }
+
+/* ------------------------------------------------ template picker */
+.f5 > div.w4 { grid-column: span 4; }
+.tpl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tpl { text-align: left; border: 1.5px solid var(--line2); background: var(--panel); border-radius: 12px; padding: 10px; cursor: pointer; font: inherit; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.tpl:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.tpl.sel { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+.tpl b { font-size: 13.5px; margin-top: 6px; } .tpl small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.tpl-thumb { display: flex; flex-direction: column; gap: 3px; height: 92px; padding: 9px 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.tpl-thumb i { display: block; height: 3px; border-radius: 2px; background: #cbd5e1; }
+.tpl-thumb .n { height: 6px; width: 50%; background: #1f2937; margin-bottom: 1px; }
+.tpl-thumb .c { width: 70%; height: 2px; background: #94a3b8; margin-bottom: 3px; }
+.tpl-thumb .h { height: 3px; width: 34%; background: var(--ac); margin-top: 3px; box-shadow: 0 2px 0 -1px var(--ac); }
+.tpl-thumb .s { width: 78%; }
+.t-classic .n, .t-classic .c, .t-executive .n, .t-executive .c { align-self: center; }
+.t-classic .h { background: #1f2937; box-shadow: 0 2px 0 -1px #1f2937; width: 100%; height: 1px; }
+.t-executive { font-family: Georgia, serif; } .t-executive .h { width: 100%; height: 1px; box-shadow: 0 2px 0 0 var(--ac); }
+.t-modern .n { background: var(--ac); border-left: 3px solid var(--ac); }
+.t-compact { gap: 2px; padding: 6px 7px; } .t-compact i { height: 2px; } .t-compact .n { height: 5px; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--panel); background: var(--c); cursor: pointer; box-shadow: 0 0 0 1.5px var(--line2); transition: transform .15s, box-shadow .15s; }
+.sw:hover { transform: scale(1.12); }
+.sw.sel { box-shadow: 0 0 0 2.5px var(--c); transform: scale(1.08); }
+
+/* ------------------------------------------------ LinkedIn page */
+.li-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+.li-side { position: sticky; top: 80px; background: linear-gradient(160deg, color-mix(in srgb, #0a66c2 10%, var(--panel)), var(--panel) 60%); }
+.li-side h3 { margin: 0 0 6px; font-size: 15px; }
+.li-tips { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink2); }
+.li-tips li { margin-bottom: 8px; }
+.li-opt { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; background: var(--panel2); }
+.li-opt .row { justify-content: space-between; margin-top: 6px; }
+.li-opt b { display: block; margin-bottom: 6px; font-size: 13.5px; }
+.li-skills { display: flex; flex-wrap: wrap; gap: 8px; }
+.li-skill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: 13px;
+  animation: pop-in .35s both; animation-delay: calc(var(--i) * 30ms); }
+.li-skill i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--grad); color: #fff; font-size: 11px; }
+.li-h3 { font-size: 13.5px; margin: 16px 0 8px; }
+
+@media (max-width: 1150px) { .li-grid { grid-template-columns: minmax(0, 1fr); } .li-side { position: static; } .tpl-grid { grid-template-columns: repeat(2, 1fr); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv { opacity: 1 !important; transform: none !important; filter: none !important; }
+  section.view.active, .hero h1 .w, .hero .lead, .hero .row, .hero .trust, .hero .eyebrow, .hero-art, .li-skill, .page-head h1 { animation: none !important; }
+  .page-head h1 { color: var(--ink); background: none; }
+  .hero-art::before, .hero-art::after, .stepper button.active .num::after { display: none; }
+}

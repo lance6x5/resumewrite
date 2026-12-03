@@ -74,35 +74,75 @@ export function toText(d) {
   return out.join("\n").trim() + "\n";
 }
 
+// ---------------------------------------------------------------- templates
+// Every template stays ATS-safe: one column, real text, standard headings, no tables or graphics.
+// They differ only in alignment, font, color, rules and spacing.
+
+export const TEMPLATES = {
+  classic:   { label: "Classic",   blurb: "Centered and traditional", align: "center", rule: "line",   nameUp: 8,  gap: 1,    lead: 1.25, margin: [0.7, 0.6],   accent: "black", font: "sans" },
+  modern:    { label: "Modern",    blurb: "Left-aligned with a color accent", align: "left", rule: "accent", nameUp: 10, gap: 1, lead: 1.25, margin: [0.7, 0.6], accent: "navy", font: "sans", bar: true },
+  compact:   { label: "Compact",   blurb: "Tighter spacing, fits more", align: "left", rule: "line",   nameUp: 5,  gap: 0.7,  lead: 1.17, margin: [0.5, 0.45], accent: "black", font: "sans", inline: true },
+  executive: { label: "Executive", blurb: "Serif, refined, double rule", align: "center", rule: "double", nameUp: 9, gap: 1.15, lead: 1.28, margin: [0.8, 0.65], accent: "navy", font: "serif", caps: true },
+};
+export const FONTS = {
+  sans:     { label: "Calibri",         docx: "Calibri",         pdf: "helvetica" },
+  arial:    { label: "Arial",           docx: "Arial",           pdf: "helvetica" },
+  serif:    { label: "Georgia",         docx: "Georgia",         pdf: "times" },
+  garamond: { label: "Garamond",        docx: "Garamond",        pdf: "times" },
+  times:    { label: "Times New Roman", docx: "Times New Roman", pdf: "times" },
+};
+export const ACCENTS = { black: "000000", navy: "1F3A68", teal: "0F6466", burgundy: "7A1F3D", purple: "5B3CC4", forest: "2F5D3A" };
+
+/** Resolve a resume's look: template defaults, overridden by the resume's own font/accent choice. */
+export function theme(d) {
+  const key = TEMPLATES[d.template] ? d.template : "classic", T = TEMPLATES[key];
+  return { ...T, key, font: FONTS[d.font] || FONTS[T.font], color: ACCENTS[d.accent] || ACCENTS[T.accent] };
+}
+const rgb = hex => [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+const titleCase = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+
 // ---------------------------------------------------------------- DOCX
 
 export async function buildDocx(d, fontSize = 10.5) {
   const { Document, Packer, Paragraph, TextRun, Tab, TabStopType, AlignmentType, BorderStyle, HeadingLevel, LevelFormat } = window.docx;
-  const font = d.font_docx || "Calibri";
+  const th = theme(d), font = th.font.docx, color = th.color;
   const hp = pt => Math.round(pt * 2); // half-points
-  const contentWidth = 12240 - 2 * 1008; // letter width minus 0.7" margins, in twips
+  const tw = inch => Math.round(inch * 1440); // twips
+  const mx = tw(th.margin[0]), my = tw(th.margin[1]);
+  const contentWidth = 12240 - 2 * mx;
+  const sp = n => Math.round(n * th.gap);
+  const align = th.align === "center" ? AlignmentType.CENTER : AlignmentType.LEFT;
   const children = [];
-  const centered = (text, size, bold = false) => children.push(new Paragraph({
-    alignment: AlignmentType.CENTER, children: [new TextRun({ text, size: hp(size), bold })] }));
+  const header = (runs, extra = {}) => children.push(new Paragraph({ alignment: align, children: runs, ...extra }));
   const leftRight = (left, right) => children.push(new Paragraph({
-    spacing: { before: 80 }, keepNext: true,
+    spacing: { before: sp(80) }, keepNext: true,
     tabStops: [{ type: TabStopType.RIGHT, position: contentWidth }],
     children: [...left.map(([text, bold]) => new TextRun({ text, bold })), ...(right ? [new TextRun({ children: [new Tab(), right] })] : [])],
   }));
   const bullets = items => items.forEach(b => children.push(new Paragraph({ numbering: { reference: "bullets", level: 0 }, children: [new TextRun(b)] })));
+  const ruleBorder = th.rule === "double" ? { style: BorderStyle.DOUBLE, size: 6, space: 1, color }
+    : { style: BorderStyle.SINGLE, size: th.rule === "accent" ? 8 : 6, space: 1, color };
   const heading = title => children.push(new Paragraph({
-    heading: HeadingLevel.HEADING_1, children: [new TextRun(title.toUpperCase())],
-    border: { bottom: { style: BorderStyle.SINGLE, size: 6, space: 1, color: "000000" } } }));
+    heading: HeadingLevel.HEADING_1, alignment: th.caps ? align : AlignmentType.LEFT,
+    children: [new TextRun({ text: th.caps ? titleCase(title) : title.toUpperCase(), smallCaps: th.caps, color })],
+    border: { bottom: ruleBorder } }));
 
-  centered(d.name || "", fontSize + 8, true);
-  if (d.headline) centered(d.headline, fontSize + 1);
-  centered(contactLine(d), fontSize - 0.5);
+  // header block
+  const nameRun = new TextRun({ text: d.name || "", size: hp(fontSize + th.nameUp), bold: true, color: th.bar ? color : "000000" });
+  if (th.bar) header([nameRun], { border: { left: { style: BorderStyle.SINGLE, size: 24, space: 8, color } }, indent: { left: 160 } });
+  else header([nameRun]);
+  const contact = contactLine(d);
+  if (th.inline) header([new TextRun({ text: [d.headline, contact].filter(Boolean).join(" | "), size: hp(fontSize - 0.5) })], { spacing: { after: 40 } });
+  else {
+    if (d.headline) header([new TextRun({ text: d.headline, size: hp(fontSize + 1), color: th.bar ? "333333" : undefined })], th.bar ? { indent: { left: 160 } } : {});
+    header([new TextRun({ text: contact, size: hp(fontSize - 0.5) })], th.bar ? { indent: { left: 160 } } : {});
+  }
 
   for (const [key, title, extra] of sections(d)) {
     heading(title);
-    if (key === "summary") children.push(new Paragraph({ spacing: { before: 40 }, children: [new TextRun(d.summary)] }));
+    if (key === "summary") children.push(new Paragraph({ spacing: { before: sp(40) }, children: [new TextRun(d.summary)] }));
     else if (key === "skills") {
-      for (const [cat, items] of skillGroups(d)) children.push(new Paragraph({ spacing: { before: 20 },
+      for (const [cat, items] of skillGroups(d)) children.push(new Paragraph({ spacing: { before: sp(20) },
         children: [...(cat ? [new TextRun({ text: `${cat}: `, bold: true })] : []), new TextRun(items.join(", "))] }));
     } else if (HEADERS[key]) {
       for (const item of d[key]) {
@@ -117,14 +157,14 @@ export async function buildDocx(d, fontSize = 10.5) {
   const doc = new Document({
     creator: d.name || "", title: `${d.name || ""} Resume`,
     styles: {
-      default: { document: { run: { font, size: hp(fontSize), color: "000000" }, paragraph: { spacing: { before: 0, after: 0, line: 240 } } } },
+      default: { document: { run: { font, size: hp(fontSize), color: "000000" }, paragraph: { spacing: { before: 0, after: 0, line: Math.round(240 * th.lead / 1.25) } } } },
       paragraphStyles: [{ id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
-        run: { font, size: hp(fontSize + 1), bold: true, italics: false, color: "000000" },
-        paragraph: { spacing: { before: 160, after: 40 }, keepNext: true } }],
+        run: { font, size: hp(fontSize + 1), bold: true, italics: false, color },
+        paragraph: { spacing: { before: sp(160), after: sp(40) }, keepNext: true } }],
     },
     numbering: { config: [{ reference: "bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•",
       alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 317, hanging: 230 } } } }] }] },
-    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 864, bottom: 864, left: 1008, right: 1008 } } }, children }],
+    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: my, bottom: my, left: mx, right: mx } } }, children }],
   });
   return Packer.toBlob(doc);
 }
@@ -133,14 +173,16 @@ export async function buildDocx(d, fontSize = 10.5) {
 
 function layoutPdf(d, size) {
   const { jsPDF } = window.jspdf;
+  const th = theme(d), face = th.font.pdf, [cr, cg, cb] = rgb(th.color);
   const doc = new jsPDF({ unit: "pt", format: "letter" });
   doc.setProperties({ title: `${d.name || ""} Resume`, author: d.name || "" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
-  const L = 50.4, R = W - 50.4, TOP = 43.2, BOTTOM = H - 43.2, width = R - L;
-  const lead = size * 1.25;
+  const L = th.margin[0] * 72, R = W - L, TOP = th.margin[1] * 72, BOTTOM = H - TOP, width = R - L;
+  const lead = size * th.lead, gap = n => n * th.gap;
   let y = TOP;
 
-  const font = (bold, s = size) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(s); };
+  const ink = on => on ? doc.setTextColor(cr, cg, cb) : doc.setTextColor(0, 0, 0);
+  const font = (bold, s = size) => { doc.setFont(face, bold ? "bold" : "normal"); doc.setFontSize(s); };
   const tw = (t, bold, s = size) => { font(bold, s); return doc.getTextWidth(t); };
   const ensure = h => { if (y + h > BOTTOM) { doc.addPage(); y = TOP; } };
   // word-wrap with a different width for the first line (for "Label: text" lines)
@@ -155,9 +197,12 @@ function layoutPdf(d, size) {
     return lines.length ? lines : [""];
   }
   const baseline = s => y + s * 0.8;
-  function centered(text, s, bold, leading) {
-    for (const line of wrap(text, width, width, bold, s)) {
-      font(bold, s); doc.text(line, W / 2, baseline(s), { align: "center" }); y += leading;
+  function headerLine(text, s, bold, leading, indent = 0) {
+    for (const line of wrap(text, width - indent, width - indent, bold, s)) {
+      font(bold, s);
+      if (th.align === "center") doc.text(line, W / 2, baseline(s), { align: "center" });
+      else doc.text(line, L + indent, baseline(s));
+      y += leading;
     }
   }
   function paragraph(text, label = null) {
@@ -183,17 +228,34 @@ function layoutPdf(d, size) {
     y += lead;
     return two;
   }
-  const headH = size + 1 + 8 + 4;
+  const headH = size + 1 + gap(8) + 4;
   function heading(title) {
-    y += 8;
-    font(true, size + 1); doc.text(title.toUpperCase(), L, baseline(size + 1));
+    y += gap(8);
+    const s = size + 1, text = th.caps ? title.toUpperCase() : title.toUpperCase();
+    font(true, th.caps ? s - 0.5 : s); ink(true);
+    const opts = th.caps ? { charSpace: 0.9 } : {};
+    if (th.caps && th.align === "center") doc.text(text, W / 2, baseline(s), { ...opts, align: "center" });
+    else doc.text(text, L, baseline(s), opts);
+    ink(false);
     y += lead + 1;
-    doc.setLineWidth(0.6); doc.line(L, y, R, y); y += 3;
+    doc.setDrawColor(cr, cg, cb);
+    if (th.rule === "double") { doc.setLineWidth(0.45); doc.line(L, y, R, y); doc.line(L, y + 2, R, y + 2); y += 5; }
+    else { doc.setLineWidth(th.rule === "accent" ? 1 : 0.6); doc.line(L, y, R, y); y += 3; }
+    doc.setDrawColor(0, 0, 0);
   }
 
-  centered(d.name || "", size + 8, true, size + 11);
-  if (d.headline) centered(d.headline, size + 1, false, lead + 1);
-  centered(contactLine(d), size - 0.5, false, lead);
+  // header block
+  const indent = th.bar ? 10 : 0, top = y;
+  if (th.bar) ink(true);
+  headerLine(d.name || "", size + th.nameUp, true, size + th.nameUp + 3, indent);
+  ink(false);
+  const contact = contactLine(d);
+  if (th.inline) headerLine([d.headline, contact].filter(Boolean).join(" | "), size - 0.5, false, lead, indent);
+  else {
+    if (d.headline) { if (th.bar) doc.setTextColor(51, 51, 51); headerLine(d.headline, size + 1, false, lead + 1, indent); doc.setTextColor(0, 0, 0); }
+    headerLine(contact, size - 0.5, false, lead, indent);
+  }
+  if (th.bar) { doc.setFillColor(cr, cg, cb); doc.rect(L, top, 3.5, y - top - 3, "F"); }
 
   for (const [key, title, extra] of sections(d)) {
     // keep each heading with its first line of content
@@ -209,7 +271,7 @@ function layoutPdf(d, size) {
         const bl = (item.bullets || []).map(bulletLines);
         // keep the entry header with its first two bullets so it never strands at a page bottom
         const firstH = lead * 2 + (item.details ? lead : 0) + bl.slice(0, 2).reduce((s, l) => s + l.length * lead, 0);
-        if (i) y += 3;
+        if (i) y += gap(3);
         ensure(firstH);
         leftRight(left, right);
         if (item.details) paragraph(item.details);
@@ -255,13 +317,14 @@ export function coverText(d, c, meta) {
 
 export async function buildCoverDocx(d, c, meta, fontSize = 11) {
   const { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle } = window.docx;
-  const font = d.font_docx || "Calibri", hp = pt => Math.round(pt * 2), L = coverLines(d, c, meta);
+  const th = theme(d), font = th.font.docx, hp = pt => Math.round(pt * 2), L = coverLines(d, c, meta);
+  const head = th.align === "center" ? AlignmentType.CENTER : AlignmentType.LEFT;
   const p = (text, opts = {}) => new Paragraph({ spacing: { after: opts.after ?? 0 }, alignment: opts.align, border: opts.border,
-    children: [new TextRun({ text, bold: opts.bold, size: opts.size ? hp(opts.size) : undefined })] });
+    children: [new TextRun({ text, bold: opts.bold, size: opts.size ? hp(opts.size) : undefined, color: opts.color })] });
   const children = [
-    p(d.name || "", { bold: true, size: fontSize + 7, align: AlignmentType.CENTER }),
-    p(contactLine(d), { size: fontSize - 1, align: AlignmentType.CENTER, after: 360,
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, space: 6, color: "000000" } } }),
+    p(d.name || "", { bold: true, size: fontSize + 7, align: head, color: th.bar ? th.color : undefined }),
+    p(contactLine(d), { size: fontSize - 1, align: head, after: 360,
+      border: { bottom: { style: th.rule === "double" ? BorderStyle.DOUBLE : BorderStyle.SINGLE, size: 6, space: 6, color: th.color } } }),
     p(L.date, { after: 240 }),
     ...L.addressee.map((a, i) => p(a, { after: i === L.addressee.length - 1 ? 240 : 0 })),
     p(L.greeting, { after: 200 }),
@@ -281,8 +344,9 @@ export function buildCoverPdf(d, c, meta, size = 11) {
   doc.setProperties({ title: `${d.name || ""} Cover Letter`, author: d.name || "" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
   const Lm = 63, R = W - 63, TOP = 54, BOTTOM = H - 54, width = R - Lm, lead = size * 1.35, L = coverLines(d, c, meta);
+  const th = theme(d), [cr, cg, cb] = rgb(th.color), center = th.align === "center";
   let y = TOP;
-  const font = (bold, s = size) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(s); };
+  const font = (bold, s = size) => { doc.setFont(th.font.pdf, bold ? "bold" : "normal"); doc.setFontSize(s); };
   const line = (t, opts = {}) => {
     font(opts.bold, opts.size || size);
     for (const l of doc.splitTextToSize(String(t), width)) {
@@ -291,9 +355,14 @@ export function buildCoverPdf(d, c, meta, size = 11) {
       y += opts.lead || lead;
     }
   };
-  line(d.name || "", { bold: true, size: size + 7, center: true, lead: size + 10 });
-  line(contactLine(d), { size: size - 1, center: true });
-  y += 4; doc.setLineWidth(.6); doc.line(Lm, y, R, y); y += 22;
+  if (th.bar) doc.setTextColor(cr, cg, cb);
+  line(d.name || "", { bold: true, size: size + 7, center, lead: size + 10 });
+  doc.setTextColor(0, 0, 0);
+  line(contactLine(d), { size: size - 1, center });
+  y += 4; doc.setDrawColor(cr, cg, cb);
+  if (th.rule === "double") { doc.setLineWidth(.45); doc.line(Lm, y, R, y); doc.line(Lm, y + 2, R, y + 2); }
+  else { doc.setLineWidth(th.rule === "accent" ? 1 : .6); doc.line(Lm, y, R, y); }
+  doc.setDrawColor(0, 0, 0); y += 22;
   line(L.date); y += 12;
   L.addressee.forEach(a => line(a)); if (L.addressee.length) y += 12;
   line(L.greeting); y += 8;

@@ -10,13 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.9.0">
-<link rel="stylesheet" href="fx.css?v=1.9.0">
-<link rel="stylesheet" href="features.css?v=1.9.0">
+<link rel="stylesheet" href="app.css?v=1.10.0">
+<link rel="stylesheet" href="fx.css?v=1.10.0">
+<link rel="stylesheet" href="features.css?v=1.10.0">
+<link rel="stylesheet" href="motion.css?v=1.10.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.9.0"></script>
+<script type="module" src="js/app.js?v=1.10.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -39,6 +40,7 @@
   <aside class="sidebar">
     <button class="btn primary block" id="btn-new"><span class="i">＋</span> New tailored resume</button>
     <button class="btn ghost block tracker-btn" id="btn-tracker">📋 Application tracker <span class="badge" id="tracker-badge" hidden></span></button>
+    <button class="btn ghost block tracker-btn" id="btn-linkedin">💼 LinkedIn optimizer</button>
     <h3>My resumes</h3>
     <ul class="hist" id="hist"></ul>
     <div class="aside-foot">
@@ -180,6 +182,42 @@
     </section>
 
     <!-- ============ REVIEW ============ -->
+    <!-- ============ LINKEDIN ============ -->
+    <section class="view" id="view-linkedin">
+      <div class="page-head">
+        <div><h1>LinkedIn optimizer</h1><p>Recruiters search LinkedIn by keywords. Get a headline, About section, and experience entries built to be found, from your real profile.</p></div>
+      </div>
+      <div class="li-grid">
+        <div class="stack">
+          <div class="card">
+            <div class="card-h"><span class="ci">💼</span><div><h2>What should LinkedIn find you for?</h2><p class="sub">Prefilled from the jobs you've tailored. Edit freely.</p></div></div>
+            <label for="li-roles">Target roles</label>
+            <input type="text" id="li-roles" placeholder="e.g. Senior Data Engineer, Analytics Engineer">
+            <label>Tone</label><div class="chips" id="li-tone"></div>
+            <details class="adv more"><summary>Paste your current LinkedIn text (optional, helps keep your voice)</summary>
+              <label for="li-current-headline">Current headline</label><input type="text" id="li-current-headline">
+              <label for="li-current-about">Current About</label><textarea id="li-current-about" rows="4"></textarea>
+            </details>
+            <div class="row" style="margin-top:14px"><button class="btn primary lg" id="btn-li">✨ Optimize my LinkedIn</button><span class="hint" id="li-hint"></span></div>
+            <div class="task" id="task-li"></div>
+          </div>
+          <div id="li-result" hidden class="stack"></div>
+        </div>
+        <aside class="card li-side">
+          <h3>🔎 Recruiter search keywords</h3>
+          <p class="hint">Must-have keywords from the jobs you've tailored. Green ones appear in your optimized headline, About, or skills.</p>
+          <div class="kw-chips" id="li-keywords"><span class="hint">Tailor a resume first to collect keywords.</span></div>
+          <h3 style="margin-top:18px">💡 LinkedIn tips</h3>
+          <ul class="li-tips">
+            <li><b>Headline</b> is the most heavily weighted field in recruiter search. Put your target title first.</li>
+            <li><b>Skills</b>: you can list up to 50; pin your top 3 to what you want to be hired for.</li>
+            <li><b>Open to work</b>: add the titles below and set it to "recruiters only" if you're employed.</li>
+            <li>Turn on <b>Creator mode</b> only if you post regularly.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
     <!-- ============ TRACKER ============ -->
     <section class="view" id="view-tracker">
       <div class="page-head">
@@ -215,6 +253,15 @@
             <button data-l="prep">🎤 Interview prep</button>
             <button data-l="outreach">📨 Outreach</button>
             <button data-l="app">📋 Application <i class="ltab-dot" id="ltab-app-dot" hidden></i></button>
+          </div>
+          <div class="card design-card" data-lpane="resume">
+            <div class="card-h"><span class="ci">🎨</span><div style="flex:1"><h2>Template</h2><p class="sub">Every template is ATS-safe: one column, real text, standard headings. Pick the look you like.</p></div></div>
+            <div class="tpl-grid" id="tpl-grid"></div>
+            <div class="f5" style="margin-top:6px">
+              <div class="w2"><label for="tpl-font">Font</label><select id="tpl-font"></select></div>
+              <div class="w4"><label>Accent color</label><div class="swatches" id="tpl-accent"></div></div>
+            </div>
+            <label class="check-l" style="margin-top:10px"><input type="checkbox" id="tpl-default"> Use this look for new resumes</label>
           </div>
           <div class="card" data-lpane="resume">
             <div class="card-h"><span class="ci">✎</span><div style="flex:1"><h2>Edit content</h2><p class="sub">Change anything, then save. Files and score update instantly.</p></div>

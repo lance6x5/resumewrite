@@ -65,3 +65,100 @@ export function rotate(el, words, every = 2200) {
     setTimeout(() => { i = (i + 1) % words.length; el.textContent = words[i]; el.classList.remove("out"); }, 280);
   }, every);
 }
+
+// ---------------------------------------------------------------- page-wide motion
+
+const CARDS = ".card, .feature, .stat, .tcard, .px, .tpl, .otype, .fit-card";
+
+/** Cards below the fold rise in when they scroll into view. Call after a view's content renders. */
+let io;
+export function reveal(root = document) {
+  if (calm() || !("IntersectionObserver" in window)) return;
+  io ||= new IntersectionObserver(entries => entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add("rv-in"); io.unobserve(e.target); }
+  }), { rootMargin: "0px 0px -40px 0px", threshold: 0.06 });
+  root.querySelectorAll(CARDS).forEach(el => {
+    if (el.dataset.rv) return;
+    el.dataset.rv = "1";
+    const r = el.getBoundingClientRect();
+    if (r.top > innerHeight) { el.classList.add("rv"); io.observe(el); } // only animate what starts off-screen
+  });
+}
+
+/** A soft light follows the cursor across cards (CSS reads --mx/--my). */
+export function spotlight() {
+  if (calm()) return;
+  let last = null;
+  addEventListener("pointermove", e => {
+    const el = e.target.closest?.(CARDS);
+    if (last && last !== el) last.classList.remove("lit");
+    if (!el) { last = null; return; }
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", `${e.clientX - r.left}px`); el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    el.classList.add("lit"); last = el;
+  }, { passive: true });
+}
+
+/** Big call-to-action buttons lean toward the cursor. */
+export function magnetic(sel = ".btn.lg, .btn.primary.block") {
+  if (calm()) return;
+  addEventListener("pointermove", e => {
+    const b = e.target.closest?.(sel);
+    document.querySelectorAll(".magnet").forEach(x => { if (x !== b) { x.classList.remove("magnet"); x.style.transform = ""; } });
+    if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / r.width, y = (e.clientY - r.top - r.height / 2) / r.height;
+    b.classList.add("magnet"); b.style.transform = `translate(${x * 8}px, ${y * 6}px)`;
+  }, { passive: true });
+}
+
+/** Material-style ripple on button press. */
+export function ripple() {
+  if (calm()) return;
+  addEventListener("pointerdown", e => {
+    const b = e.target.closest?.(".btn, .chip, .otype, .tpl, .seg");
+    if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2, dot = document.createElement("span");
+    dot.className = "ripple"; dot.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+    b.appendChild(dot); setTimeout(() => dot.remove(), 650);
+  }, { passive: true });
+}
+
+/** The background glows drift a little with the mouse. */
+export function parallax() {
+  if (calm()) return;
+  const blobs = [...document.querySelectorAll(".aurora i")];
+  let raf = 0;
+  addEventListener("pointermove", e => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+      blobs.forEach((b, i) => b.style.translate = `${x * (i + 1) * -18}px ${y * (i + 1) * -14}px`);
+    });
+  }, { passive: true });
+}
+
+/** Split a heading's text into words that rise in one after another (keeps inner elements intact). */
+export function words(el) {
+  if (!el || calm() || el.dataset.split) return;
+  el.dataset.split = "1";
+  let i = 0;
+  const wrap = node => {
+    for (const n of [...node.childNodes]) {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(w => {
+          if (!w.trim()) { frag.append(w); return; }
+          const s = document.createElement("span"); s.className = "w"; s.style.setProperty("--wi", i++); s.textContent = w; frag.append(s);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && !n.classList.contains("rot")) { n.classList.add("w"); n.style.setProperty("--wi", i++); }
+    }
+  };
+  wrap(el);
+}
+
+/** Count every [data-count-to] number inside root up from zero. */
+export function countAll(root) {
+  root.querySelectorAll("[data-count-to]").forEach(el => countUp(el, +el.dataset.countTo, 800));
+}
