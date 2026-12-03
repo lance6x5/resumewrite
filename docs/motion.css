@@ -127,3 +127,7 @@ dialog.xwide { width: min(1180px, 96vw); }
   .page-head h1 { color: var(--ink); background: none; }
   .hero-art::before, .hero-art::after, .stepper button.active .num::after { display: none; }
 }
+
+/* privacy */
+.privacy-note { font-size: 13px; color: var(--good); background: var(--good-soft); border: 1px solid color-mix(in srgb, var(--good) 30%, transparent); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 12px; }
+.privacy-opt { background: linear-gradient(160deg, var(--good-soft), var(--panel2) 70%); }

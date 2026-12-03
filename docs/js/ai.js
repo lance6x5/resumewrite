@@ -435,11 +435,19 @@ async function generate(settings, system, user, schema, onProgress) {
   return chat(p, key, model, system, schema ? user + SHAPE_NOTE(schema) : user, !!schema, onProgress);
 }
 
+// Privacy: the app registers a factory that builds a mask (see privacy.js) per request, or returns null when off.
+let maskProvider = null;
+export const setMaskProvider = fn => { maskProvider = fn; };
+export const newMask = () => maskProvider?.() || null;
+
 /** Generate, then parse; an unreadable reply becomes a "bad_reply" AIError (the parsers' messages are worded for copy/paste). */
 async function run(settings, system, user, schema, parse, onProgress) {
-  const text = await generate(settings, system, user, schema, onProgress);
-  try { return parse(text); }
+  const mask = newMask();
+  const text = await generate(settings, system, mask ? mask.mask(user) : user, schema, onProgress);
+  let parsed;
+  try { parsed = parse(text); }
   catch (e) { throw new AIError("bad_reply", settings.provider || "anthropic", e.message); }
+  return mask ? mask.unmask(parsed) : parsed;
 }
 export const apiTailor = (s, db, job, p) => run(s, RULES, tailorPrompt(db, job), RESULT_SCHEMA, parseResult, p);
 export const apiRevise = (s, db, item, fb, p) => run(s, RULES, revisePrompt(db, item, fb), RESULT_SCHEMA, parseResult, p);

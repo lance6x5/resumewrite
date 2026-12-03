@@ -1,15 +1,18 @@
-import * as store from "./store.js?v=1.11.0";
-import { extractText } from "./extract.js?v=1.11.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.11.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.11.0";
-import * as ai from "./ai.js?v=1.11.0";
-import { SAMPLE } from "./sample.js?v=1.11.0";
-import * as fx from "./fx.js?v=1.11.0";
-import { VERSION, RELEASED } from "./version.js?v=1.11.0";
+import * as store from "./store.js?v=1.12.0";
+import { extractText } from "./extract.js?v=1.12.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.12.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.12.0";
+import * as ai from "./ai.js?v=1.12.0";
+import { SAMPLE } from "./sample.js?v=1.12.0";
+import * as fx from "./fx.js?v=1.12.0";
+import { createMask } from "./privacy.js?v=1.12.0";
+import { VERSION, RELEASED } from "./version.js?v=1.12.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 let db = store.load();
+// privacy: every AI request gets a fresh mask of the personal details, unless the user turned it off
+ai.setMaskProvider(() => db.settings.redact === false ? null : createMask(db));
 const state = { id: null, resume: null, files: null, urls: [] };
 
 // ------------------------------------------------------------ utils
@@ -227,6 +230,7 @@ function paintProvider() {
 function openSettings() {
   sProv = db.settings.provider || "anthropic";
   $("#s-refine").checked = db.settings.autoRefine;
+  $("#s-redact").checked = db.settings.redact !== false;
   $("#s-chat").innerHTML = ai.CHATBOTS.map(c => `<button class="chip ${c.id === chatbot().id ? "sel" : ""}" data-chat="${c.id}">${esc(c.label)}</button>`).join("");
   $$("#s-chat [data-chat]").forEach(b => b.onclick = () => { db.settings.chat = b.dataset.chat; persist(); paintMode(); $$("#s-chat .chip").forEach(x => x.classList.toggle("sel", x === b)); });
   paintProvider();
@@ -234,6 +238,7 @@ function openSettings() {
 }
 $("#mode-pill").onclick = openSettings;
 $("#s-refine").onchange = () => { db.settings.autoRefine = $("#s-refine").checked; persist(); };
+$("#s-redact").onchange = () => { db.settings.redact = $("#s-redact").checked; persist(); toast(db.settings.redact ? "Personal details will be hidden from the AI" : "Personal details will be sent to the AI as-is", !db.settings.redact); };
 $("#s-save").onclick = async () => {
   const key = $("#s-key").value.trim();
   if (!key) return ($("#s-status").textContent = "Paste a key first, or use copy/paste mode.");
@@ -262,8 +267,16 @@ $("#s-clear").onclick = () => {
 
 // copy/paste exchange with a chatbot; resolves with the parsed reply
 // build(lite) returns the prompt; pass liteable=false when there is no lighter variant
-function exchange(title, build, parse, describe, liteable = true) {
+function exchange(title, rawBuild, rawParse, describe, liteable = true) {
   const dlg = $("#cp-dlg"), reply = $("#cp-reply"), check = $("#cp-check"), apply = $("#cp-apply"), lite = $("#cp-lite");
+  // privacy: the prompt you copy has placeholders; the reply you paste gets the real details back
+  const mask = ai.newMask();
+  const build = l => mask ? mask.mask(rawBuild(l)) : rawBuild(l);
+  const parse = t => { const r = rawParse(t); return mask ? mask.unmask(r) : r; };
+  build(false); // registers the placeholders so the note below can list them
+  const hidden = mask?.hidden || [];
+  $("#cp-privacy").hidden = !hidden.length;
+  $("#cp-privacy").innerHTML = hidden.length ? `🛡️ <b>Your personal details are hidden from the chatbot.</b> ${esc(hidden.map(h => h.token).join(", "))} replace your ${esc([...new Set(hidden.map(h => h.token.replace(/\[\[|\]\]|_\d+/g, "").replace("CANDIDATE_NAME", "name").replace("FIRST_NAME", "name").replace("LAST_NAME", "name").toLowerCase()))].join(", "))} and are put back automatically when you apply the reply.` : "";
   const step = (n, done) => $("#cp-s" + n).classList.toggle("done", done);
   const k = n => `${Math.max(1, Math.round(n / 1000))}k`;
   let prompt = "";
