@@ -1,6 +1,6 @@
 // Score a resume against a job description the way an ATS / recruiter search would.
-import { LEXICON } from "./lexicon.js?v=1.8.0";
-import { toText } from "./render.js?v=1.8.0";
+import { LEXICON } from "./lexicon.js?v=1.9.0";
+import { toText } from "./render.js?v=1.9.0";
 
 const TOKEN_RE = /[a-z0-9.#+][a-z0-9+#./&-]*[a-z0-9+#]|[a-z0-9]/gi;
 
@@ -122,6 +122,15 @@ export function extractJdTerms(jd, limit = 40) {
     if (!k.includes(" ") && phrases.some(p => ` ${p} `.includes(` ${k} `) && kept.get(p) >= v)) kept.delete(k);
   }
   return [...kept].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, v]) => [display.get(k) || k, v]);
+}
+
+/** Free, instant fit estimate: which of the posting's key terms already appear in `text` (e.g. the profile). */
+export function matchTerms(jd, text) {
+  const normed = norm(text), terms = extractJdTerms(jd, 30);
+  const found = [], missing = [];
+  let hit = 0, total = 0;
+  for (const [t, w] of terms) { total += w; if (termFound(t, [], text, normed)) { found.push(t); hit += w; } else missing.push(t); }
+  return { pct: total ? Math.round(100 * hit / total) : 0, found, missing };
 }
 
 // ---------------------------------------------------------------- checks

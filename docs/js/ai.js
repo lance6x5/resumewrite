@@ -222,14 +222,63 @@ async function client(apiKey) {
   return clientCache.c;
 }
 
+// ---------------------------------------------------------------- provider errors
+// Every API failure becomes an AIError with a `kind`, so the UI can explain it in plain language
+// and offer the right fix (add credit, continue with copy/paste, switch provider, try again).
+
+const BILLING = {
+  anthropic: "https://platform.claude.com/settings/billing",
+  gemini: "https://aistudio.google.com/",
+  groq: "https://console.groq.com/settings/billing",
+  openrouter: "https://openrouter.ai/settings/credits",
+};
+export class AIError extends Error {
+  constructor(kind, provider, detail = "", status = 0) {
+    const P = PROVIDERS[provider]?.label || "The AI provider";
+    const text = {
+      credits: [`Your ${P} account is out of credit`, `${P} says the credit balance is too low to run this. Add credit to your account, or keep going for free with copy/paste or a free provider.`],
+      quota: [`You've used up ${P}'s free limit`, `Free tiers reset daily (sometimes per minute). Continue with copy/paste now, switch to another provider, or try again later.`],
+      rate: [`${P} is rate-limiting requests`, `Too many requests in a short time. It was retried automatically; wait a minute and try again.`],
+      overloaded: [`${P} is overloaded right now`, `This is on the provider's side and usually clears within minutes. Try again shortly, or continue with copy/paste.`],
+      auth: [`Your ${P} API key isn't working`, `The key was rejected (it may be mistyped, revoked, or expired). Paste a fresh key in settings.`],
+      permission: [`Your ${P} key isn't allowed to do this`, `The key doesn't have access to this model or feature. Pick another model in settings, or check the key's permissions.`],
+      model: [`That model isn't available`, `${P} doesn't offer the selected model to your key (it may have been retired or renamed). Pick another model in settings.`],
+      too_long: [`Too much text for this model`, `Your profile and the job posting are longer than this model can take. Use copy/paste (try the Lighter prompt), or pick a model with a larger context in settings.`],
+      cutoff: [`The reply was cut off`, `The model stopped before finishing. Try again, pick a larger model in settings, or continue with copy/paste.`],
+      safety: [`${P} declined this request`, `The provider's safety filter stopped it. This is usually a false alarm on resume text; try again, or continue with copy/paste.`],
+      network: [`Couldn't reach ${P}`, `Your network may block it (common on work networks). Continue with copy/paste, or try another provider.`],
+      timeout: [`${P} took too long to answer`, `Try again, pick a faster model, or continue with copy/paste.`],
+      bad_reply: [`The reply wasn't in the expected format`, `The model returned something the app couldn't read. Try again, or pick a different model in settings.`],
+      unknown: [`${P} returned an error`, `Something went wrong on the provider's side. Try again, or continue with copy/paste.`],
+    }[kind] || [`${P} returned an error`, ""];
+    super(text[0]);
+    Object.assign(this, { name: "AIError", kind, provider, title: text[0], help: text[1], detail: String(detail || "").slice(0, 400), status,
+      billingUrl: BILLING[provider], retryable: ["rate", "overloaded", "timeout", "network", "cutoff", "unknown", "bad_reply", "safety"].includes(kind) });
+  }
+}
+
+/** Map an HTTP status + provider message to an error kind. Message patterns first, because providers disagree on status codes. */
+export function classify(status, message = "") {
+  const m = String(message).toLowerCase();
+  if (status === 402 || /credit balance|insufficient (credits|funds|balance)|out of credits|add (more )?credits|purchase credits|payment required|billing (details|hard limit)|plans? (&|and) billing/.test(m)) return "credits";
+  if (/context (length|window)|prompt is too long|too many tokens|maximum context|reduce the length|request too large|input is too long|exceeds the (maximum|limit)/.test(m) || status === 413) return "too_long";
+  if (/resource_exhausted|quota|per day|daily limit|tokens per day|requests per day|free (tier|plan) limit|limit reached for today|\bt(p|r)d\b/.test(m)) return "quota";
+  if (status === 429 || /rate limit|too many requests/.test(m)) return "rate";
+  if (status === 529 || /overloaded|capacity|temporarily unavailable|service unavailable/.test(m) || status === 503) return "overloaded";
+  if (status === 401 || /invalid (x-)?api.?key|api key not valid|incorrect api key|authentication|unauthorized|invalid.*token/.test(m)) return "auth";
+  if (status === 404 || /model.*(not found|does not exist|decommissioned|deprecated|not supported|is not available|no endpoints)|unknown model|no such model/.test(m)) return "model";
+  if (status === 403 || /permission|not allowed|forbidden|access denied/.test(m)) return "permission";
+  if (/safety|blocked|content (policy|filter)|refus/.test(m)) return "safety";
+  if (status >= 500) return "overloaded";
+  return "unknown";
+}
+
 function explain(e) {
-  const status = e?.status;
-  if (status === 401) return new Error("Invalid API key. Check it in Settings.");
-  if (status === 403) return new Error("This API key isn't allowed to use that model or feature. (" + (e.message || "") + ")");
-  if (status === 429) return new Error("Rate limited by the API. Wait a minute and retry.");
-  if (status === 529 || status >= 500) return new Error("The Claude API is overloaded or unavailable right now. Retry shortly.");
-  if (e instanceof TypeError) return new Error("Couldn't reach api.anthropic.com (network/proxy blocked?). Try copy/paste mode.");
-  return e instanceof Error ? e : new Error(String(e));
+  if (e instanceof AIError) return e;
+  if (e instanceof TypeError) return new AIError("network", "anthropic", e.message);
+  const status = e?.status || 0;
+  const message = e?.error?.error?.message || e?.error?.message || e?.message || String(e);
+  return new AIError(classify(status, message), "anthropic", message, status);
 }
 
 /**
@@ -254,8 +303,8 @@ async function call({ apiKey, model, system, user, schema, tools, onProgress }) 
         params = { ...params, messages: [...params.messages, { role: "assistant", content: msg.content }] };
         continue;
       }
-      if (msg.stop_reason === "refusal") throw new Error("Claude declined this request" + (msg.stop_details?.explanation ? `: ${msg.stop_details.explanation}` : "."));
-      if (msg.stop_reason === "max_tokens") throw new Error("The response was cut off (too long). Try trimming the profile or JD.");
+      if (msg.stop_reason === "refusal") throw new AIError("safety", "anthropic", msg.stop_details?.explanation || "stop_reason: refusal");
+      if (msg.stop_reason === "max_tokens") throw new AIError("cutoff", "anthropic", "stop_reason: max_tokens");
       return msg.content.filter(b => b.type === "text").map(b => b.text).join("");
     }
     throw new Error("The request didn't finish after several continuation turns.");
@@ -288,25 +337,32 @@ export const PROVIDERS = {
 const PREFERRED = { gemini: [/flash/i, /pro/i], groq: [/gpt-oss-120b/, /gpt-oss/, /qwen/i, /llama/i], openrouter: [/gpt-oss/, /deepseek/i, /qwen/i, /llama/i, /gemini/i] };
 const rank = (provider, id) => { const i = (PREFERRED[provider] || []).findIndex(re => re.test(id)); return i < 0 ? 99 : i; };
 
-async function http(provider, url, opts = {}) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 240000);
-  let r;
-  try { r = await fetch(url, { ...opts, signal: ctl.signal }); }
-  catch (e) {
-    throw new Error(e.name === "AbortError" ? `${PROVIDERS[provider].label} took too long to answer. Try again or pick a smaller model.`
-      : `Couldn't reach ${PROVIDERS[provider].label}. Your network may block it (common on work networks); try another provider or copy/paste.`);
-  } finally { clearTimeout(timer); }
-  const text = await r.text();
-  let body = null; try { body = JSON.parse(text); } catch { /* non-JSON error page */ }
-  if (!r.ok) {
-    const msg = body?.error?.message || body?.message || text.slice(0, 160);
-    if (r.status === 401 || (r.status === 400 && /api.?key/i.test(msg))) throw new Error(`Invalid ${PROVIDERS[provider].label} API key. Check it in settings.`);
-    if (r.status === 403) throw new Error(`${PROVIDERS[provider].label} refused the request (403): ${msg}`);
-    if (r.status === 429) throw new Error(`${PROVIDERS[provider].label}'s free limit was reached. Wait a bit (limits reset daily), or switch provider in settings.`);
-    if (r.status >= 500) throw new Error(`${PROVIDERS[provider].label} is having trouble right now (${r.status}). Retry shortly.`);
-    throw new Error(`${PROVIDERS[provider].label} error ${r.status}: ${msg}`);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** fetch() with plain-language errors, and up to 2 automatic retries for temporary failures. */
+async function http(provider, url, opts = {}, onProgress) {
+  for (let attempt = 0; ; attempt++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 240000);
+    let r;
+    try { r = await fetch(url, { ...opts, signal: ctl.signal }); }
+    catch (e) { throw new AIError(e.name === "AbortError" ? "timeout" : "network", provider, e.message); }
+    finally { clearTimeout(timer); }
+    const text = await r.text();
+    let body = null; try { body = JSON.parse(text); } catch { /* non-JSON error page */ }
+    // some providers report errors inside a 200 response
+    const inBody = r.ok && body?.error && !body?.choices && !body?.candidates && !body?.models && !body?.data;
+    if (r.ok && !inBody) return body;
+    const status = inBody ? (body.error.code || 0) : r.status;
+    const msg = body?.error?.message || body?.error?.metadata?.raw || body?.message || text.slice(0, 300);
+    const kind = classify(+status || 0, msg);
+    if (["rate", "overloaded"].includes(kind) && attempt < 2) {
+      const wait = Math.min(20, +(r.headers.get("retry-after") || 0) || (attempt + 1) * 4);
+      onProgress?.(`${PROVIDERS[provider].label} is busy, retrying in ${wait}s…`);
+      await sleep(wait * 1000);
+      continue;
+    }
+    throw new AIError(kind, provider, msg, +status || 0);
   }
-  return body;
 }
 
 /** Models the key can use, best-suited first: [{id, label}]. */
@@ -337,12 +393,15 @@ async function chat(provider, key, model, system, user, json, onProgress) {
         method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }],
           generationConfig: { maxOutputTokens: 16384, temperature: 0.4, ...(json ? { responseMimeType: "application/json" } : {}) } }),
-      });
-      if (b.promptFeedback?.blockReason) throw new Error(`Gemini blocked the request (${b.promptFeedback.blockReason}).`);
+      }, onProgress);
+      if (b.promptFeedback?.blockReason) throw new AIError("safety", provider, `blockReason: ${b.promptFeedback.blockReason}`);
       const c = b.candidates?.[0];
-      if (c?.finishReason === "MAX_TOKENS") throw new Error("Gemini's reply was cut off (too long). Try a different Gemini model.");
-      if (c?.finishReason && !["STOP", "MAX_TOKENS"].includes(c.finishReason)) throw new Error(`Gemini stopped early (${c.finishReason}).`);
-      return (c?.content?.parts || []).map(p => p.text || "").join("");
+      if (c?.finishReason === "MAX_TOKENS") throw new AIError("cutoff", provider, "finishReason: MAX_TOKENS");
+      if (["SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"].includes(c?.finishReason)) throw new AIError("safety", provider, `finishReason: ${c.finishReason}`);
+      if (c?.finishReason && c.finishReason !== "STOP") throw new AIError("unknown", provider, `finishReason: ${c.finishReason}`);
+      const out = (c?.content?.parts || []).map(p => p.text || "").join("");
+      if (!out.trim()) throw new AIError("bad_reply", provider, "empty reply");
+      return out;
     }
     const url = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
     const headers = { "content-type": "application/json", authorization: `Bearer ${key}`,
@@ -351,11 +410,14 @@ async function chat(provider, key, model, system, user, json, onProgress) {
       model, temperature: 0.4, max_tokens: 8192,
       messages: [{ role: "system", content: system }, { role: "user", content: user }],
       ...(json && provider === "groq" ? { response_format: { type: "json_object" } } : {}),
-    }) });
+    }) }, onProgress);
     const c = b.choices?.[0];
-    if (!c) throw new Error(`${PROVIDERS[provider].label} returned no answer${b.error?.message ? `: ${b.error.message}` : "."}`);
-    if (c.finish_reason === "length") throw new Error(`The reply was cut off (too long for this model). Try a model with a bigger context in settings.`);
-    return c.message?.content || "";
+    if (!c) throw new AIError("bad_reply", provider, "no choices in the reply");
+    if (c.finish_reason === "length") throw new AIError("cutoff", provider, "finish_reason: length");
+    if (c.finish_reason === "content_filter") throw new AIError("safety", provider, "finish_reason: content_filter");
+    if (c.error) throw new AIError(classify(c.error.code || 0, c.error.message), provider, c.error.message);
+    if (!(c.message?.content || "").trim()) throw new AIError("bad_reply", provider, "empty reply");
+    return c.message.content;
   } finally { clearInterval(tick); }
 }
 
@@ -369,28 +431,24 @@ const modelOf = s => (s.models || {})[s.provider || "anthropic"] || (s.provider 
 async function generate(settings, system, user, schema, onProgress) {
   const p = settings.provider || "anthropic", key = activeKey(settings), model = modelOf(settings);
   if (p === "anthropic") return call({ apiKey: key, model, system, user, schema, onProgress });
-  if (!model) throw new Error(`Pick a ${PROVIDERS[p].label} model in settings first.`);
+  if (!model) throw new AIError("model", p, "No model selected in settings.");
   return chat(p, key, model, system, schema ? user + SHAPE_NOTE(schema) : user, !!schema, onProgress);
 }
 
-export async function apiTailor(settings, db, job, onProgress) {
-  return parseResult(await generate(settings, RULES, tailorPrompt(db, job), RESULT_SCHEMA, onProgress));
+/** Generate, then parse; an unreadable reply becomes a "bad_reply" AIError (the parsers' messages are worded for copy/paste). */
+async function run(settings, system, user, schema, parse, onProgress) {
+  const text = await generate(settings, system, user, schema, onProgress);
+  try { return parse(text); }
+  catch (e) { throw new AIError("bad_reply", settings.provider || "anthropic", e.message); }
 }
-export async function apiRevise(settings, db, item, feedback, onProgress) {
-  return parseResult(await generate(settings, RULES, revisePrompt(db, item, feedback), RESULT_SCHEMA, onProgress));
-}
-export async function apiRefine(settings, db, item, report, onProgress) {
-  return parseResult(await generate(settings, RULES, refinePrompt(db, item, report), RESULT_SCHEMA, onProgress));
-}
-export async function apiProfile(settings, db, pasted, onProgress) {
-  return parseProfile(await generate(settings, PROFILE_RULES, profilePrompt(db, pasted), null, onProgress));
-}
-export async function apiCover(settings, db, item, opts, onProgress) {
-  return parseCover(await generate(settings, COVER_RULES, coverPrompt(db, item, opts), COVER_SCHEMA, onProgress));
-}
-export async function apiInterview(settings, db, item, opts, onProgress) {
-  return parseInterview(await generate(settings, PREP_RULES, interviewPrompt(db, item, opts), PREP_SCHEMA, onProgress));
-}
+export const apiTailor = (s, db, job, p) => run(s, RULES, tailorPrompt(db, job), RESULT_SCHEMA, parseResult, p);
+export const apiRevise = (s, db, item, fb, p) => run(s, RULES, revisePrompt(db, item, fb), RESULT_SCHEMA, parseResult, p);
+export const apiRefine = (s, db, item, report, p) => run(s, RULES, refinePrompt(db, item, report), RESULT_SCHEMA, parseResult, p);
+export const apiProfile = (s, db, pasted, p) => run(s, PROFILE_RULES, profilePrompt(db, pasted), null, parseProfile, p);
+export const apiCover = (s, db, item, opts, p) => run(s, COVER_RULES, coverPrompt(db, item, opts), COVER_SCHEMA, parseCover, p);
+export const apiInterview = (s, db, item, opts, p) => run(s, PREP_RULES, interviewPrompt(db, item, opts), PREP_SCHEMA, parseInterview, p);
+export const apiOutreach = (s, db, item, opts, p) => run(s, OUTREACH_RULES, outreachPrompt(db, item, opts), OUTREACH_SCHEMA, parseOutreach, p);
+export const apiFit = (s, db, job, p) => run(s, FIT_RULES, fitPrompt(db, job), FIT_SCHEMA, parseFit, p);
 
 // ---------------------------------------------------------------- interview prep
 
@@ -624,3 +682,115 @@ export async function apiTest(provider, key, model) {
   try { await c.models.retrieve(model || MODELS[0][0]); return listModels(provider, key); }
   catch (e) { throw explain(e); }
 }
+
+// ---------------------------------------------------------------- shared JSON reply reader (copy/paste + API)
+function readJson(text, what) {
+  let t = String(text || "").trim();
+  if (!t) throw new Error("Paste the chatbot's reply first.");
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)(```|$)/);
+  if (fence) t = fence[1];
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("No JSON found. Copy the reply with the copy button on its code block.");
+  t = t.slice(a, t.lastIndexOf("}") + 1 || undefined);
+  try { return JSON.parse(t); } catch { /* try a repair */ }
+  try { return JSON.parse(t.replace(/,\s*([}\]])/g, "$1")); }
+  catch { throw new Error(`The ${what} reply looks cut off or invalid. Ask the chatbot: "Please resend the complete JSON in one code block".`); }
+}
+
+// ---------------------------------------------------------------- outreach messages
+
+export const OUTREACH_TYPES = {
+  recruiter: { label: "Recruiter / hiring manager", icon: "💼", words: [90, 160], email: true,
+    brief: "A short, direct message to a recruiter or hiring manager about this role (LinkedIn InMail or email)." },
+  referral: { label: "Referral request", icon: "🤝", words: [80, 140], email: true,
+    brief: "Ask someone who works at the company for a referral or a quick chat. Make it easy to say yes; never pushy." },
+  connect: { label: "LinkedIn connection note", icon: "🔗", chars: 300, email: false,
+    brief: "A LinkedIn connection request note. HARD LIMIT: 300 characters including spaces (aim for 200-280)." },
+  followup: { label: "Follow-up after applying", icon: "⏰", words: [70, 130], email: true,
+    brief: "A polite follow-up about the application status, 1-2 weeks after applying. Restate fit in one line." },
+  thankyou: { label: "Thank-you after interview", icon: "🙏", words: [100, 180], email: true,
+    brief: "A thank-you note within 24 hours of the interview. Reference something specific discussed, reinforce one strength." },
+};
+
+const OUTREACH_RULES = `You write job-search outreach messages that real people answer.
+- Use ONLY facts from the candidate's profile and tailored resume, and only what the job posting or the candidate's notes say about the company or people. Never invent mutual connections, conversations, or achievements.
+- Specific beats generic: name the role, one concrete relevant result (with a real number if available), and a clear, low-effort ask.
+- Natural and human: no flattery, no cliches ("I hope this finds you well", "passionate", "rockstar"), no placeholders like [Name]. If the recipient's name is unknown, use a neutral greeting ("Hi there," / "Hello,").
+- Respect the requested length strictly.
+- subject: an email subject line (empty for LinkedIn connection notes). body: the full message, including greeting and sign-off with the candidate's first name. short_version: an alternative under 300 characters for LinkedIn or text.`;
+
+export const OUTREACH_SCHEMA = obj({ subject: str, body: str, short_version: str });
+
+export function outreachPrompt(db, item, opts = {}) {
+  const T = OUTREACH_TYPES[opts.type] || OUTREACH_TYPES.recruiter;
+  const len = T.chars ? `at most ${T.chars} characters` : `${T.words[0]}-${T.words[1]} words`;
+  const a = item.app || {};
+  return `${profileBlock(db)}
+
+<tailored_resume>
+${JSON.stringify(item.resume)}
+</tailored_resume>
+
+<job_description>
+${trimJd(item.jd)}
+</job_description>
+
+Message type: ${T.label}. ${T.brief}
+Length: ${len}.
+Company: ${item.company || "(see job description)"} · Role: ${item.role || item.keywords?.job_title || "(see job description)"}
+Recipient: ${opts.recipient || "(name unknown)"}${opts.relation ? ` · Relationship / context: ${opts.relation}` : ""}
+${a.appliedAt ? `Applied on: ${a.appliedAt}\n` : ""}${a.interviewAt ? `Interview: ${a.interviewAt}\n` : ""}${opts.notes ? `Candidate's notes (use these, don't embellish): ${opts.notes}\n` : ""}
+Write the message.`;
+}
+
+export function copyPasteOutreach(user) {
+  return `${OUTREACH_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(OUTREACH_SCHEMA))}`;
+}
+export function parseOutreach(text) {
+  const r = readJson(text, "message");
+  if (!r.body || typeof r.body !== "string") throw new Error("This JSON doesn't contain a message. Make sure you pasted the reply to the outreach prompt.");
+  return { subject: r.subject || "", body: r.body.trim(), short_version: (r.short_version || "").trim() };
+}
+export const describeOutreach = m => `Message: ${m.body.split(/\s+/).filter(Boolean).length} words, ${m.body.length} characters${m.subject ? `, subject "${m.subject}"` : ""}.`;
+
+// ---------------------------------------------------------------- fit check
+
+export const VERDICTS = ["Strong fit", "Good fit", "Stretch", "Long shot"];
+
+const FIT_RULES = `You are a candid, experienced recruiter. Judge how well this candidate fits this job, before they apply.
+- Be honest and calibrated. Don't inflate: a good friend tells you when a job is a long shot. Base everything on the profile's real evidence.
+- score: 0-100 likelihood of passing a recruiter screen. verdict: exactly one of "Strong fit" (80+), "Good fit" (60-79), "Stretch" (40-59), "Long shot" (<40).
+- summary: 2 sentences. strengths: 3-5 specific matches with evidence. gaps: each requirement the candidate is missing or weak on, with severity "must-have" or "nice-to-have" and a one-line honest way to close or address it.
+- dealbreakers: hard requirements clearly not met (e.g. required license, clearance, years far below the minimum, required location or work authorization if stated). Empty if none.
+- recommendation: one sentence (apply now / apply and address X / build Y first / skip).
+- tailoring_tips: 2-4 concrete things to emphasize in the resume for this job.`;
+
+export const FIT_SCHEMA = obj({
+  score: { type: "integer" }, verdict: str, summary: str, strengths: strs,
+  gaps: { type: "array", items: obj({ requirement: str, severity: str, how_to_address: str }) },
+  dealbreakers: strs, recommendation: str, tailoring_tips: strs,
+});
+
+export function fitPrompt(db, job) {
+  return `${profileBlock(db)}
+
+<job_description>
+${trimJd(job.jd)}
+</job_description>
+${job.role ? `\nRole: ${job.role}` : ""}${job.company ? `\nCompany: ${job.company}` : ""}
+
+Assess the candidate's fit for this job.`;
+}
+export function copyPasteFit(user) {
+  return `${FIT_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(FIT_SCHEMA))}`;
+}
+export function parseFit(text) {
+  const r = readJson(text, "fit check");
+  const score = Math.max(0, Math.min(100, Math.round(+r.score)));
+  if (!Number.isFinite(score) || !r.summary) throw new Error("This JSON doesn't contain a fit check. Make sure you pasted the reply to the fit check prompt.");
+  const verdict = VERDICTS.find(v => v.toLowerCase() === String(r.verdict || "").toLowerCase()) || (score >= 80 ? VERDICTS[0] : score >= 60 ? VERDICTS[1] : score >= 40 ? VERDICTS[2] : VERDICTS[3]);
+  return { score, verdict, summary: r.summary, strengths: r.strengths || [], dealbreakers: r.dealbreakers || [], recommendation: r.recommendation || "", tailoring_tips: r.tailoring_tips || [],
+    gaps: (r.gaps || []).map(g => typeof g === "string" ? { requirement: g, severity: "nice-to-have", how_to_address: "" }
+      : { requirement: g.requirement || "", severity: /must/i.test(g.severity) ? "must-have" : "nice-to-have", how_to_address: g.how_to_address || "" }).filter(g => g.requirement) };
+}
+export const describeFit = f => `Fit check: ${f.score}/100 (${f.verdict}), ${f.strengths.length} strengths, ${f.gaps.length} gaps${f.dealbreakers.length ? `, ${f.dealbreakers.length} possible deal-breaker${f.dealbreakers.length > 1 ? "s" : ""}` : ""}.`;

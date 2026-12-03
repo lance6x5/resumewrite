@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.8.0">
-<link rel="stylesheet" href="fx.css?v=1.8.0">
-<link rel="stylesheet" href="features.css?v=1.8.0">
+<link rel="stylesheet" href="app.css?v=1.9.0">
+<link rel="stylesheet" href="fx.css?v=1.9.0">
+<link rel="stylesheet" href="features.css?v=1.9.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.8.0"></script>
+<script type="module" src="js/app.js?v=1.9.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -150,8 +150,12 @@
             </div>
             <div class="gen-row">
               <button class="btn primary lg glow" id="btn-gen">✨ Generate tailored resume</button>
+              <button class="btn lg" id="btn-fit" title="See how well you match before tailoring">🎯 Check my fit first</button>
               <span class="hint" id="gen-hint"></span>
             </div>
+            <div class="quick-fit" id="quick-fit" hidden></div>
+            <div class="task" id="task-fit"></div>
+            <div class="fit-card" id="fit-result" hidden></div>
             <div class="task" id="task-gen"></div>
           </div>
           <details class="card fold">
@@ -209,6 +213,7 @@
             <button data-l="resume" class="active">📄 Resume</button>
             <button data-l="cover">✉️ Cover letter</button>
             <button data-l="prep">🎤 Interview prep</button>
+            <button data-l="outreach">📨 Outreach</button>
             <button data-l="app">📋 Application <i class="ltab-dot" id="ltab-app-dot" hidden></i></button>
           </div>
           <div class="card" data-lpane="resume">
@@ -280,6 +285,32 @@
                 <button class="btn" id="btn-prep-txt">⬇ Text</button>
                 <button class="btn ghost" id="btn-prep-copy">📋 Copy all</button>
               </div>
+            </div>
+          </div>
+          <div class="card outreach-card" id="outreach-card" data-lpane="outreach" hidden>
+            <div class="card-h"><span class="ci">📨</span><div style="flex:1"><h2>Outreach messages</h2><p class="sub">Messages people actually answer, written from your resume for this job. Copy, email, then log it as sent.</p></div></div>
+            <label>Message</label>
+            <div class="otypes" id="or-type"></div>
+            <div class="f5">
+              <div class="w3"><label for="or-recipient">Recipient <span class="hint">(optional)</span></label><input type="text" id="or-recipient" placeholder="e.g. Sam Lee, Engineering Manager"></div>
+              <div class="w3"><label for="or-relation">How you know them <span class="hint">(optional)</span></label><input type="text" id="or-relation" placeholder="e.g. former colleague at Acme; met at PyData"></div>
+              <div class="w6"><label for="or-notes">Notes <span class="hint" id="or-notes-hint">(optional)</span></label><textarea id="or-notes" rows="2" placeholder="Anything to mention: what you discussed, a shared interest, a recent project…"></textarea></div>
+            </div>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-outreach">✨ Write message</button><span class="hint" id="or-hint"></span></div>
+            <div class="task" id="task-outreach"></div>
+            <div id="or-result" hidden>
+              <div id="or-subject-row"><label for="or-subject" style="margin-top:16px">Subject</label><input type="text" id="or-subject"></div>
+              <label for="or-body" style="margin-top:12px">Message <span class="hint counter" id="or-count"></span></label>
+              <textarea id="or-body" rows="9"></textarea>
+              <div id="or-short-row"><label for="or-short" style="margin-top:12px">Short version <span class="hint">for LinkedIn or text</span> <span class="hint counter" id="or-short-count"></span></label>
+                <textarea id="or-short" rows="3"></textarea></div>
+              <div class="row" style="margin-top:12px">
+                <button class="btn primary" id="btn-or-copy">📋 Copy message</button>
+                <button class="btn" id="btn-or-short">📋 Copy short version</button>
+                <a class="btn" id="btn-or-mail" href="#">✉️ Open in email</a>
+                <button class="btn ghost" id="btn-or-log">✓ Log as sent</button>
+              </div>
+              <p class="hint" id="or-sent"></p>
             </div>
           </div>
           <div class="card app-card" id="app-card" data-lpane="app" hidden>

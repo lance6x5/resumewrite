@@ -12,6 +12,28 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-02
+### Added
+- **Fit check** on the Target Job page, before tailoring: an instant, free keyword estimate of how much
+  of the posting your profile already covers, and an AI fit check with an honest score and verdict
+  (Strong fit, Good fit, Stretch, Long shot), strengths, gaps by severity, possible deal-breakers,
+  a recommendation, and tips. The tips are passed to tailoring, and the score shows on the tracker.
+- **Outreach messages** (new Outreach tab): recruiter or hiring manager message, referral request,
+  LinkedIn connection note (with a 300-character counter), follow-up after applying, and thank-you
+  after the interview. Copy, open in email, or "Log as sent" to record it on the application
+  timeline (logging a follow-up schedules the next one).
+- **Clear provider errors with one-click fixes.** Out of credit, free limit used up, rate limits,
+  overload, invalid key, missing permission, retired model, too much text, safety blocks, network
+  blocks, and unreadable replies are each explained in plain language, with the right actions:
+  Add credit (opens the provider's billing page), Continue with copy/paste (reruns the same task
+  through your chatbot), Switch provider or model, or Try again.
+- Temporary errors (rate limits, overloads) are retried automatically, up to twice, with a short wait.
+### Changed
+- If the optional auto-improve pass fails, Generate keeps the first resume instead of failing.
+### Fixed
+- Cancelling a copy/paste window could leave its button (Generate, Revise, and others) disabled
+  in some browsers.
+
 ## [1.8.0] - 2026-12-02
 ### Added
 - **Application tracker**: a board with Saved, Applied, Interviewing, Offer, and Closed columns. Drag cards
@@ -129,7 +151,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/lance6x5/resumewrite/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/lance6x5/resumewrite/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/lance6x5/resumewrite/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/lance6x5/resumewrite/compare/v1.5.0...v1.6.0

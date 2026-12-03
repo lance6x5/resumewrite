@@ -1,11 +1,11 @@
-import * as store from "./store.js?v=1.8.0";
-import { extractText } from "./extract.js?v=1.8.0";
-import { renderAll, renderCover, buildPrepDocx } from "./render.js?v=1.8.0";
-import { scoreResume } from "./ats.js?v=1.8.0";
-import * as ai from "./ai.js?v=1.8.0";
-import { SAMPLE } from "./sample.js?v=1.8.0";
-import * as fx from "./fx.js?v=1.8.0";
-import { VERSION, RELEASED } from "./version.js?v=1.8.0";
+import * as store from "./store.js?v=1.9.0";
+import { extractText } from "./extract.js?v=1.9.0";
+import { renderAll, renderCover, buildPrepDocx } from "./render.js?v=1.9.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.9.0";
+import * as ai from "./ai.js?v=1.9.0";
+import { SAMPLE } from "./sample.js?v=1.9.0";
+import * as fx from "./fx.js?v=1.9.0";
+import { VERSION, RELEASED } from "./version.js?v=1.9.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -23,6 +23,9 @@ function toast(msg, err = false) {
 function persist() { try { store.save(db); } catch (e) { toast(e.message, true); } }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const hasKey = () => !!ai.activeKey(db.settings);
+// "Continue with copy/paste" after an API error reruns an action with this flag set (read synchronously at the start)
+const useKey = () => hasKey() && !state.forceCopy;
+const again = sel => force => { state.forceCopy = force; try { $(sel).click(); } finally { state.forceCopy = false; } };
 const item = id => db.resumes.find(r => r.id === (id ?? state.id));
 const scoreClass = s => s >= 80 ? "good" : s >= 60 ? "mid" : "bad";
 const profileEmpty = () => db.profile.trim() === store.PROFILE_TEMPLATE.trim() && !db.uploads.length;
@@ -53,6 +56,8 @@ const STAGES = {
   profile: ["Reading your files", "Organizing your history", "Saving your profile"],
   cover: ["Reading the job", "Picking your best proof points", "Writing your letter"],
   prep: ["Reading the job", "Predicting questions", "Drafting STAR answers"],
+  fit: ["Reading the job", "Comparing with your profile", "Weighing the gaps"],
+  outreach: ["Reading the job", "Finding your hook", "Writing the message"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -81,8 +86,22 @@ function task(sel, kind = "tailor") {
     status: l => { $("[data-sub]", box).textContent = l; if (/^Writing/.test(l)) go(stages.length - 2); },
     done: l => { stop(); lis.forEach(li => li.className = "done"); bar.style.width = "100%"; box.classList.add("ok");
       $("[data-l]", box).textContent = l; $("[data-sub]", box).textContent = ""; },
-    fail: e => { stop(); box.classList.add("bad"); $("[data-l]", box).textContent = "Something went wrong";
-      $("[data-sub]", box).textContent = e?.message || String(e); pre.textContent += (pre.textContent ? "\n\n" : "") + (e?.message || e); },
+    // rerun(forceCopy): runs the same action again, through copy/paste when forceCopy is true
+    fail: (e, rerun) => {
+      stop(); box.classList.add("bad");
+      const isAI = e instanceof ai.AIError;
+      $("[data-l]", box).textContent = isAI ? e.title : "Something went wrong";
+      $("[data-sub]", box).textContent = isAI ? e.help : (e?.message || String(e));
+      pre.textContent += (pre.textContent ? "\n\n" : "") + (isAI ? `${e.kind}${e.status ? ` (HTTP ${e.status})` : ""}: ${e.detail || e.title}` : (e?.message || e));
+      if (!isAI || !rerun) return;
+      const acts = [];
+      if (e.kind === "credits" && e.billingUrl) acts.push(`<a class="btn small primary" href="${e.billingUrl}" target="_blank" rel="noopener">💳 Add credit ↗</a>`);
+      acts.push(`<button class="btn small ${e.kind === "credits" ? "" : "primary"}" data-act="copy">💬 Continue with copy/paste</button>`);
+      if (e.retryable) acts.push(`<button class="btn small" data-act="retry">↻ Try again</button>`);
+      if (["credits", "quota", "auth", "permission", "model", "too_long", "network", "cutoff"].includes(e.kind)) acts.push(`<button class="btn small ghost" data-act="settings">⚙ Switch provider or model</button>`);
+      $(".tr-steps", box).insertAdjacentHTML("afterend", `<div class="err-acts">${acts.join("")}</div>`);
+      $$("[data-act]", box).forEach(b => b.onclick = () => b.dataset.act === "settings" ? openSettings() : rerun(b.dataset.act === "copy"));
+    },
     hide: () => { stop(); box.className = "task"; },
   };
 }
@@ -93,6 +112,7 @@ function show(view) {
   $$("section.view").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
   $("#btn-tracker").classList.toggle("active", view === "tracker");
   if (view === "tracker") paintTracker();
+  if (view === "job") paintQuickFit();
   window.scrollTo({ top: 0 });
 }
 // check marks on finished steps
@@ -256,7 +276,6 @@ function exchange(title, build, parse, describe, liteable = true) {
   $("#cp-lite-row").hidden = !liteable;
   lite.checked = !!db.settings.lite;
   lite.onchange = () => { db.settings.lite = lite.checked; persist(); setPrompt(); };
-  $("#cp-to-key").onclick = e => { e.preventDefault(); dlg.close(); openSettings(); setTimeout(() => $("#s-key").focus(), 50); };
   $("#cp-title").textContent = title; reply.value = "";
   let parsed = null, copied = false;
   [1, 2, 3].forEach(n => step(n, false));
@@ -305,9 +324,21 @@ function exchange(title, build, parse, describe, liteable = true) {
 
   validate();
   dlg.showModal();
+  // settle exactly once. Cancelling is handled explicitly (✕, Esc, "add an API key") rather than only through the
+  // dialog's close event, which some browsers don't deliver reliably; otherwise the calling button stays disabled.
   return new Promise((resolve, reject) => {
-    apply.onclick = () => { if (!parsed) return; cleanup(); dlg.onclose = null; dlg.close(); resolve(parsed); };
-    dlg.onclose = () => { cleanup(); reject(new Error("cancelled")); };
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return; settled = true;
+      cleanup(); dlg.onclose = dlg.oncancel = null;
+      if (dlg.open) dlg.close();
+      ok ? resolve(parsed) : reject(new Error("cancelled"));
+    };
+    apply.onclick = () => { if (parsed) finish(true); };
+    $("[data-close]", dlg).onclick = () => finish(false);
+    dlg.oncancel = () => finish(false);   // Esc key
+    dlg.onclose = () => finish(false);    // any other close
+    $("#cp-to-key").onclick = e => { e.preventDefault(); finish(false); openSettings(); setTimeout(() => $("#s-key").focus(), 50); };
   });
 }
 
@@ -349,17 +380,17 @@ $("#btn-build").onclick = async () => {
   const pasted = $("#pasted").value.trim();
   if (!pasted && !db.uploads.length) return toast("Upload a resume or paste some info first", true);
   const btn = $("#btn-build"); btn.disabled = true;
-  const t = hasKey() ? task("#task-profile", "profile") : null;
+  const auto = useKey(), t = auto ? task("#task-profile", "profile") : null;
   try {
     let profile;
-    if (hasKey()) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
+    if (auto) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
     else profile = await exchange("Build your profile with a chatbot", () => ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile, false);
     if (pasted) db.uploads.push({ name: `Pasted text (${new Date().toLocaleDateString()})`, text: pasted });
     db.uploads.forEach(u => u.merged = true); // now part of the profile; left out of later prompts
     db.profile = profile; db.settings.welcomed = true; persist(); paintProfile(); $("#pasted").value = "";
     t?.done("Profile updated. Review it on the right.");
     toast("Profile updated. Review it on the right.");
-  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-build")) : toast(e.message, true); } }
   btn.disabled = false;
 };
 
@@ -381,31 +412,35 @@ $("#btn-gen").onclick = async () => {
   const job = { company: $("#j-company").value.trim(), role: $("#j-role").value.trim(), jd: $("#j-jd").value.trim(),
                 url: $("#j-url").value.trim(), max_pages: +$("#j-pages").value, notes: $("#j-notes").value.trim() };
   if (!job.jd && !job.url && !job.role) return toast("Add a job description, URL, or role title", true);
-  if (!job.jd && job.url && !(hasKey() && db.settings.provider === "anthropic")) return toast("Paste the job description text. (Reading a posting from a URL needs a Claude API key.)", true);
+  if (!job.jd && job.url && !(useKey() && db.settings.provider === "anthropic")) return toast("Paste the job description text. (Reading a posting from a URL needs a Claude API key.)", true);
   if (profileEmpty() && !confirm("Your profile is still empty, so the AI will have nothing to work from. Continue anyway?")) return show("profile");
   const btn = $("#btn-gen"); btn.disabled = true;
-  const t = hasKey() ? task("#task-gen") : null;
+  const auto = useKey(), t = auto ? task("#task-gen") : null;
   try {
     if (!job.jd && job.url) { t.label("Reading job posting"); job.jd = await ai.apiFetchJd(db.settings, job.url, m => t.status(m)); t.log("Job description fetched."); }
+    const fit = state.fit?.key === jdKey(job.jd) ? state.fit.data : null;
+    if (fit?.tailoring_tips?.length) job.notes = [job.notes, `From the fit check, emphasize: ${fit.tailoring_tips.join("; ")}`].filter(Boolean).join("\n");
     const title = [job.role || "Target role", job.company].filter(Boolean).join(" at ");
     const it = { id: store.newId(), title, company: job.company, role: job.role, created: Date.now(),
-                 app: { status: "saved", link: job.url || "", history: [{ status: "saved", at: Date.now() }] },
+                 app: { status: "saved", link: job.url || "", history: [{ status: "saved", at: Date.now() }] }, fit,
                  jd: job.jd ? `# ${title}\n\n${job.jd}` : `# ${title}\n\n> No job description provided; tailored from typical requirements for this role.` };
     let result;
-    if (hasKey()) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
+    if (auto) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
     else result = await exchange("Tailor with a chatbot", lite => ai.copyPasteText("tailor", ai.tailorPrompt(db, job, lite), lite), ai.parseResult, ai.describeResult);
     const s = await finalize(it, result, t);
-    if (hasKey() && db.settings.autoRefine && (s.score < 80 || (s.mustPct ?? 100) < 90)) {
+    if (auto && db.settings.autoRefine && (s.score < 80 || (s.mustPct ?? 100) < 90)) {
       t.label("Improving ATS coverage"); t.log("Score under target, so running one improvement pass…");
       const before = { ...it };
-      const s2 = await finalize(it, await ai.apiRefine(db.settings, db, it, s.report, m => t.status(m)), t);
-      if (s2.score < s.score) { Object.assign(it, before); t.log("Kept the first version (it scored higher)."); }
+      try {
+        const s2 = await finalize(it, await ai.apiRefine(db.settings, db, it, s.report, m => t.status(m)), t);
+        if (s2.score < s.score) { Object.assign(it, before); t.log("Kept the first version (it scored higher)."); }
+      } catch (e) { Object.assign(it, before); t.log(`Improvement pass skipped (${e.title || e.message}). Kept the first version.`); }
     }
     db.resumes.unshift(it); persist(); paintHistory();
     t?.done("Your tailored resume is ready");
     state.celebrate = true;
     openItem(it.id);
-  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-gen")) : toast(e.message, true); } }
   btn.disabled = false;
 };
 
@@ -479,7 +514,7 @@ async function openItem(id, tab = "resume") {
   state.id = id; state.resume = structuredClone(it.resume);
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
-  paintReview(it); buildEditor(); paintCover(it); paintPrep(it); paintApp(it);
+  paintReview(it); buildEditor(); paintCover(it); paintPrep(it); paintOutreach(it); paintApp(it);
   selectLeft(tab);
   // celebrate a freshly generated strong match
   if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.confetti(), 450); }
@@ -516,17 +551,17 @@ $("#btn-rev").onclick = async () => {
   if (!fb) return toast("Write some feedback or answers first", true);
   it.resume = structuredClone(state.resume); // include unsaved edits
   const btn = $("#btn-rev"); btn.disabled = true;
-  const t = hasKey() ? task("#task-rev", "revise") : null;
+  const auto = useKey(), t = auto ? task("#task-rev", "revise") : null;
   try {
     let result;
-    if (hasKey()) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
+    if (auto) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
     else result = await exchange("Revise with a chatbot", lite => ai.copyPasteText("revise", ai.revisePrompt(db, it, fb, lite), lite), ai.parseResult, ai.describeResult);
     await finalize(it, result, t);
     persist(); paintHistory(); $("#feedback").value = "";
     t?.done("Revised");
     state.celebrate = true;
     openItem(it.id);
-  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-rev")) : toast(e.message, true); } }
   btn.disabled = false;
 };
 
@@ -568,17 +603,17 @@ $("#btn-cover").onclick = async () => {
   it.resume = structuredClone(state.resume); // write from the resume as currently edited
   if (it.cover?.letter && !confirm("Rewrite the cover letter? The current letter (including your edits) will be replaced.")) return;
   const opts = coverOpts(), btn = $("#btn-cover"); btn.disabled = true;
-  const t = hasKey() ? task("#task-cover", "cover") : null;
+  const auto = useKey(), t = auto ? task("#task-cover", "cover") : null;
   try {
     let letter;
-    if (hasKey()) { t.label("Writing your cover letter"); letter = await ai.apiCover(db.settings, db, it, opts, m => t.status(m)); }
+    if (auto) { t.label("Writing your cover letter"); letter = await ai.apiCover(db.settings, db, it, opts, m => t.status(m)); }
     else letter = await exchange("Write a cover letter with a chatbot", () => ai.copyPasteCover(ai.coverPrompt(db, it, opts)), ai.parseCover, ai.describeCover, false);
     if (!letter.signature) letter.signature = it.resume.name || "";
     it.cover = { letter, opts, updated: Date.now() }; it.modified = Date.now();
     persist(); t?.done("Your cover letter is ready");
     await paintCover(it); selectPane("cover");
     $("#cover-card").scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-cover")) : toast(e.message, true); } }
   btn.disabled = false;
 };
 $("#btn-cover-save").onclick = async () => {
@@ -604,7 +639,7 @@ $("#btn-cover-copy").onclick = async () => {
 function selectLeft(l) {
   $$("#ltabs button").forEach(b => b.classList.toggle("active", b.dataset.l === l));
   $$("[data-lpane]").forEach(c => c.hidden = c.dataset.lpane !== l);
-  selectPane({ cover: "cover", prep: "jd", app: "jd" }[l] || "preview"); // matching reference on the right
+  selectPane({ cover: "cover", prep: "jd", outreach: "jd", app: "jd" }[l] || "preview"); // matching reference on the right
 }
 $$("#ltabs button").forEach(b => b.onclick = () => selectLeft(b.dataset.l));
 
@@ -699,6 +734,7 @@ function paintTracker() {
   const card = r => {
     const a = appOf(r), meta = [];
     if (followDue(r)) meta.push(`<span class="tag-due">⏰ Follow up</span>`);
+    if (r.fit) meta.push(`<span class="hint">🎯 ${r.fit.score} fit</span>`);
     if (a.interviewAt && new Date(a.interviewAt) > new Date()) meta.push(`<span class="tag-int">🎤 ${niceDateTime(a.interviewAt)}</span>`);
     if (a.appliedAt && a.status === "applied") meta.push(`<span class="hint">Applied ${daysSince(a.appliedAt) === 0 ? "today" : daysSince(a.appliedAt) + "d ago"}</span>`);
     if (["rejected", "withdrawn"].includes(a.status)) meta.push(`<span class="hint">${STATUS_LABEL[a.status]}</span>`);
@@ -794,14 +830,14 @@ $("#btn-prep").onclick = async () => {
   const worked = it.prep && (Object.values(it.prep.practiced || {}).some(Boolean) || Object.values(it.prep.notes || {}).some(Boolean));
   if (worked && !confirm("Regenerate the questions? Your practiced marks and notes for the current questions will be cleared.")) return;
   const btn = $("#btn-prep"); btn.disabled = true;
-  const t = hasKey() ? task("#task-prep", "prep") : null;
+  const auto = useKey(), t = auto ? task("#task-prep", "prep") : null;
   try {
     let data;
-    if (hasKey()) { t.label("Preparing your interview kit"); data = await ai.apiInterview(db.settings, db, it, opts, m => t.status(m)); }
+    if (auto) { t.label("Preparing your interview kit"); data = await ai.apiInterview(db.settings, db, it, opts, m => t.status(m)); }
     else data = await exchange("Prepare for the interview with a chatbot", () => ai.copyPasteInterview(ai.interviewPrompt(db, it, opts)), ai.parseInterview, ai.describeInterview, false);
     it.prep = { data, opts, practiced: {}, notes: {}, updated: Date.now() }; it.modified = Date.now();
     persist(); t?.done("Your interview kit is ready"); prepFilter = "All"; paintPrep(it);
-  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e) : toast(e.message, true); } }
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-prep")) : toast(e.message, true); } }
   btn.disabled = false;
 };
 $("#btn-prep-docx").onclick = async () => { const it = item(); if (!it?.prep) return; saveBlob(await buildPrepDocx(it.title, it.prep.data, it.prep), "Interview_Prep.docx"); };
@@ -809,6 +845,130 @@ $("#btn-prep-txt").onclick = () => { const it = item(); if (!it?.prep) return; s
 $("#btn-prep-copy").onclick = async () => {
   const it = item(); if (!it?.prep) return;
   try { await navigator.clipboard.writeText(ai.interviewToText(it.prep.data, it, it.prep)); toast("Interview kit copied"); } catch { toast("Your browser blocked the clipboard. Use Download instead.", true); }
+};
+
+// ------------------------------------------------------------ fit check (job page)
+const jdKey = jd => `${(jd || "").trim().length}:${(jd || "").trim().slice(0, 160)}`;
+const profileText = () => [db.profile, ...db.uploads.filter(u => !u.merged).map(u => u.text)].join("\n");
+const currentJob = () => ({ company: $("#j-company").value.trim(), role: $("#j-role").value.trim(), jd: $("#j-jd").value.trim() });
+function paintQuickFit() {
+  const jd = $("#j-jd").value.trim(), box = $("#quick-fit");
+  if (jd.length < 120 || profileEmpty()) { box.hidden = true; return; }
+  const m = matchTerms(jd, profileText());
+  box.hidden = false;
+  box.innerHTML = `<div class="qf-h"><span class="mini ${scoreClass(m.pct)}" style="--p:${m.pct}"><b>${m.pct}</b></span>
+      <div><b>Quick estimate (no AI): your profile already mentions ${m.pct}% of this posting's key terms</b>
+      <div class="hint">A rough keyword check. Use <b>Check my fit first</b> for an honest assessment of experience, seniority, and gaps.</div></div></div>
+    <div class="kw-chips">${m.found.slice(0, 14).map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${m.missing.slice(0, 10).map((k, i) => `<span class="kw miss" style="--i:${i + 14}">${esc(k)}</span>`).join("")}</div>`;
+  if (state.fit && state.fit.key !== jdKey(jd)) $("#fit-result").hidden = true; // result belongs to a different posting
+}
+let qfTimer;
+$("#j-jd").addEventListener("input", () => { clearTimeout(qfTimer); qfTimer = setTimeout(paintQuickFit, 350); });
+function paintFit(f) {
+  const box = $("#fit-result"), cls = { "Strong fit": "good", "Good fit": "good", "Stretch": "mid", "Long shot": "bad" }[f.verdict] || "mid";
+  const list = (xs, icon) => xs.map(x => `<li>${icon ? icon + " " : ""}${esc(x)}</li>`).join("");
+  box.hidden = false;
+  box.innerHTML = `<div class="fit-top"><div class="ring-wrap" id="fit-ring">${ring(f.score)}</div>
+      <div><span class="verdict ${cls}">${esc(f.verdict)}</span><p class="fit-sum">${esc(f.summary)}</p>${f.recommendation ? `<p class="fit-rec">👉 ${esc(f.recommendation)}</p>` : ""}</div></div>
+    ${f.dealbreakers.length ? `<div class="fit-deal"><b>⛔ Possible deal-breakers</b><ul>${list(f.dealbreakers)}</ul></div>` : ""}
+    <div class="fit-grid">
+      <div class="px"><h3>💪 Strengths</h3><ul>${list(f.strengths) || "<li>None found</li>"}</ul></div>
+      <div class="px"><h3>🧩 Gaps</h3><ul>${f.gaps.map(g => `<li><span class="sev ${g.severity === "must-have" ? "must" : ""}">${g.severity}</span> <b>${esc(g.requirement)}</b>${g.how_to_address ? `<br><span class="hint">${esc(g.how_to_address)}</span>` : ""}</li>`).join("") || "<li>No notable gaps</li>"}</ul></div>
+    </div>
+    ${f.tailoring_tips.length ? `<div class="px"><h3>✍️ What to emphasize</h3><ul>${list(f.tailoring_tips)}</ul><p class="hint">These tips are passed to the tailoring step automatically.</p></div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="fit-go">✨ Tailor my resume for this job</button><button class="btn ghost" id="fit-close">Hide</button></div>`;
+  animateRing($("#fit-ring"));
+  $("#fit-go").onclick = () => $("#btn-gen").click();
+  $("#fit-close").onclick = () => { box.hidden = true; };
+}
+$("#btn-fit").onclick = async () => {
+  const job = currentJob();
+  if (job.jd.length < 80) return toast("Paste the job description first. The fit check needs the posting text.", true);
+  if (profileEmpty()) return toast("Add your profile first, so there's something to compare against.", true);
+  const auto = useKey(), btn = $("#btn-fit"); btn.disabled = true;
+  const t = auto ? task("#task-fit", "fit") : null;
+  try {
+    let f;
+    if (auto) { t.label("Checking your fit"); f = await ai.apiFit(db.settings, db, job, m => t.status(m)); }
+    else f = await exchange("Check your fit with a chatbot", () => ai.copyPasteFit(ai.fitPrompt(db, job)), ai.parseFit, ai.describeFit, false);
+    state.fit = { key: jdKey(job.jd), data: f };
+    t?.hide(); paintFit(f);
+    $("#fit-result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-fit")) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+
+// ------------------------------------------------------------ outreach messages
+let orType = "recruiter";
+const OR_NOTES_HINT = { thankyou: "(what you discussed, who you met: makes it specific)", followup: "(anything new since you applied)", referral: "(why them, what you'd like to ask)", connect: "(why you want to connect)", recruiter: "(optional)" };
+function orCounts() {
+  const T = ai.OUTREACH_TYPES[orType], body = $("#or-body").value, short = $("#or-short").value;
+  const words = body.split(/\s+/).filter(Boolean).length;
+  const over = T.chars && body.length > T.chars;
+  $("#or-count").textContent = T.chars ? `${body.length}/${T.chars} characters${over ? " · too long for LinkedIn" : ""}` : `${words} words · ${body.length} characters`;
+  $("#or-count").classList.toggle("over", !!over);
+  $("#or-short-count").textContent = `${short.length}/300`;
+  $("#or-short-count").classList.toggle("over", short.length > 300);
+  const subject = $("#or-subject").value;
+  $("#btn-or-mail").href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function paintOutreach(it) {
+  const saved = it.outreach || {};
+  $("#or-type").innerHTML = Object.entries(ai.OUTREACH_TYPES).map(([k, T]) => `<button class="otype ${k === orType ? "sel" : ""}" data-t="${k}">
+      <span class="oi">${T.icon}</span><span>${esc(T.label)}</span>${saved[k] ? '<i class="odot" title="Written"></i>' : ""}</button>`).join("");
+  $$("#or-type [data-t]").forEach(b => b.onclick = () => { orType = b.dataset.t; paintOutreach(it); });
+  const T = ai.OUTREACH_TYPES[orType], m = saved[orType], o = m?.opts || {};
+  $("#or-recipient").value = o.recipient ?? (orType === "thankyou" || orType === "followup" ? (it.app?.contact || "") : "");
+  $("#or-relation").value = o.relation || ""; $("#or-notes").value = o.notes || "";
+  $("#or-notes-hint").textContent = OR_NOTES_HINT[orType];
+  $("#or-relation").closest("div").hidden = !["referral", "connect"].includes(orType);
+  $("#or-hint").textContent = useKey() ? `Written by ${provLabel()}.` : `You'll paste a prompt into ${chatbot().label}.`;
+  $("#btn-outreach").innerHTML = m ? "↻ Rewrite message" : "✨ Write message";
+  $("#task-outreach").className = "task";
+  $("#or-result").hidden = !m;
+  if (!m) return;
+  $("#or-subject-row").hidden = !T.email; $("#or-short-row").hidden = !!T.chars;
+  $("#btn-or-short").hidden = !!T.chars || !m.short_version; $("#btn-or-mail").hidden = !T.email;
+  $("#or-subject").value = m.subject || ""; $("#or-body").value = m.body; $("#or-short").value = m.short_version || "";
+  $("#or-sent").textContent = m.sentAt ? `Logged as sent on ${new Date(m.sentAt).toLocaleDateString()}.` : "";
+  orCounts();
+}
+let orTimer;
+["#or-subject", "#or-body", "#or-short"].forEach(sel => $(sel).addEventListener("input", () => {
+  orCounts(); clearTimeout(orTimer);
+  orTimer = setTimeout(() => { const it = item(), m = it?.outreach?.[orType]; if (!m) return;
+    Object.assign(m, { subject: $("#or-subject").value, body: $("#or-body").value, short_version: $("#or-short").value }); persist(); }, 400);
+}));
+$("#btn-outreach").onclick = async () => {
+  const it = item(); if (!it) return;
+  it.resume = structuredClone(state.resume);
+  const opts = { type: orType, recipient: $("#or-recipient").value.trim(), relation: $("#or-relation").value.trim(), notes: $("#or-notes").value.trim() };
+  if (it.outreach?.[orType] && !confirm("Rewrite this message? Your current version (including edits) will be replaced.")) return;
+  const auto = useKey(), btn = $("#btn-outreach"); btn.disabled = true;
+  const t = auto ? task("#task-outreach", "outreach") : null;
+  try {
+    let m;
+    if (auto) { t.label("Writing your message"); m = await ai.apiOutreach(db.settings, db, it, opts, x => t.status(x)); }
+    else m = await exchange("Write a message with a chatbot", () => ai.copyPasteOutreach(ai.outreachPrompt(db, it, opts)), ai.parseOutreach, ai.describeOutreach, false);
+    (it.outreach ||= {})[orType] = { ...m, opts, updated: Date.now() }; it.modified = Date.now();
+    persist(); t?.done("Your message is ready"); paintOutreach(it);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-outreach")) : toast(e.message, true); } }
+  btn.disabled = false;
+};
+const copyText = async (text, what) => {
+  try { await navigator.clipboard.writeText(text); toast(`${what} copied`); }
+  catch { toast("Your browser blocked the clipboard. Select the text and copy it.", true); }
+};
+$("#btn-or-copy").onclick = () => copyText(($("#or-subject-row").hidden || !$("#or-subject").value ? "" : `Subject: ${$("#or-subject").value}\n\n`) + $("#or-body").value, "Message");
+$("#btn-or-short").onclick = () => copyText($("#or-short").value, "Short version");
+$("#btn-or-log").onclick = () => {
+  const it = item(), m = it?.outreach?.[orType]; if (!m) return;
+  const a = appOf(it), T = ai.OUTREACH_TYPES[orType];
+  m.sentAt = Date.now();
+  a.history.push({ status: a.status, at: Date.now(), note: `Sent: ${T.label}${m.opts?.recipient ? ` to ${m.opts.recipient}` : ""}` });
+  if (orType === "followup") a.followUp = addDays(localDate(), 7); // next nudge in a week
+  it.modified = Date.now(); persist(); paintOutreach(it); paintApp(it); paintHistory();
+  toast(orType === "followup" ? `Logged. Next follow-up set for ${niceDate(a.followUp)}.` : "Logged on the application timeline.");
 };
 
 // ------------------------------------------------------------ editor
