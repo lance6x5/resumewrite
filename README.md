@@ -12,13 +12,24 @@ Tailored, ATS-friendly resumes for any role. It runs entirely in your browser an
 3. **Review & Download**: see a live PDF preview, the ATS report, and notes/questions. Edit any field and use *Save &
    re-render* (instant), or *Revise with Claude*. Then download the **DOCX** (for ATS uploads), **PDF**, or **TXT**.
 
-## The Claude step: two modes
+## The AI step: two modes
 Click the mode label at the top right to choose.
 
 | Mode | Setup | How it feels |
 |---|---|---|
-| **Your API key** | An Anthropic Console key from platform.claude.com (billed per use) | Fully automatic. URL fetching and an auto-improve pass when the ATS score is under 80 |
-| **Copy/paste via claude.ai** | None; uses your Claude subscription | The app gives you a prompt to paste into claude.ai, then you paste the reply back |
+| **Copy/paste with a chatbot** | None. Works with free Claude, ChatGPT, Gemini, Copilot, or Meta AI accounts | The app gives you a prompt to paste into the chatbot, then you paste the reply back |
+| **Automatic with an API key** | A key from one provider (see below) | Fully automatic, with an optional auto-improve pass when the ATS score is under 80 |
+
+API key providers:
+
+| Provider | Cost | Notes |
+|---|---|---|
+| **Claude** (Anthropic) | Pay-as-you-go, pennies per resume | Best results. Only provider that can read a job posting from a URL |
+| **Gemini** (Google) | Free tier | Google says free-tier content may be used to improve its products |
+| **Groq** | Free, no card | Fast open models such as gpt-oss |
+| **OpenRouter** | Free `:free` models | Low daily limits; data terms depend on the model's provider |
+
+Free tiers and model lists change often; the app loads the models available to your key when you save it.
 
 Everything else (file reading, the editor, DOCX/PDF/TXT generation, ATS scoring, downloads) runs locally in the browser.
 

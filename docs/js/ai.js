@@ -144,7 +144,16 @@ export function profilePrompt(db, pasted) {
 
 /** Full text for copy/paste mode (claude.ai has no separate system prompt or schema enforcement). */
 // claude.ai tends to put long output in an artifact/file, which is harder to copy; ask for one code block in chat.
-const CHAT_REPLY = "Put your answer directly in your chat reply as ONE code block (so it has a copy button). Do not create an artifact, document, or file, and do not split it into parts.";
+const CHAT_REPLY = "Put your answer directly in your chat reply as ONE code block (so it has a copy button). Do not create an artifact, canvas, document, or file, and do not split it into parts.";
+
+// Chatbots for copy/paste mode; all have free plans.
+export const CHATBOTS = [
+  { id: "claude", label: "Claude", url: "https://claude.ai/new" },
+  { id: "chatgpt", label: "ChatGPT", url: "https://chatgpt.com/" },
+  { id: "gemini", label: "Gemini", url: "https://gemini.google.com/app" },
+  { id: "copilot", label: "Copilot", url: "https://copilot.microsoft.com/" },
+  { id: "meta", label: "Meta AI", url: "https://www.meta.ai/" },
+];
 
 export function copyPasteText(kind, user, lite = false) {
   if (kind === "profile") return `${PROFILE_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a markdown code block containing the full updated profile.`;
@@ -261,27 +270,126 @@ async function call({ apiKey, model, system, user, schema, tools, onProgress }) 
   } catch (e) { throw explain(e); }
 }
 
+// ---------------------------------------------------------------- other providers (user's own key)
+// Gemini, Groq and OpenRouter have free tiers and accept browser calls. They use plain REST
+// (not the Anthropic SDK); the reply format is enforced by prompt + the tolerant parser.
+
+export const PROVIDERS = {
+  anthropic: { label: "Claude", by: "Anthropic", free: false, keyUrl: "https://platform.claude.com/settings/keys", placeholder: "sk-ant-…",
+    note: "Best results. Pay-as-you-go: add a little credit to your account; each resume costs pennies." },
+  gemini: { label: "Gemini", by: "Google", free: true, keyUrl: "https://aistudio.google.com/apikey", placeholder: "AIza…",
+    note: "Free tier with daily limits. Google says content sent on the free tier may be used to improve its products, so think about whether you're comfortable sending your resume." },
+  groq: { label: "Groq", by: "open models", free: true, keyUrl: "https://console.groq.com/keys", placeholder: "gsk_…",
+    note: "Free, no card needed. Fast open models (e.g. gpt-oss) with daily request limits." },
+  openrouter: { label: "OpenRouter", by: "free models", free: true, keyUrl: "https://openrouter.ai/settings/keys", placeholder: "sk-or-…",
+    note: "Free \":free\" models from many labs, with low daily limits. Data terms depend on which provider serves the model." },
+};
+
+const PREFERRED = { gemini: [/flash/i, /pro/i], groq: [/gpt-oss-120b/, /gpt-oss/, /qwen/i, /llama/i], openrouter: [/gpt-oss/, /deepseek/i, /qwen/i, /llama/i, /gemini/i] };
+const rank = (provider, id) => { const i = (PREFERRED[provider] || []).findIndex(re => re.test(id)); return i < 0 ? 99 : i; };
+
+async function http(provider, url, opts = {}) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 240000);
+  let r;
+  try { r = await fetch(url, { ...opts, signal: ctl.signal }); }
+  catch (e) {
+    throw new Error(e.name === "AbortError" ? `${PROVIDERS[provider].label} took too long to answer. Try again or pick a smaller model.`
+      : `Couldn't reach ${PROVIDERS[provider].label}. Your network may block it (common on work networks); try another provider or copy/paste.`);
+  } finally { clearTimeout(timer); }
+  const text = await r.text();
+  let body = null; try { body = JSON.parse(text); } catch { /* non-JSON error page */ }
+  if (!r.ok) {
+    const msg = body?.error?.message || body?.message || text.slice(0, 160);
+    if (r.status === 401 || (r.status === 400 && /api.?key/i.test(msg))) throw new Error(`Invalid ${PROVIDERS[provider].label} API key. Check it in settings.`);
+    if (r.status === 403) throw new Error(`${PROVIDERS[provider].label} refused the request (403): ${msg}`);
+    if (r.status === 429) throw new Error(`${PROVIDERS[provider].label}'s free limit was reached. Wait a bit (limits reset daily), or switch provider in settings.`);
+    if (r.status >= 500) throw new Error(`${PROVIDERS[provider].label} is having trouble right now (${r.status}). Retry shortly.`);
+    throw new Error(`${PROVIDERS[provider].label} error ${r.status}: ${msg}`);
+  }
+  return body;
+}
+
+/** Models the key can use, best-suited first: [{id, label}]. */
+export async function listModels(provider, key) {
+  if (provider === "anthropic") return MODELS.map(([id, label]) => ({ id, label }));
+  let out = [];
+  if (provider === "gemini") {
+    const b = await http(provider, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } });
+    out = (b.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && !/embed|aqa|image|tts|audio|live|vision-only/i.test(m.name))
+      .map(m => ({ id: m.name.replace(/^models\//, ""), label: m.displayName || m.name }));
+  } else if (provider === "groq") {
+    const b = await http(provider, "https://api.groq.com/openai/v1/models", { headers: { authorization: `Bearer ${key}` } });
+    out = (b.data || []).filter(m => m.active !== false && !/whisper|tts|guard|embed|vision|distil|playai|orpheus/i.test(m.id)).map(m => ({ id: m.id, label: m.id }));
+  } else if (provider === "openrouter") {
+    const b = await http(provider, "https://openrouter.ai/api/v1/models", { headers: { authorization: `Bearer ${key}` } });
+    out = (b.data || []).filter(m => m.id.endsWith(":free") && (m.context_length || 0) >= 16000)
+      .map(m => ({ id: m.id, label: `${m.name || m.id}${m.context_length ? ` · ${Math.round(m.context_length / 1000)}k context` : ""}` }));
+  }
+  return out.sort((a, b) => rank(provider, a.id) - rank(provider, b.id) || a.label.localeCompare(b.label));
+}
+
+/** One chat completion against a non-Anthropic provider; returns the reply text. */
+async function chat(provider, key, model, system, user, json, onProgress) {
+  const t0 = Date.now(), tick = setInterval(() => onProgress?.(`Waiting for ${PROVIDERS[provider].label}… ${Math.round((Date.now() - t0) / 1000)}s`), 1000);
+  try {
+    if (provider === "gemini") {
+      const b = await http(provider, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: { maxOutputTokens: 16384, temperature: 0.4, ...(json ? { responseMimeType: "application/json" } : {}) } }),
+      });
+      if (b.promptFeedback?.blockReason) throw new Error(`Gemini blocked the request (${b.promptFeedback.blockReason}).`);
+      const c = b.candidates?.[0];
+      if (c?.finishReason === "MAX_TOKENS") throw new Error("Gemini's reply was cut off (too long). Try a different Gemini model.");
+      if (c?.finishReason && !["STOP", "MAX_TOKENS"].includes(c.finishReason)) throw new Error(`Gemini stopped early (${c.finishReason}).`);
+      return (c?.content?.parts || []).map(p => p.text || "").join("");
+    }
+    const url = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions";
+    const headers = { "content-type": "application/json", authorization: `Bearer ${key}`,
+      ...(provider === "openrouter" ? { "HTTP-Referer": location.origin, "X-Title": "ResumeWrite" } : {}) };
+    const b = await http(provider, url, { method: "POST", headers, body: JSON.stringify({
+      model, temperature: 0.4, max_tokens: 8192,
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      ...(json && provider === "groq" ? { response_format: { type: "json_object" } } : {}),
+    }) });
+    const c = b.choices?.[0];
+    if (!c) throw new Error(`${PROVIDERS[provider].label} returned no answer${b.error?.message ? `: ${b.error.message}` : "."}`);
+    if (c.finish_reason === "length") throw new Error(`The reply was cut off (too long for this model). Try a model with a bigger context in settings.`);
+    return c.message?.content || "";
+  } finally { clearInterval(tick); }
+}
+
+// Non-Claude models get the reply shape in the prompt (no schema enforcement).
+const SHAPE_NOTE = () => `\n\nOUTPUT: Reply with ONLY one JSON object (no code fences, no commentary) with exactly this shape:\n${JSON.stringify(skeleton(RESULT_SCHEMA))}`;
+
+export const activeKey = s => (s.keys || {})[s.provider || "anthropic"] || "";
+const modelOf = s => (s.models || {})[s.provider || "anthropic"] || (s.provider === "anthropic" || !s.provider ? MODELS[0][0] : "");
+
+async function generate(settings, system, user, wantJson, onProgress) {
+  const p = settings.provider || "anthropic", key = activeKey(settings), model = modelOf(settings);
+  if (p === "anthropic") return call({ apiKey: key, model, system, user, schema: wantJson ? RESULT_SCHEMA : null, onProgress });
+  if (!model) throw new Error(`Pick a ${PROVIDERS[p].label} model in settings first.`);
+  return chat(p, key, model, system, wantJson ? user + SHAPE_NOTE() : user, wantJson, onProgress);
+}
+
 export async function apiTailor(settings, db, job, onProgress) {
-  const text = await call({ apiKey: settings.apiKey, model: settings.model, system: RULES, user: tailorPrompt(db, job), schema: RESULT_SCHEMA, onProgress });
-  return parseResult(text);
+  return parseResult(await generate(settings, RULES, tailorPrompt(db, job), true, onProgress));
 }
 export async function apiRevise(settings, db, item, feedback, onProgress) {
-  const text = await call({ apiKey: settings.apiKey, model: settings.model, system: RULES, user: revisePrompt(db, item, feedback), schema: RESULT_SCHEMA, onProgress });
-  return parseResult(text);
+  return parseResult(await generate(settings, RULES, revisePrompt(db, item, feedback), true, onProgress));
 }
 export async function apiRefine(settings, db, item, report, onProgress) {
-  const text = await call({ apiKey: settings.apiKey, model: settings.model, system: RULES, user: refinePrompt(db, item, report), schema: RESULT_SCHEMA, onProgress });
-  return parseResult(text);
+  return parseResult(await generate(settings, RULES, refinePrompt(db, item, report), true, onProgress));
 }
 export async function apiProfile(settings, db, pasted, onProgress) {
-  const text = await call({ apiKey: settings.apiKey, model: settings.model, system: PROFILE_RULES, user: profilePrompt(db, pasted), onProgress });
-  return parseProfile(text);
+  return parseProfile(await generate(settings, PROFILE_RULES, profilePrompt(db, pasted), false, onProgress));
 }
-/** Fetch a job posting URL server-side via the web fetch tool (browsers can't fetch other sites directly). */
+/** Fetch a job posting URL server-side via Claude's web fetch tool (browsers can't fetch other sites directly). */
 export async function apiFetchJd(settings, url, onProgress) {
+  if ((settings.provider || "anthropic") !== "anthropic") throw new Error("Reading a job posting from a URL needs a Claude API key. Paste the job description text instead.");
   onProgress?.("Fetching the job posting…");
   const text = await call({
-    apiKey: settings.apiKey, model: settings.model,
+    apiKey: activeKey(settings), model: modelOf(settings),
     system: "You extract job descriptions from web pages.",
     user: `Fetch ${url} and return the complete job description text: title, company, location, responsibilities, qualifications, and anything else about the role. Return only that text, no commentary. If the page can't be fetched or has no job description, return exactly: FETCH_FAILED`,
     tools: [{ type: "web_fetch_20260209", name: "web_fetch", max_uses: 3 }], onProgress,
@@ -290,9 +398,10 @@ export async function apiFetchJd(settings, url, onProgress) {
   return text.trim();
 }
 
-/** Cheap key check. */
-export async function apiTest(settings) {
-  const c = await client(settings.apiKey);
-  try { await c.models.retrieve(settings.model); return true; }
+/** Cheap key check; returns the models available to the key. */
+export async function apiTest(provider, key, model) {
+  if (provider !== "anthropic") return listModels(provider, key);
+  const c = await client(key);
+  try { await c.models.retrieve(model || MODELS[0][0]); return listModels(provider, key); }
   catch (e) { throw explain(e); }
 }

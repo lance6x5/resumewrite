@@ -10,11 +10,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=202612021958">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=202612021958"></script>
 </head>
 <body>
 <header class="topbar">
@@ -54,12 +54,12 @@
         <div class="hero-text">
           <span class="eyebrow">✨ Free · Private · Runs in your browser</span>
           <h1>Land more interviews with a resume <span class="grad">tailored to every job</span></h1>
-          <p class="lead">Upload your current resume once. For each job you apply to, ResumeWrite uses Claude to rewrite it around that job's keywords, checks it the way applicant tracking systems do, and gives you a clean Word and PDF file.</p>
+          <p class="lead">Upload your current resume once. For each job you apply to, ResumeWrite uses AI (Claude, ChatGPT, Gemini and more) to rewrite it around that job's keywords, checks it the way applicant tracking systems do, and gives you a clean Word and PDF file.</p>
           <div class="row">
             <button class="btn primary lg" id="btn-start">Get started →</button>
             <button class="btn lg" id="btn-example">See an example</button>
           </div>
-          <p class="hint" style="margin-top:14px">Works with your Claude account through claude.ai, or your own API key for one-click generation.</p>
+          <p class="hint" style="margin-top:14px">Works with free ChatGPT, Gemini, Copilot, Meta AI, or Claude accounts, or a free API key for one-click generation.</p>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="paper">
@@ -74,8 +74,8 @@
         </div>
       </div>
       <div class="features">
-        <div class="feature"><div class="fi">📄</div><h3>1. Add your history</h3><p>Drop in old resumes or a LinkedIn PDF, or just paste notes. Claude organizes everything into one master profile.</p></div>
-        <div class="feature"><div class="fi">🎯</div><h3>2. Paste a job</h3><p>Claude picks the experience that matters for that role and mirrors the posting's exact keywords. It never invents anything.</p></div>
+        <div class="feature"><div class="fi">📄</div><h3>1. Add your history</h3><p>Drop in old resumes or a LinkedIn PDF, or just paste notes. AI organizes everything into one master profile.</p></div>
+        <div class="feature"><div class="fi">🎯</div><h3>2. Paste a job</h3><p>The AI picks the experience that matters for that role and mirrors the posting's exact keywords. It never invents anything.</p></div>
         <div class="feature"><div class="fi">🚀</div><h3>3. Review &amp; download</h3><p>See your ATS score, fix gaps in a simple editor, and download files that applicant tracking systems read cleanly.</p></div>
       </div>
     </section>
@@ -101,7 +101,7 @@
             <div class="card-h"><span class="ci">✎</span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>
             <textarea id="pasted" rows="7" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%…"></textarea>
             <div class="row" style="margin-top:12px">
-              <button class="btn primary" id="btn-build">✨ Build my profile with Claude</button>
+              <button class="btn primary" id="btn-build">✨ Build my profile with AI</button>
               <span class="hint">Merges your uploads and notes. Nothing is invented.</span>
             </div>
             <div class="task" id="task-profile"></div>
@@ -145,7 +145,7 @@
             <div class="task" id="task-gen"></div>
           </div>
           <details class="card fold">
-            <summary><span class="ci">📊</span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No Claude needed.</p></div></summary>
+            <summary><span class="ci">📊</span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No AI needed.</p></div></summary>
             <div class="row" style="margin-top:12px">
               <select id="qs-file" style="max-width:340px"></select>
               <button class="btn" id="btn-qs">Score it</button>
@@ -158,7 +158,7 @@
           <ul>
             <li><b>Paste the whole posting.</b> Qualifications sections hold the keywords ATS systems search for.</li>
             <li><b>One resume per job.</b> Tailoring is what lifts your match rate.</li>
-            <li><b>Answer Claude's questions.</b> Real numbers ("cut costs 30%") make the biggest difference.</li>
+            <li><b>Answer the AI's questions.</b> Real numbers ("cut costs 30%") make the biggest difference.</li>
             <li><b>Upload the DOCX</b> to application portals; send the PDF to people.</li>
           </ul>
         </aside>
@@ -192,7 +192,7 @@
             </details>
           </div>
           <div class="card revise">
-            <div class="card-h"><span class="ci">💬</span><div><h2>Ask Claude to revise</h2><p class="sub">Answer the questions in <b>Notes</b>, add missing numbers, or ask for changes.</p></div></div>
+            <div class="card-h"><span class="ci">💬</span><div><h2>Ask the AI to revise</h2><p class="sub">Answer the questions in <b>Notes</b>, add missing numbers, or ask for changes.</p></div></div>
             <div class="chips" id="fb-chips">
               <button class="chip" data-fb="Make it more leadership-focused.">More leadership</button>
               <button class="chip" data-fb="Make the bullets shorter and punchier.">Shorter bullets</button>
@@ -200,7 +200,7 @@
               <button class="chip" data-fb="Fit everything on one page.">Fit to 1 page</button>
             </div>
             <textarea id="feedback" rows="4" placeholder="e.g. I did use Tableau at Acme for 2 years. The migration saved about $200K a year."></textarea>
-            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with Claude</button></div>
+            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with AI</button></div>
             <div class="task" id="task-rev"></div>
           </div>
         </div>
@@ -222,26 +222,30 @@
 </div>
 
 <!-- Settings -->
-<dialog id="settings-dlg">
-  <div class="dh"><h2>How should Claude write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+<dialog id="settings-dlg" class="wide">
+  <div class="dh"><h2>How should the AI write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db">
     <p class="sub">Editing, scoring, and downloads work either way. This only changes how the writing step runs.</p>
+
     <div class="opt">
-      <div class="opt-h"><span class="ci">💬</span><div><h3>Use claude.ai <span class="tag">No setup</span></h3>
-        <p class="hint">Uses your existing Claude account. The app gives you a prompt to paste into <a href="https://claude.ai/new" target="_blank" rel="noopener">claude.ai</a>, and you paste the reply back. This is used whenever no API key is saved.</p></div></div>
+      <div class="opt-h"><span class="ci">💬</span><div><h3>Copy/paste with a chatbot <span class="tag">Free · no setup</span></h3>
+        <p class="hint">Use the free account you already have. The app gives you a prompt to paste in, and you paste the reply back. Used whenever no API key is active.</p></div></div>
+      <label>Preferred chatbot</label>
+      <div class="chips" id="s-chat"></div>
     </div>
+
     <div class="opt">
-      <div class="opt-h"><span class="ci">⚡</span><div><h3>Use an API key <span class="tag alt">One click</span></h3>
-        <p class="hint">Fully automatic, no copy/paste. Anyone can get a key, including people on a free Claude plan. API usage is billed separately and pay-as-you-go:
-          create a key and add a little credit at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. With Haiku or Sonnet below, each resume costs pennies.
-          The key stays in this browser and is sent only to api.anthropic.com.</p></div></div>
-      <label for="s-key">API key</label>
-      <input type="password" id="s-key" placeholder="sk-ant-…" autocomplete="off">
+      <div class="opt-h"><span class="ci">⚡</span><div><h3>Automatic with an API key <span class="tag alt">One click</span></h3>
+        <p class="hint">Paste a key once and Generate just works. Three providers have <b>free</b> keys. Keys stay in this browser and go only to that provider.</p></div></div>
+      <div class="prov-grid" id="s-prov"></div>
+      <p class="hint prov-note" id="s-note"></p>
+      <label for="s-key"><span id="s-key-label">API key</span> · <a href="#" target="_blank" rel="noopener" id="s-key-link">Get a key ↗</a></label>
+      <input type="password" id="s-key" autocomplete="off">
       <div class="f5">
-        <div class="w3"><label for="s-model">Model</label><select id="s-model"></select></div>
-        <div class="w3" style="display:flex;align-items:end;padding-bottom:9px"><label class="check-l"><input type="checkbox" id="s-refine"> Auto-improve if ATS score &lt; 80</label></div>
+        <div class="w6"><label for="s-model">Model</label><select id="s-model"></select></div>
+        <div class="w6"><label class="check-l" style="margin-top:12px"><input type="checkbox" id="s-refine"> Auto-improve if ATS score &lt; 80 (one extra request)</label></div>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row" style="margin-top:14px">
         <button class="btn primary" id="s-save">Save &amp; test key</button>
         <button class="btn" id="s-clear">Remove key</button>
         <span class="hint" id="s-status"></span>
@@ -252,29 +256,30 @@
 
 <!-- Copy/paste exchange -->
 <dialog id="cp-dlg">
-  <div class="dh"><h2 id="cp-title">Use claude.ai</h2><button class="btn ghost small" data-close aria-label="Cancel">✕</button></div>
+  <div class="dh"><h2 id="cp-title">Use your chatbot</h2><button class="btn ghost small" data-close aria-label="Cancel">✕</button></div>
   <div class="db">
     <div class="free-note">
-      <div><b>Using a free Claude account?</b> That works. Free accounts just have lower usage limits, so a few long prompts can use up your allowance until it resets.
+      <div><b>Using a free account?</b> That works. Free ChatGPT, Gemini, Copilot, Meta AI, and Claude accounts all have usage limits, so a few long prompts can use up your allowance until it resets.
         Turn on <b>Lighter prompt</b> to use less, or <a href="#" id="cp-to-key">add an API key</a> to skip copy/paste entirely.</div>
       <label class="check-l" id="cp-lite-row"><input type="checkbox" id="cp-lite"> Lighter prompt <span class="hint" id="cp-lite-size"></span></label>
     </div>
     <ol class="steps">
-      <li id="cp-s1"><div class="sh">Copy the prompt and open claude.ai</div>
+      <li id="cp-s1"><div class="sh">Pick a chatbot, copy the prompt, and open it</div>
+        <div class="chips" id="cp-chat" style="margin-top:8px"></div>
         <div class="row" style="margin-top:8px">
-          <button class="btn primary" id="cp-copy">Copy prompt &amp; open claude.ai ↗</button>
+          <button class="btn primary" id="cp-copy">Copy prompt &amp; open ↗</button>
           <button class="btn small" id="cp-copy-only">Copy only</button>
           <span class="hint" id="cp-size"></span>
         </div>
         <details class="adv"><summary>View prompt</summary><textarea id="cp-prompt" class="mono" rows="6" readonly></textarea></details>
       </li>
       <li id="cp-s2"><div class="sh">Paste into the new chat and send</div>
-        <p class="hint">Press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on Mac) in claude.ai's message box, then send. Long prompts show up as an attached file. That's fine.</p>
+        <p class="hint">Press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on Mac) in the chat's message box, then send. Long prompts show up as an attached file. That's fine.</p>
       </li>
-      <li id="cp-s3"><div class="sh">Copy Claude's reply and come back</div>
-        <p class="hint">When Claude finishes, click the <b>copy</b> button on its code block and return here. The reply is picked up automatically, or use the button below.</p>
+      <li id="cp-s3"><div class="sh">Copy the reply and come back</div>
+        <p class="hint">When the chatbot finishes, click the <b>copy</b> button on its code block and return here. The reply is picked up automatically, or use the button below.</p>
         <div class="row" style="margin:8px 0"><button class="btn" id="cp-read">📋 Paste from clipboard</button><span class="hint">or paste below</span></div>
-        <textarea id="cp-reply" class="mono" rows="5" placeholder="Paste Claude's reply…"></textarea>
+        <textarea id="cp-reply" class="mono" rows="5" placeholder="Paste the chatbot's reply…"></textarea>
         <div id="cp-check" class="check"></div>
       </li>
     </ol>

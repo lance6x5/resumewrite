@@ -1,9 +1,9 @@
-import * as store from "./store.js";
-import { extractText } from "./extract.js";
-import { renderAll } from "./render.js";
-import { scoreResume } from "./ats.js";
-import * as ai from "./ai.js";
-import { SAMPLE } from "./sample.js";
+import * as store from "./store.js?v=202612021958";
+import { extractText } from "./extract.js?v=202612021958";
+import { renderAll } from "./render.js?v=202612021958";
+import { scoreResume } from "./ats.js?v=202612021958";
+import * as ai from "./ai.js?v=202612021958";
+import { SAMPLE } from "./sample.js?v=202612021958";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -17,7 +17,7 @@ function toast(msg, err = false) {
 }
 function persist() { try { store.save(db); } catch (e) { toast(e.message, true); } }
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const hasKey = () => !!db.settings.apiKey;
+const hasKey = () => !!ai.activeKey(db.settings);
 const item = id => db.resumes.find(r => r.id === (id ?? state.id));
 const scoreClass = s => s >= 80 ? "good" : s >= 60 ? "mid" : "bad";
 const profileEmpty = () => db.profile.trim() === store.PROFILE_TEMPLATE.trim() && !db.uploads.length;
@@ -39,7 +39,7 @@ function md(src) {
   return html + (inList ? "</ul>" : "");
 }
 
-// progress box for Claude work
+// progress box for AI work
 function task(sel) {
   const box = $(sel), t0 = Date.now();
   box.className = "task show";
@@ -111,7 +111,7 @@ function paintStrength() {
     <div class="meter"><i style="width:${Math.max(pct, 4)}%"></i></div>
     <div class="items">${checks.map(([l, ok]) => `<span class="it ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${esc(l)}</span>`).join("")}</div>`;
   const pending = db.uploads.filter(u => !u.merged).length;
-  $("#profile-next-hint").textContent = pending ? `${pending} upload${pending > 1 ? "s" : ""} not in your profile yet. Click "Build my profile".` : "";
+  $("#profile-next-hint").textContent = pending ? `${pending} upload${pending > 1 ? "s" : ""} not in your profile yet. Click "Build my profile with AI".` : "";
 }
 $$("#rtabs button").forEach(b => b.onclick = () => {
   $$("#rtabs button").forEach(x => x.classList.toggle("active", x === b));
@@ -121,33 +121,80 @@ $("#btn-new").onclick = () => { ["#j-company", "#j-role", "#j-jd", "#j-url", "#j
 $$("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
 // ------------------------------------------------------------ settings / mode
+const provLabel = () => ai.PROVIDERS[db.settings.provider || "anthropic"].label;
+const chatbot = () => ai.CHATBOTS.find(c => c.id === db.settings.chat) || ai.CHATBOTS[0];
 function paintMode() {
   const p = $("#mode-pill");
-  if (hasKey()) { p.className = "pill ok"; p.innerHTML = `<span class="pm-long">● Claude API · ${esc(ai.MODELS.find(m => m[0] === db.settings.model)?.[1].split(" (")[0] || db.settings.model)}</span><span class="pm-short">⚡ API</span>`; }
-  else { p.className = "pill"; p.innerHTML = `<span class="pm-long">💬 Using claude.ai · settings</span><span class="pm-short">⚙</span>`; }
+  if (hasKey()) {
+    const model = db.settings.models?.[db.settings.provider] || "";
+    const short = (ai.MODELS.find(m => m[0] === model)?.[1].split(" · ")[0] || model).replace(/^models\//, "").replace(/:free$/, "");
+    p.className = "pill ok"; p.innerHTML = `<span class="pm-long">⚡ ${esc(provLabel())}${short ? " · " + esc(short) : ""}</span><span class="pm-short">⚡</span>`;
+  } else { p.className = "pill"; p.innerHTML = `<span class="pm-long">💬 ${esc(chatbot().label)} (copy/paste) · settings</span><span class="pm-short">⚙</span>`; }
   $("#gen-hint").textContent = hasKey()
-    ? "Takes 1–3 minutes. Claude analyzes the JD, maps your profile, writes it, and the app renders and scores it."
-    : "You'll get a prompt to paste into claude.ai, then paste the reply back. (Add an API key in settings to automate this.)";
+    ? `Usually takes 1–3 minutes. ${provLabel()} writes it from your profile, then the app renders and scores it.`
+    : `You'll get a prompt to paste into ${chatbot().label}, then paste the reply back. (Add a free API key in settings to automate this.)`;
 }
-$("#s-model").innerHTML = ai.MODELS.map(([id, label]) => `<option value="${id}">${esc(label)}</option>`).join("");
+
+// settings dialog: a draft provider selection; nothing changes until "Save & test"
+const modelCache = {};
+let sProv = "anthropic";
+function paintModels(list, chosen) {
+  const sel = $("#s-model");
+  if (!list?.length) { sel.innerHTML = `<option value="${esc(chosen || "")}">${chosen ? esc(chosen) : "Save & test your key to load models"}</option>`; return; }
+  sel.innerHTML = list.map(m => `<option value="${esc(m.id)}">${esc(m.label)}</option>`).join("");
+  sel.value = list.some(m => m.id === chosen) ? chosen : list[0].id;
+}
+function paintProvider() {
+  const P = ai.PROVIDERS[sProv], keys = db.settings.keys || {};
+  $("#s-prov").innerHTML = Object.entries(ai.PROVIDERS).map(([id, x]) => `<button class="prov ${id === sProv ? "sel" : ""}" data-prov="${id}">
+      <b>${esc(x.label)}</b><small>${esc(x.by)}</small>${x.free ? '<span class="tag">Free</span>' : ""}${keys[id] ? '<span class="dot" title="Key saved"></span>' : ""}</button>`).join("");
+  $$("#s-prov [data-prov]").forEach(b => b.onclick = () => { sProv = b.dataset.prov; paintProvider(); });
+  $("#s-note").textContent = P.note;
+  $("#s-key-label").textContent = `${P.label} API key`;
+  $("#s-key-link").href = P.keyUrl; $("#s-key-link").textContent = P.free ? "Get a free key ↗" : "Get a key ↗";
+  $("#s-key").placeholder = P.placeholder; $("#s-key").value = keys[sProv] || "";
+  const chosen = db.settings.models?.[sProv];
+  paintModels(sProv === "anthropic" ? ai.MODELS.map(([id, label]) => ({ id, label })) : modelCache[sProv], chosen);
+  const active = db.settings.provider === sProv && keys[sProv];
+  $("#s-status").textContent = active ? "✓ Active: Generate runs automatically with this key." : keys[sProv] ? "Key saved. Click Save & test to make it active." : "";
+}
 function openSettings() {
-  $("#s-key").value = db.settings.apiKey; $("#s-model").value = db.settings.model; $("#s-refine").checked = db.settings.autoRefine;
-  $("#s-status").textContent = hasKey() ? "Key saved in this browser." : "";
+  sProv = db.settings.provider || "anthropic";
+  $("#s-refine").checked = db.settings.autoRefine;
+  $("#s-chat").innerHTML = ai.CHATBOTS.map(c => `<button class="chip ${c.id === chatbot().id ? "sel" : ""}" data-chat="${c.id}">${esc(c.label)}</button>`).join("");
+  $$("#s-chat [data-chat]").forEach(b => b.onclick = () => { db.settings.chat = b.dataset.chat; persist(); paintMode(); $$("#s-chat .chip").forEach(x => x.classList.toggle("sel", x === b)); });
+  paintProvider();
   $("#settings-dlg").showModal();
 }
 $("#mode-pill").onclick = openSettings;
+$("#s-refine").onchange = () => { db.settings.autoRefine = $("#s-refine").checked; persist(); };
 $("#s-save").onclick = async () => {
   const key = $("#s-key").value.trim();
-  db.settings = { ...db.settings, apiKey: key, model: $("#s-model").value, autoRefine: $("#s-refine").checked };
-  persist(); paintMode();
-  if (!key) return ($("#s-status").textContent = "No key: copy/paste mode.");
+  if (!key) return ($("#s-status").textContent = "Paste a key first, or use copy/paste mode.");
+  const btn = $("#s-save"); btn.disabled = true;
   $("#s-status").textContent = "Testing…";
-  try { await ai.apiTest(db.settings); $("#s-status").textContent = "✅ Key works."; toast("API key saved"); }
-  catch (e) { $("#s-status").textContent = "❌ " + e.message; }
+  try {
+    const list = await ai.apiTest(sProv, key, $("#s-model").value);
+    if (sProv !== "anthropic" && !list.length) throw new Error("This key works, but no suitable models are available to it.");
+    modelCache[sProv] = list;
+    const keep = $("#s-model").value;
+    paintModels(list, keep);
+    db.settings = { ...db.settings, provider: sProv, keys: { ...db.settings.keys, [sProv]: key }, models: { ...db.settings.models, [sProv]: $("#s-model").value } };
+    persist(); paintMode(); paintProvider();
+    toast(`${ai.PROVIDERS[sProv].label} key works. Generate is now automatic.`);
+  } catch (e) { $("#s-status").textContent = "❌ " + e.message; }
+  btn.disabled = false;
 };
-$("#s-clear").onclick = () => { db.settings.apiKey = ""; $("#s-key").value = ""; persist(); paintMode(); $("#s-status").textContent = "Key removed. Using copy/paste mode."; };
+$("#s-model").onchange = () => {
+  if (db.settings.keys?.[sProv]) { db.settings.models = { ...db.settings.models, [sProv]: $("#s-model").value }; persist(); paintMode(); }
+};
+$("#s-clear").onclick = () => {
+  const keys = { ...db.settings.keys }; delete keys[sProv];
+  db.settings.keys = keys; persist(); paintMode(); paintProvider();
+  $("#s-status").textContent = "Key removed." + (hasKey() ? "" : " Using copy/paste mode.");
+};
 
-// copy/paste exchange with claude.ai; resolves with the parsed reply
+// copy/paste exchange with a chatbot; resolves with the parsed reply
 // build(lite) returns the prompt; pass liteable=false when there is no lighter variant
 function exchange(title, build, parse, describe, liteable = true) {
   const dlg = $("#cp-dlg"), reply = $("#cp-reply"), check = $("#cp-check"), apply = $("#cp-apply"), lite = $("#cp-lite");
@@ -178,7 +225,7 @@ function exchange(title, build, parse, describe, liteable = true) {
     parsed = null; apply.disabled = true;
     const v = reply.value.trim();
     if (!v) { check.textContent = ""; check.className = "check"; return; }
-    if (v === prompt.trim()) { check.textContent = "That's the prompt, not Claude's reply. Copy Claude's answer from claude.ai."; check.className = "check err"; return; }
+    if (v === prompt.trim()) { check.textContent = "That's the prompt, not the chatbot's reply. Copy the answer from the chat."; check.className = "check err"; return; }
     try { parsed = parse(v); check.textContent = "✓ " + describe(parsed); check.className = "check ok"; apply.disabled = false; step(3, true); }
     catch (e) { check.textContent = e.message; check.className = "check err"; }
   };
@@ -189,19 +236,26 @@ function exchange(title, build, parse, describe, liteable = true) {
     catch { $("#cp-prompt").closest("details").open = true; $("#cp-prompt").select(); document.execCommand("copy"); }
     copied = true; step(1, true); step(2, true);
   };
-  $("#cp-copy").onclick = async () => { await copy(); window.open("https://claude.ai/new", "_blank", "noopener"); toast("Prompt copied. Paste it into the new claude.ai chat."); };
+  // chatbot chooser (remembered)
+  const paintChat = () => {
+    $("#cp-chat").innerHTML = ai.CHATBOTS.map(c => `<button class="chip ${c.id === chatbot().id ? "sel" : ""}" data-chat="${c.id}">${esc(c.label)}</button>`).join("");
+    $$("#cp-chat [data-chat]").forEach(b => b.onclick = () => { db.settings.chat = b.dataset.chat; persist(); paintMode(); paintChat(); });
+    $("#cp-copy").textContent = `Copy prompt & open ${chatbot().label} ↗`;
+  };
+  paintChat();
+  $("#cp-copy").onclick = async () => { await copy(); window.open(chatbot().url, "_blank", "noopener"); toast(`Prompt copied. Paste it into the new ${chatbot().label} chat.`); };
   $("#cp-copy-only").onclick = async () => { await copy(); toast("Prompt copied"); };
 
   const readClipboard = async (manual) => {
     try {
       const t = (await navigator.clipboard.readText()).trim();
-      if (!t || t === prompt.trim()) { if (manual) toast("Your clipboard still has the prompt. Copy Claude's reply first.", true); return; }
+      if (!t || t === prompt.trim()) { if (manual) toast("Your clipboard still has the prompt. Copy the chatbot's reply first.", true); return; }
       reply.value = t; validate();
-      if (!manual && parsed) toast("Found Claude's reply in your clipboard");
+      if (!manual && parsed) toast("Found the reply in your clipboard");
     } catch { if (manual) toast("Your browser blocked clipboard access. Paste into the box with Ctrl+V instead.", true); }
   };
   $("#cp-read").onclick = () => readClipboard(true);
-  // when the user returns from claude.ai, pick the reply up automatically (silently skipped if not permitted)
+  // when the user returns from the chatbot, pick the reply up automatically (silently skipped if not permitted)
   const onBack = () => { if (dlg.open && copied && !parsed && document.visibilityState === "visible") readClipboard(false); };
   document.addEventListener("visibilitychange", onBack);
   window.addEventListener("focus", onBack);
@@ -257,7 +311,7 @@ $("#btn-build").onclick = async () => {
   try {
     let profile;
     if (hasKey()) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
-    else profile = await exchange("Build your profile with claude.ai", () => ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile, false);
+    else profile = await exchange("Build your profile with a chatbot", () => ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile, false);
     if (pasted) db.uploads.push({ name: `Pasted text (${new Date().toLocaleDateString()})`, text: pasted });
     db.uploads.forEach(u => u.merged = true); // now part of the profile; left out of later prompts
     db.profile = profile; db.settings.welcomed = true; persist(); paintProfile(); $("#pasted").value = "";
@@ -284,8 +338,8 @@ $("#btn-gen").onclick = async () => {
   const job = { company: $("#j-company").value.trim(), role: $("#j-role").value.trim(), jd: $("#j-jd").value.trim(),
                 url: $("#j-url").value.trim(), max_pages: +$("#j-pages").value, notes: $("#j-notes").value.trim() };
   if (!job.jd && !job.url && !job.role) return toast("Add a job description, URL, or role title", true);
-  if (!job.jd && job.url && !hasKey()) return toast("In copy/paste mode, paste the job description text (URL fetching needs an API key).", true);
-  if (profileEmpty() && !confirm("Your profile is still empty, so Claude will have nothing to work from. Continue anyway?")) return show("profile");
+  if (!job.jd && job.url && !(hasKey() && db.settings.provider === "anthropic")) return toast("Paste the job description text. (Reading a posting from a URL needs a Claude API key.)", true);
+  if (profileEmpty() && !confirm("Your profile is still empty, so the AI will have nothing to work from. Continue anyway?")) return show("profile");
   const btn = $("#btn-gen"); btn.disabled = true;
   const t = hasKey() ? task("#task-gen") : null;
   try {
@@ -295,7 +349,7 @@ $("#btn-gen").onclick = async () => {
                  jd: job.jd ? `# ${title}\n\n${job.jd}` : `# ${title}\n\n> No job description provided; tailored from typical requirements for this role.` };
     let result;
     if (hasKey()) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
-    else result = await exchange("Tailor with claude.ai", lite => ai.copyPasteText("tailor", ai.tailorPrompt(db, job, lite), lite), ai.parseResult, ai.describeResult);
+    else result = await exchange("Tailor with a chatbot", lite => ai.copyPasteText("tailor", ai.tailorPrompt(db, job, lite), lite), ai.parseResult, ai.describeResult);
     const s = await finalize(it, result, t);
     if (hasKey() && db.settings.autoRefine && (s.score < 80 || (s.mustPct ?? 100) < 90)) {
       t.label("Improving ATS coverage"); t.log("Score under target, so running one improvement pass…");
@@ -399,7 +453,7 @@ $("#btn-rev").onclick = async () => {
   try {
     let result;
     if (hasKey()) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
-    else result = await exchange("Revise with claude.ai", lite => ai.copyPasteText("revise", ai.revisePrompt(db, it, fb, lite), lite), ai.parseResult, ai.describeResult);
+    else result = await exchange("Revise with a chatbot", lite => ai.copyPasteText("revise", ai.revisePrompt(db, it, fb, lite), lite), ai.parseResult, ai.describeResult);
     await finalize(it, result, t);
     persist(); paintHistory(); $("#feedback").value = "";
     t?.done("Revised");

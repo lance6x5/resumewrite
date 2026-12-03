@@ -51,12 +51,24 @@ Tailoring picks the most relevant pieces for each role and never adds anything t
 -
 `;
 
-const blank = () => ({ profile: PROFILE_TEMPLATE, uploads: [], resumes: [], settings: { apiKey: "", model: "claude-opus-5-5", autoRefine: true } });
+// provider: which API the automatic mode uses; keys/models are per provider. chat: copy/paste chatbot.
+const blank = () => ({ profile: PROFILE_TEMPLATE, uploads: [], resumes: [],
+  settings: { provider: "anthropic", keys: {}, models: {}, chat: "claude", autoRefine: true, lite: false } });
+
+function migrate(s) {
+  // v1 stored a single Anthropic key/model
+  if (s.apiKey !== undefined || s.model !== undefined) {
+    s.keys = { anthropic: s.apiKey || "", ...(s.keys || {}) };
+    s.models = { anthropic: s.model || "claude-opus-5-5", ...(s.models || {}) };
+    delete s.apiKey; delete s.model;
+  }
+  return s;
+}
 
 export function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d) return { ...blank(), ...d, settings: { ...blank().settings, ...(d.settings || {}) } };
+    if (d) return { ...blank(), ...d, settings: migrate({ ...blank().settings, ...(d.settings || {}) }) };
   } catch { /* fall through to blank */ }
   return blank();
 }
@@ -68,15 +80,17 @@ export function save(db) {
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-/** Backup without the API key. */
+/** Backup without API keys. */
 export function exportJson(db) {
   const { settings, ...rest } = db;
-  return JSON.stringify({ ...rest, settings: { ...settings, apiKey: "" }, exported: new Date().toISOString() }, null, 2);
+  return JSON.stringify({ ...rest, settings: { ...settings, keys: {} }, exported: new Date().toISOString() }, null, 2);
 }
 
 export function importJson(text, db) {
   const d = JSON.parse(text);
   if (!d || typeof d !== "object" || !("resumes" in d || "profile" in d)) throw new Error("Not a ResumeWrite backup file.");
+  const incoming = migrate({ ...(d.settings || {}) });
+  delete incoming.keys; // keep this browser's keys
   return { ...db, profile: d.profile ?? db.profile, uploads: d.uploads || [], resumes: d.resumes || [],
-           settings: { ...db.settings, ...(d.settings || {}), apiKey: db.settings.apiKey } };
+           settings: { ...db.settings, ...incoming, keys: db.settings.keys } };
 }
