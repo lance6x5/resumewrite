@@ -172,3 +172,17 @@ test("insights rank requested skills and 'I have this' updates the profile", asy
   await expect(page.locator("#in-gaps")).toContainText("No gaps");
   expect(await page.evaluate(() => window.__rw.db.profile)).toMatch(/Additional skills: Kubernetes/);
 });
+
+test("an offer shows its first-year total and appears in the comparison", async ({ page }) => {
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await page.click('#ltabs [data-l="app"]');
+  await expect(page.locator("#offer")).toBeHidden();
+  await page.click('#ap-status [data-s="offer"]');
+  await expect(page.locator("#offer")).toBeVisible();
+  await page.fill("#of-base", "150000");
+  await page.fill("#of-bonus", "15%");
+  await page.fill("#of-equity", "25k");
+  await expect(page.locator("#of-total")).toContainText("197,500");
+});

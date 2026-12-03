@@ -10,14 +10,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.14.1">
-<link rel="stylesheet" href="fx.css?v=1.14.1">
-<link rel="stylesheet" href="features.css?v=1.14.1">
-<link rel="stylesheet" href="motion.css?v=1.14.1">
+<link rel="stylesheet" href="app.css?v=1.15.0">
+<link rel="stylesheet" href="fx.css?v=1.15.0">
+<link rel="stylesheet" href="features.css?v=1.15.0">
+<link rel="stylesheet" href="motion.css?v=1.15.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.14.1"></script>
+<script type="module" src="js/app.js?v=1.15.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -430,6 +430,35 @@
             <span class="hint saved" id="ap-saved"></span>
             <label style="margin-top:14px">Timeline</label>
             <ol class="timeline" id="ap-timeline"></ol>
+            <div class="offer-hint hint" id="offer-hint">🎉 Got an offer? Mark this job as <b>Offer</b> to compare offers and get a negotiation kit.</div>
+            <div class="offer" id="offer" hidden>
+              <h3 class="offer-h">🎉 Offer details</h3>
+              <div class="f5">
+                <div class="w2"><label for="of-base">Base salary</label><input type="text" id="of-base" inputmode="decimal" placeholder="e.g. 150000"></div>
+                <div class="w2"><label for="of-bonus">Bonus <span class="hint">(amount or %)</span></label><input type="text" id="of-bonus" placeholder="e.g. 15% or 20000"></div>
+                <div class="w2"><label for="of-equity">Equity per year</label><input type="text" id="of-equity" inputmode="decimal" placeholder="e.g. 25000"></div>
+                <div class="w2"><label for="of-signon">Sign-on bonus</label><input type="text" id="of-signon" inputmode="decimal" placeholder="e.g. 10000"></div>
+                <div class="w2"><label for="of-pto">Paid time off</label><input type="text" id="of-pto" placeholder="e.g. 20 days"></div>
+                <div class="w2"><label for="of-remote">Work setup</label><input type="text" id="of-remote" placeholder="e.g. Remote, 2 days in office"></div>
+                <div class="w2"><label for="of-currency">Currency</label><input type="text" id="of-currency" placeholder="USD" maxlength="4"></div>
+                <div class="w2"><label for="of-start">Start date</label><input type="date" id="of-start"></div>
+                <div class="w2"><label for="of-deadline">Decide by</label><input type="date" id="of-deadline"></div>
+                <div class="w6"><label for="of-notes">Other details <span class="hint">(benefits, title, level, 401k match…)</span></label><input type="text" id="of-notes"></div>
+              </div>
+              <div class="offer-total" id="of-total"></div>
+              <div class="row tight" style="margin-top:8px"><button class="btn small" id="of-ics">📅 Add decision deadline to calendar</button></div>
+              <div id="of-compare"></div>
+              <h3 class="offer-h" style="margin-top:18px">🤝 Negotiation kit</h3>
+              <div class="f5">
+                <div class="w3"><label for="of-target">Your target <span class="hint">(base or total)</span></label><input type="text" id="of-target" placeholder="e.g. 165000 base"></div>
+                <div class="w3"><label>What matters most</label><div class="chips" id="of-priorities"></div></div>
+                <div class="w6"><label for="of-market">Market data or reasons <span class="hint">(optional: only what you can back up)</span></label><input type="text" id="of-market" placeholder="e.g. levels.fyi median for this level is 162k; I'd be relocating"></div>
+                <div class="w6"><label class="check-l"><input type="checkbox" id="of-mention"> Mention my other offers (from the comparison above) as leverage</label></div>
+              </div>
+              <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-offer">✨ Write my negotiation kit</button><span class="hint" id="of-hint"></span></div>
+              <div class="task" id="task-offer"></div>
+              <div id="of-kit"></div>
+            </div>
           </div>
         </div>
         <div class="card sticky preview-card">

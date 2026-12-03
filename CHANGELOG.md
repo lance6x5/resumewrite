@@ -12,6 +12,16 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-02
+### Added
+- **Offer details** in the Application tab once a job is marked Offer: base, bonus (amount or %), equity per year,
+  sign-on, time off, work setup, currency, start date, decision deadline, and notes, with the first-year total
+  calculated for you and a calendar reminder for the deadline.
+- **Compare offers** side by side across every job with an offer, with the best value in each row starred.
+- **Negotiation kit** (AI): a counter-offer email, phone talking points, acceptance and decline emails, and tips for
+  your specific offer, built from your real numbers, target, and priorities. Other offers are mentioned only if you
+  choose, and nothing is invented.
+
 ## [1.14.1] - 2026-12-02
 ### Fixed
 - Corrected a browser test for Insights. The automatic release check caught it and kept v1.14.0 from going live,
@@ -224,7 +234,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.14.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/lance6x5/resumewrite/compare/v1.14.1...v1.15.0
 [1.14.1]: https://github.com/lance6x5/resumewrite/compare/v1.14.0...v1.14.1
 [1.14.0]: https://github.com/lance6x5/resumewrite/compare/v1.13.1...v1.14.0
 [1.13.1]: https://github.com/lance6x5/resumewrite/compare/v1.13.0...v1.13.1

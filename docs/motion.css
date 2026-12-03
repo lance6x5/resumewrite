@@ -184,3 +184,18 @@ dialog.xwide { width: min(1180px, 96vw); }
 @media (max-width: 1150px) { .in-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .bar-track i, .plan { animation: none !important; } }
 .stat b span { font: inherit; color: inherit; }
+
+/* offer & negotiation */
+.offer { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line2); }
+.offer-h { font-size: 15px; margin: 0 0 4px; }
+.offer-hint { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: var(--bg2); }
+.offer-total { margin-top: 12px; font-size: 14px; padding: 10px 12px; border-radius: 10px; background: var(--good-soft); color: var(--ink); }
+.offer-total:empty { display: none; }
+.offer-total b { color: var(--good); font-size: 16px; }
+.cmp-wrap { overflow-x: auto; }
+.cmp td.best { color: var(--good); font-weight: 700; }
+.cmp th.cur, .cmp td.cur { background: var(--accent-soft); }
+.cmp tr.tot td { font-weight: 700; border-top: 2px solid var(--line2); }
+.kit-mail { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 12px 0; background: var(--panel2); }
+.kit-body { white-space: pre-wrap; font: 13.5px/1.55 var(--font); margin: 8px 0 0; color: var(--ink); }
+#of-kit .px { margin: 12px 0; }

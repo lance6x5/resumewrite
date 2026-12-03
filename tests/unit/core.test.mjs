@@ -144,3 +144,13 @@ test("adding a skill to the profile keeps one tidy line", () => {
   assert.equal((p.match(/Additional skills/g) || []).length, 1);
   assert.match(addSkillToProfile("# P", "Go"), /## Skills\n- Additional skills: Go/);
 });
+
+// ------------------------------------------------------------ offers
+test("offer amounts parse and first-year total adds up", () => {
+  assert.equal(ai.num("$150,000"), 150000); assert.equal(ai.num("150k"), 150000); assert.equal(ai.num("1.2M"), 1200000); assert.equal(ai.num(""), 0);
+  assert.equal(ai.firstYearTotal({ base: "150000", bonus: "15%", equity: "25k", signon: "10,000" }), 150000 + 22500 + 25000 + 10000);
+  assert.equal(ai.firstYearTotal({ base: "100000", bonus: "8000" }), 108000);
+  const k = ai.parseOffer(JSON.stringify({ counter_email: { subject: "S", body: "B" }, call_script: ["a"], acceptance_email: {}, decline_email: {}, tips: [] }));
+  assert.equal(k.counter_email.body, "B"); assert.equal(k.decline_email.subject, "");
+  assert.throws(() => ai.parseOffer('{"x":1}'), /negotiation kit/);
+});

@@ -803,6 +803,61 @@ export function parseFit(text) {
 }
 export const describeFit = f => `Fit check: ${f.score}/100 (${f.verdict}), ${f.strengths.length} strengths, ${f.gaps.length} gaps${f.dealbreakers.length ? `, ${f.dealbreakers.length} possible deal-breaker${f.dealbreakers.length > 1 ? "s" : ""}` : ""}.`;
 
+// ---------------------------------------------------------------- offer & negotiation
+
+export const PRIORITIES = ["Base salary", "Bonus", "Equity", "Sign-on", "Remote work", "Start date", "Title / level", "Time off"];
+
+const OFFER_RULES = `You are an experienced, candid salary-negotiation coach. Write a negotiation kit for the candidate's job offer.
+TRUTHFULNESS: use ONLY the numbers and facts provided. Never invent competing offers, market data, or achievements. Mention other offers only if they are listed. Keep a warm, appreciative, collaborative tone: enthusiastic about the role, firm on the ask.
+- counter_email: subject + body. Thank them, restate excitement, make ONE clear, specific ask (anchored at or slightly above the target, justified with the provided reasons and the candidate's strongest relevant results), invite a conversation. 150-220 words.
+- call_script: 5-8 short talking points for a phone negotiation, including how to respond to "this is our best offer" and to silence.
+- acceptance_email and decline_email: subject + body, gracious and brief (decline keeps the door open).
+- tips: 3-5 specific tips for THIS offer (e.g. which component is most negotiable, what to ask for if base is capped).`;
+
+const EMAIL = obj({ subject: str, body: str });
+export const OFFER_SCHEMA = obj({ counter_email: EMAIL, call_script: strs, acceptance_email: EMAIL, decline_email: EMAIL, tips: strs });
+
+const money = (v, cur) => v ? `${cur || ""} ${v}`.trim() : "(not given)";
+export function offerPrompt(db, item, offer, opts = {}, others = []) {
+  const o = offer || {}, c = o.currency || "";
+  return `${profileBlock(db)}
+
+<tailored_resume>
+${JSON.stringify(item.resume)}
+</tailored_resume>
+
+Role: ${item.role || item.keywords?.job_title || item.title} at ${item.company || "(company)"}
+Offer: base ${money(o.base, c)}; bonus ${o.bonus || "(not given)"}; equity per year ${money(o.equity, c)}; sign-on ${money(o.signon, c)}; time off ${o.pto || "(not given)"}; work setup ${o.remote || "(not given)"}; start ${o.start || "(not given)"}; decide by ${o.deadline || "(not given)"}${o.notes ? `; other: ${o.notes}` : ""}
+Candidate's target: ${opts.target || "(not given; suggest a reasonable ask)"}
+Priorities, most important first: ${(opts.priorities || []).join(", ") || "(not given)"}
+Reasons / market data the candidate can back up: ${opts.market || "(none given; don't invent any)"}
+${others.length ? `Other offers the candidate is willing to mention: ${others.map(x => `${x.company}: base ${money(x.base, x.currency)}${x.total ? `, first-year total about ${x.total}` : ""}`).join("; ")}` : "Other offers: do not mention any."}
+
+Write the negotiation kit.`;
+}
+export function copyPasteOffer(user) {
+  return `${OFFER_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(OFFER_SCHEMA))}`;
+}
+export function parseOffer(text) {
+  const r = readJson(text, "negotiation kit");
+  if (!r.counter_email?.body) throw new Error("This JSON doesn't contain a negotiation kit. Make sure you pasted the reply to the negotiation prompt.");
+  const em = e => ({ subject: e?.subject || "", body: e?.body || "" });
+  return { counter_email: em(r.counter_email), call_script: r.call_script || [], acceptance_email: em(r.acceptance_email), decline_email: em(r.decline_email), tips: r.tips || [] };
+}
+export const describeOffer = k => `Negotiation kit: counter-offer email, ${k.call_script.length} call talking points, acceptance and decline emails.`;
+export const apiOffer = (s, db, item, offer, opts, others, p) => run(s, OFFER_RULES, offerPrompt(db, item, offer, opts, others), OFFER_SCHEMA, parseOffer, p);
+
+/** Parse "150,000", "150k", "$150K" -> 150000; bonus "15%" is a share of base. */
+export function num(v) {
+  const m = String(v || "").replace(/[, ]/g, "").match(/(-?\d+(?:\.\d+)?)(k|m)?/i);
+  if (!m) return 0;
+  return +m[1] * ({ k: 1e3, m: 1e6 }[(m[2] || "").toLowerCase()] || 1);
+}
+export function firstYearTotal(o = {}) {
+  const base = num(o.base), bonus = /%/.test(o.bonus || "") ? base * num(o.bonus) / 100 : num(o.bonus);
+  return Math.round(base + bonus + num(o.equity) + num(o.signon));
+}
+
 // ---------------------------------------------------------------- learning plan (insights)
 
 const PLAN_RULES = `You are a practical career coach. The candidate keeps seeing these skills in job postings but their profile doesn't show them.

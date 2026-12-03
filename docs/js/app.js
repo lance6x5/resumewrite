@@ -1,14 +1,14 @@
-import * as store from "./store.js?v=1.14.1";
-import { extractText } from "./extract.js?v=1.14.1";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.14.1";
-import { scoreResume, matchTerms } from "./ats.js?v=1.14.1";
-import * as ai from "./ai.js?v=1.14.1";
-import { SAMPLE } from "./sample.js?v=1.14.1";
-import * as fx from "./fx.js?v=1.14.1";
-import { createMask } from "./privacy.js?v=1.14.1";
-import * as autosave from "./autosave.js?v=1.14.1";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.14.1";
-import { VERSION, RELEASED } from "./version.js?v=1.14.1";
+import * as store from "./store.js?v=1.15.0";
+import { extractText } from "./extract.js?v=1.15.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS } from "./render.js?v=1.15.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.15.0";
+import * as ai from "./ai.js?v=1.15.0";
+import { SAMPLE } from "./sample.js?v=1.15.0";
+import * as fx from "./fx.js?v=1.15.0";
+import { createMask } from "./privacy.js?v=1.15.0";
+import * as autosave from "./autosave.js?v=1.15.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.15.0";
+import { VERSION, RELEASED } from "./version.js?v=1.15.0";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -132,6 +132,7 @@ const STAGES = {
   outreach: ["Reading the job", "Finding your hook", "Writing the message"],
   li: ["Reading your profile", "Matching recruiter keywords", "Writing your sections"],
   plan: ["Reading your gaps", "Finding the fastest path", "Writing your plan"],
+  offer: ["Reading the offer", "Finding your leverage", "Writing your scripts"],
 };
 function task(sel, kind = "tailor") {
   const box = $(sel), t0 = Date.now(), stages = STAGES[kind];
@@ -788,6 +789,7 @@ function paintApp(it) {
   $("#ap-followed").hidden = !followDue(it);
   $("#ltab-app-dot").hidden = !followDue(it);
   const events = [...(a.history || []).map(h => ({ at: h.at, text: h.note || `Status: ${STATUS_LABEL[h.status] || h.status}`, s: h.status }))].sort((x, y) => y.at - x.at);
+  paintOffer(it);
   $("#ap-timeline").innerHTML = events.map(e => `<li class="st-${e.s || "note"}"><b>${esc(e.text)}</b><span class="hint">${new Date(e.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span></li>`).join("");
 }
 let appTimer;
@@ -816,6 +818,83 @@ $("#ap-followed").onclick = () => {
   a.history.push({ status: a.status, at: Date.now(), note: "Followed up" });
   a.followUp = addDays(localDate(), 7); it.modified = Date.now(); persist();
   paintApp(it); paintHistory(); toast(`Nice. Next follow-up set for ${niceDate(a.followUp)}.`);
+};
+
+// ------------------------------------------------------------ offer & negotiation (Application tab)
+const OFFER_FIELDS = ["base", "bonus", "equity", "signon", "pto", "remote", "currency", "start", "deadline", "notes"];
+const fmtMoney = (n, cur) => n ? `${cur ? cur + " " : ""}${Math.round(n).toLocaleString()}` : "–";
+function paintOffer(it) {
+  const a = appOf(it), o = it.offer || {}, show = a.status === "offer" || Object.values(o).some(Boolean);
+  $("#offer").hidden = !show; $("#offer-hint").hidden = show || ["rejected", "withdrawn"].includes(a.status);
+  if (!show) return;
+  for (const f of OFFER_FIELDS) { const el = $("#of-" + f); if (document.activeElement !== el) el.value = o[f] || ""; }
+  const total = ai.firstYearTotal(o);
+  $("#of-total").innerHTML = total ? `First-year total: <b>${fmtMoney(total, o.currency)}</b> <span class="hint">(base + bonus + equity per year + sign-on)</span>` : "";
+  $("#of-ics").disabled = !o.deadline;
+  // comparison across every job with an offer
+  const offers = db.resumes.filter(r => num(r.offer?.base));
+  if (offers.length >= 2) {
+    const rowsDef = [["Base", r => num(r.offer.base), true], ["Bonus", r => ai.firstYearTotal({ base: r.offer.base, bonus: r.offer.bonus }) - num(r.offer.base), true],
+      ["Equity / yr", r => num(r.offer.equity), true], ["Sign-on", r => num(r.offer.signon), true], ["First-year total", r => ai.firstYearTotal(r.offer), true],
+      ["Time off", r => r.offer.pto || "–", false], ["Work setup", r => r.offer.remote || "–", false], ["Decide by", r => r.offer.deadline ? niceDate(r.offer.deadline) : "–", false]];
+    $("#of-compare").innerHTML = `<h3 class="offer-h" style="margin-top:18px">⚖️ Compare offers</h3><div class="cmp-wrap"><table class="in-tbl cmp"><thead><tr><th></th>${offers.map(r => `<th class="${r.id === it.id ? "cur" : ""}">${esc(r.company || r.title)}</th>`).join("")}</tr></thead><tbody>
+      ${rowsDef.map(([label, get, numeric]) => { const vals = offers.map(get), best = numeric ? Math.max(...vals) : null;
+        return `<tr class="${label === "First-year total" ? "tot" : ""}"><td>${label}</td>${vals.map((v, i) => `<td class="${numeric && v && v === best ? "best" : ""} ${offers[i].id === it.id ? "cur" : ""}">${numeric ? fmtMoney(v, offers[i].offer.currency) : esc(v)}${numeric && v && v === best ? " ★" : ""}</td>`).join("")}</tr>`; }).join("")}
+      </tbody></table></div><p class="hint">★ marks the highest value in each row. Mark other jobs as Offer and enter their numbers to add them here.</p>`;
+  } else $("#of-compare").innerHTML = "";
+  // negotiation kit options
+  const kit = it.offerKit, ko = kit?.opts || {};
+  if (document.activeElement !== $("#of-target")) $("#of-target").value = ko.target || "";
+  if (document.activeElement !== $("#of-market")) $("#of-market").value = ko.market || "";
+  $("#of-mention").checked = !!ko.mention; $("#of-mention").closest("div").hidden = offers.filter(r => r.id !== it.id).length === 0;
+  const pr = ko.priorities || ["Base salary"];
+  $("#of-priorities").innerHTML = ai.PRIORITIES.map(p => `<button class="chip ${pr.includes(p) ? "sel" : ""}" data-pr="${esc(p)}">${esc(p)}</button>`).join("");
+  $$("#of-priorities [data-pr]").forEach(b => b.onclick = () => b.classList.toggle("sel"));
+  $("#of-hint").textContent = useKey() ? `Written by ${provLabel()}.` : `You'll paste a prompt into ${chatbot().label}.`;
+  $("#btn-offer").innerHTML = kit ? "↻ Rewrite my negotiation kit" : "✨ Write my negotiation kit";
+  $("#task-offer").className = "task";
+  const k = kit?.data;
+  const mail = (e, label) => `<div class="kit-mail"><div class="row" style="justify-content:space-between"><b>${label}</b><div class="row tight">
+      <button class="btn small" data-kcopy="${esc(e.subject + "\n\n" + e.body)}">📋 Copy</button>
+      <a class="btn small" href="mailto:?subject=${encodeURIComponent(e.subject)}&body=${encodeURIComponent(e.body)}">✉️ Email</a></div></div>
+      <div class="hint">Subject: ${esc(e.subject)}</div><pre class="kit-body">${esc(e.body)}</pre></div>`;
+  $("#of-kit").innerHTML = k ? `${mail(k.counter_email, "Counter-offer email")}
+    ${k.call_script.length ? `<div class="px"><h3>📞 If they call</h3><ul>${k.call_script.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${k.tips.length ? `<div class="px"><h3>💡 Tips for this offer</h3><ul>${k.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <details class="adv"><summary>Acceptance and decline emails</summary>${mail(k.acceptance_email, "Accept the offer")}${mail(k.decline_email, "Decline politely")}</details>` : "";
+  $$("#of-kit [data-kcopy]").forEach(b => b.onclick = () => copyText(b.dataset.kcopy, "Email"));
+}
+const num = v => ai.num(v);
+let offerTimer;
+OFFER_FIELDS.forEach(f => $("#of-" + f).addEventListener("input", () => {
+  clearTimeout(offerTimer);
+  offerTimer = setTimeout(() => {
+    const it = item(); if (!it) return;
+    it.offer = Object.fromEntries(OFFER_FIELDS.map(k => [k, $("#of-" + k).value.trim()]));
+    it.modified = Date.now(); persist(); paintOffer(it);
+  }, 400);
+}));
+$("#of-ics").onclick = () => {
+  const it = item(), o = it?.offer; if (!o?.deadline) return;
+  saveBlob(new Blob([ics(`Decide on offer: ${it.title}`, o.deadline, true, `First-year total: ${fmtMoney(ai.firstYearTotal(o), o.currency)}`)], { type: "text/calendar" }), "offer-deadline.ics");
+};
+$("#btn-offer").onclick = async () => {
+  const it = item(); if (!it) return;
+  if (!num(it.offer?.base)) return toast("Enter at least the base salary first.", true);
+  const opts = { target: $("#of-target").value.trim(), market: $("#of-market").value.trim(), mention: $("#of-mention").checked,
+    priorities: $$("#of-priorities .chip.sel").map(b => b.dataset.pr) };
+  const others = opts.mention ? db.resumes.filter(r => r.id !== it.id && num(r.offer?.base))
+    .map(r => ({ company: r.company || r.title, base: r.offer.base, currency: r.offer.currency, total: fmtMoney(ai.firstYearTotal(r.offer), r.offer.currency) })) : [];
+  const auto = useKey(), btn = $("#btn-offer"); btn.disabled = true;
+  const t = auto ? task("#task-offer", "offer") : null;
+  try {
+    let data;
+    if (auto) { t.label("Writing your negotiation kit"); data = await ai.apiOffer(db.settings, db, it, it.offer, opts, others, m => t.status(m)); }
+    else data = await exchange("Write a negotiation kit with a chatbot", () => ai.copyPasteOffer(ai.offerPrompt(db, it, it.offer, opts, others)), ai.parseOffer, ai.describeOffer, false);
+    it.offerKit = { data, opts, updated: Date.now() }; it.modified = Date.now(); persist();
+    t?.done("Your negotiation kit is ready"); paintOffer(it);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-offer")) : toast(e.message, true); } }
+  btn.disabled = false;
 };
 
 // tracker board
