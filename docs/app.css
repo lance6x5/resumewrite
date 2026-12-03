@@ -102,3 +102,16 @@ footer.note { color: var(--muted); font-size: 12px; text-align: center; padding:
   .hist { display: flex; gap: 6px; } .hist li { border: 1px solid var(--line); flex: none; max-width: 240px; }
   nav.tabs { margin-left: 0; } header { flex-wrap: wrap; }
 }
+
+/* copy/paste steps */
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 12px; }
+ol.steps > li { counter-increment: s; position: relative; padding: 0 0 14px 38px; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 26px; height: 26px; border-radius: 50%;
+  background: #eef2ff; color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+ol.steps > li.done::before { content: "✓"; background: #ecfdf3; color: var(--good); }
+ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 28px; bottom: 2px; width: 2px; background: var(--line); }
+ol.steps .sh { font-weight: 600; }
+ol.steps p.hint { margin: 4px 0 0; }
+kbd { font: 11px var(--mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; }
+.check { font-size: 13px; margin-top: 6px; min-height: 18px; }
+.check.ok { color: var(--good); } .check.err { color: var(--bad); }

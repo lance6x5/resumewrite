@@ -97,28 +97,60 @@ $("#s-save").onclick = async () => {
 $("#s-clear").onclick = () => { db.settings.apiKey = ""; $("#s-key").value = ""; persist(); paintMode(); $("#s-status").textContent = "Key removed. Using copy/paste mode."; };
 
 // copy/paste exchange with claude.ai; resolves with the parsed reply
-function exchange(title, prompt, parse) {
-  const dlg = $("#cp-dlg");
-  $("#cp-title").textContent = title; $("#cp-prompt").value = prompt; $("#cp-reply").value = ""; $("#cp-err").textContent = "";
+function exchange(title, prompt, parse, describe) {
+  const dlg = $("#cp-dlg"), reply = $("#cp-reply"), check = $("#cp-check"), apply = $("#cp-apply");
+  const step = (n, done) => $("#cp-s" + n).classList.toggle("done", done);
+  $("#cp-title").textContent = title; $("#cp-prompt").value = prompt; reply.value = "";
   $("#cp-size").textContent = `${Math.round(prompt.length / 1000)}k characters`;
+  [1, 2, 3].forEach(n => step(n, false));
+  let parsed = null, copied = false;
+
+  // validate as soon as a reply is present, so problems show before clicking Apply
+  const validate = () => {
+    parsed = null; apply.disabled = true;
+    const v = reply.value.trim();
+    if (!v) { check.textContent = ""; check.className = "check"; return; }
+    if (v === prompt.trim()) { check.textContent = "That's the prompt, not Claude's reply. Copy Claude's answer from claude.ai."; check.className = "check err"; return; }
+    try { parsed = parse(v); check.textContent = "✓ " + describe(parsed); check.className = "check ok"; apply.disabled = false; step(3, true); }
+    catch (e) { check.textContent = e.message; check.className = "check err"; }
+  };
+  reply.oninput = validate;
+
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(prompt); }
+    catch { $("#cp-prompt").closest("details").open = true; $("#cp-prompt").select(); document.execCommand("copy"); }
+    copied = true; step(1, true); step(2, true);
+  };
+  $("#cp-copy").onclick = async () => { await copy(); window.open("https://claude.ai/new", "_blank", "noopener"); toast("Prompt copied. Paste it into the new claude.ai chat."); };
+  $("#cp-copy-only").onclick = async () => { await copy(); toast("Prompt copied"); };
+
+  const readClipboard = async (manual) => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (!t || t === prompt.trim()) { if (manual) toast("Your clipboard still has the prompt. Copy Claude's reply first.", true); return; }
+      reply.value = t; validate();
+      if (!manual && parsed) toast("Found Claude's reply in your clipboard");
+    } catch { if (manual) toast("Your browser blocked clipboard access. Paste into the box with Ctrl+V instead.", true); }
+  };
+  $("#cp-read").onclick = () => readClipboard(true);
+  // when the user returns from claude.ai, pick the reply up automatically (silently skipped if not permitted)
+  const onBack = () => { if (dlg.open && copied && !parsed && document.visibilityState === "visible") readClipboard(false); };
+  document.addEventListener("visibilitychange", onBack);
+  window.addEventListener("focus", onBack);
+  const cleanup = () => { document.removeEventListener("visibilitychange", onBack); window.removeEventListener("focus", onBack); };
+
+  validate();
   dlg.showModal();
   return new Promise((resolve, reject) => {
-    $("#cp-copy").onclick = async () => {
-      try { await navigator.clipboard.writeText(prompt); toast("Prompt copied. Paste it into claude.ai."); }
-      catch { $("#cp-prompt").select(); document.execCommand("copy"); toast("Prompt copied"); }
-    };
-    $("#cp-apply").onclick = () => {
-      try { const r = parse($("#cp-reply").value); dlg.onclose = null; dlg.close(); resolve(r); }
-      catch (e) { $("#cp-err").textContent = e.message; }
-    };
-    dlg.onclose = () => reject(new Error("cancelled"));
+    apply.onclick = () => { if (!parsed) return; cleanup(); dlg.onclose = null; dlg.close(); resolve(parsed); };
+    dlg.onclose = () => { cleanup(); reject(new Error("cancelled")); };
   });
 }
 
 // ------------------------------------------------------------ profile
 function paintProfile() {
   $("#profile").value = db.profile;
-  $("#uploads").innerHTML = db.uploads.map((u, i) => `<li><span class="n">📄 ${esc(u.name)} <span class="hint">${u.text.length.toLocaleString()} chars</span></span>
+  $("#uploads").innerHTML = db.uploads.map((u, i) => `<li><span class="n">📄 ${esc(u.name)} <span class="hint">${u.text.length.toLocaleString()} chars${u.merged ? " · in profile" : " · not yet in profile"}</span></span>
     <button class="btn small danger" data-del="${i}">Remove</button></li>`).join("");
   $$("#uploads [data-del]").forEach(b => b.onclick = () => { db.uploads.splice(+b.dataset.del, 1); persist(); paintProfile(); });
   $("#qs-file").innerHTML = db.uploads.map((u, i) => `<option value="${i}">${esc(u.name)}</option>`).join("") || "<option value=''>Upload a resume on the Profile tab first</option>";
@@ -155,8 +187,9 @@ $("#btn-build").onclick = async () => {
   try {
     let profile;
     if (hasKey()) { t.label("Building profile"); profile = await ai.apiProfile(db.settings, db, pasted, m => t.status(m)); }
-    else profile = await exchange("Build your profile with claude.ai", ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile);
+    else profile = await exchange("Build your profile with claude.ai", ai.copyPasteText("profile", ai.profilePrompt(db, pasted)), ai.parseProfile, ai.describeProfile);
     if (pasted) db.uploads.push({ name: `Pasted text (${new Date().toLocaleDateString()})`, text: pasted });
+    db.uploads.forEach(u => u.merged = true); // now part of the profile; left out of later prompts
     db.profile = profile; persist(); paintProfile(); $("#pasted").value = "";
     t?.done("Profile updated. Review it on the right.");
     toast("Profile updated. Review it on the right.");
@@ -192,7 +225,7 @@ $("#btn-gen").onclick = async () => {
                  jd: job.jd ? `# ${title}\n\n${job.jd}` : `# ${title}\n\n> No job description provided; tailored from typical requirements for this role.` };
     let result;
     if (hasKey()) { t.label("Tailoring your resume"); result = await ai.apiTailor(db.settings, db, job, m => t.status(m)); }
-    else result = await exchange("Tailor with claude.ai", ai.copyPasteText("tailor", ai.tailorPrompt(db, job)), ai.parseResult);
+    else result = await exchange("Tailor with claude.ai", ai.copyPasteText("tailor", ai.tailorPrompt(db, job)), ai.parseResult, ai.describeResult);
     const s = await finalize(it, result, t);
     if (hasKey() && db.settings.autoRefine && (s.score < 80 || (s.mustPct ?? 100) < 90)) {
       t.label("Improving ATS coverage"); t.log("Score under target, so running one improvement pass…");
@@ -287,7 +320,7 @@ $("#btn-rev").onclick = async () => {
   try {
     let result;
     if (hasKey()) { t.label("Revising"); result = await ai.apiRevise(db.settings, db, it, fb, m => t.status(m)); }
-    else result = await exchange("Revise with claude.ai", ai.copyPasteText("revise", ai.revisePrompt(db, it, fb)), ai.parseResult);
+    else result = await exchange("Revise with claude.ai", ai.copyPasteText("revise", ai.revisePrompt(db, it, fb)), ai.parseResult, ai.describeResult);
     await finalize(it, result, t);
     persist(); paintHistory(); $("#feedback").value = "";
     t?.done("Revised");

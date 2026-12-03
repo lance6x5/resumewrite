@@ -60,8 +60,11 @@ export const RESULT_SCHEMA = obj({
   profile_additions: str,
 });
 
+// Uploads already merged into the profile (via "Build profile") are left out to keep prompts small.
+const pendingUploads = db => db.uploads.filter(u => !u.merged);
+
 function profileBlock(db) {
-  const ups = db.uploads.map(u => `--- Uploaded file: ${u.name} ---\n${u.text}`).join("\n\n");
+  const ups = pendingUploads(db).map(u => `--- Uploaded file: ${u.name} ---\n${u.text}`).join("\n\n");
   return `<profile>\n${db.profile}\n${ups ? "\n" + ups : ""}\n</profile>`;
 }
 
@@ -108,36 +111,62 @@ export function refinePrompt(db, item, report) {
 export const PROFILE_RULES = `You organize a candidate's career information into a master profile in markdown. Keep the given template's section structure. Keep every existing detail, add every job, accomplishment, metric, tool, skill, degree and certification found in the new material, de-duplicate, and order roles most recent first. Never invent anything; leave unknown fields blank. Remove template placeholder text once a section has real content. Output ONLY the markdown of the full updated profile.`;
 
 export function profilePrompt(db, pasted) {
-  const ups = db.uploads.map(u => `--- ${u.name} ---\n${u.text}`).join("\n\n");
+  const ups = pendingUploads(db).map(u => `--- ${u.name} ---\n${u.text}`).join("\n\n");
   return `<current_profile>\n${db.profile}\n</current_profile>\n\n<new_material>\n${ups}${pasted ? `\n\n--- Pasted text ---\n${pasted}` : ""}\n</new_material>\n\nMerge the new material into the current profile.`;
 }
 
 /** Full text for copy/paste mode (claude.ai has no separate system prompt or schema enforcement). */
+// claude.ai tends to put long output in an artifact/file, which is harder to copy; ask for one code block in chat.
+const CHAT_REPLY = "Put your answer directly in your chat reply as ONE code block (so it has a copy button). Do not create an artifact, document, or file, and do not split it into parts.";
+
 export function copyPasteText(kind, user) {
-  if (kind === "profile") return `${PROFILE_RULES}\n\n${user}`;
-  return `${RULES}\n\n${user}\n\nRespond with ONLY one JSON object (no prose, no code fences) matching this JSON Schema:\n${JSON.stringify(RESULT_SCHEMA)}`;
+  if (kind === "profile") return `${PROFILE_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a markdown code block containing the full updated profile.`;
+  return `${RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object (no indentation) that matches this JSON Schema:\n${JSON.stringify(RESULT_SCHEMA)}`;
 }
 
 // ---------------------------------------------------------------- parsing
 
 export function parseResult(text) {
   let t = String(text || "").trim();
-  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (!t) throw new Error("Paste Claude's reply first.");
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)(```|$)/);
   if (fence) t = fence[1];
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("No JSON object found in the reply.");
-  const r = JSON.parse(t.slice(a, b + 1));
-  if (!r.resume || !r.resume.name && !r.resume.experience) throw new Error("The reply doesn't contain a resume object.");
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("No JSON found. Copy Claude's reply with the copy button on its code block.");
+  t = t.slice(a, t.lastIndexOf("}") + 1 || undefined);
+  let r;
+  try { r = JSON.parse(t); }
+  catch {
+    try { r = JSON.parse(t.replace(/,\s*([}\]])/g, "$1")); } // tolerate trailing commas
+    catch (e) {
+      const open = (t.match(/[{[]/g) || []).length, close = (t.match(/[}\]]/g) || []).length;
+      if (open > close) throw new Error('Claude\'s reply looks cut off (the JSON is incomplete). In claude.ai, ask: "Please resend the complete JSON in one code block", then paste that.');
+      throw new Error(`The JSON in the reply has a syntax error (${e.message}). Ask Claude to resend it as valid JSON.`);
+    }
+  }
+  if (!r.resume || !r.resume.name && !r.resume.experience) throw new Error("This JSON doesn't contain a resume. Make sure you pasted the reply to the ResumeWrite prompt.");
   r.keywords = r.keywords || {}; r.notes = r.notes || {}; r.profile_additions = r.profile_additions || "";
   return r;
 }
 
 export function parseProfile(text) {
   let t = String(text || "").trim();
-  const fence = t.match(/^```(?:markdown|md)?\s*([\s\S]*?)```$/);
+  const fence = t.match(/```(?:markdown|md)?[ \t]*\n([\s\S]*?)(```|$)/);
   if (fence) t = fence[1].trim();
+  if (/^\s*[{[]/.test(t)) throw new Error("This looks like a resume JSON, not a profile. Paste the reply to the profile prompt.");
   if (t.length < 40) throw new Error("That reply looks too short to be a profile.");
   return t + "\n";
+}
+
+/** One-line description of a parsed reply, shown before applying it. */
+export function describeResult(r) {
+  const x = r.resume, bullets = (x.experience || []).reduce((n, j) => n + (j.bullets || []).length, 0);
+  const n = (k, word) => `${k} ${word}${k === 1 ? "" : "s"}`;
+  return `Resume for ${x.name || "(no name)"}: ${n((x.experience || []).length, "role")}, ${n(bullets, "bullet")}, ${n((r.keywords.must_have || []).length, "must-have keyword")}, ${n((r.notes.questions || []).length, "question")} for you.`;
+}
+export function describeProfile(t) {
+  const k = (t.match(/^### /gm) || []).length;
+  return `Profile: ${k} ${k === 1 ? "role/project" : "roles/projects"}, ${t.length.toLocaleString()} characters.`;
 }
 
 export function notesMarkdown(n = {}) {

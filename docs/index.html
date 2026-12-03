@@ -182,18 +182,26 @@
 <dialog id="cp-dlg">
   <div class="dh"><h2 id="cp-title">Use claude.ai</h2><button class="btn small" data-close>Cancel</button></div>
   <div class="db">
-    <div class="step"><b>1.</b> Copy this prompt and paste it into a new chat at claude.ai.
-      <textarea id="cp-prompt" class="mono" rows="6" readonly></textarea>
-      <div class="row" style="margin-top:6px">
-        <button class="btn primary" id="cp-copy">Copy prompt</button>
-        <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Open claude.ai ↗</a>
-        <span class="hint" id="cp-size"></span>
-      </div>
-    </div>
-    <div class="step"><b>2.</b> When Claude finishes, copy its <b>entire reply</b> and paste it here.
-      <textarea id="cp-reply" class="mono" rows="7" placeholder="Paste Claude's reply…"></textarea>
-    </div>
-    <div class="row"><button class="btn primary" id="cp-apply">Apply reply</button><span class="hint" id="cp-err" style="color:var(--bad)"></span></div>
+    <ol class="steps">
+      <li id="cp-s1"><div class="sh">Copy the prompt and open claude.ai</div>
+        <div class="row" style="margin-top:6px">
+          <button class="btn primary" id="cp-copy">Copy prompt &amp; open claude.ai ↗</button>
+          <button class="btn small" id="cp-copy-only">Copy only</button>
+          <span class="hint" id="cp-size"></span>
+        </div>
+        <details class="adv"><summary>View prompt</summary><textarea id="cp-prompt" class="mono" rows="6" readonly></textarea></details>
+      </li>
+      <li id="cp-s2"><div class="sh">Paste into the new chat and send</div>
+        <p class="hint">Press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on Mac) in claude.ai's message box, then send. Long prompts show up as an attached file. That's fine.</p>
+      </li>
+      <li id="cp-s3"><div class="sh">Copy Claude's reply and come back</div>
+        <p class="hint">When Claude finishes, click the <b>copy</b> button on its code block, then return to this tab. The reply is picked up automatically, or use the button below.</p>
+        <div class="row" style="margin:6px 0"><button class="btn" id="cp-read">📋 Paste from clipboard</button><span class="hint">or paste below</span></div>
+        <textarea id="cp-reply" class="mono" rows="5" placeholder="Paste Claude's reply…"></textarea>
+        <div id="cp-check" class="check"></div>
+      </li>
+    </ol>
+    <div class="row"><button class="btn primary" id="cp-apply" disabled>Apply reply</button></div>
   </div>
 </dialog>
 
