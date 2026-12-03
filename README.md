@@ -2,7 +2,7 @@
 
 Tailored, ATS-friendly resumes for any role. It runs entirely in your browser and can be hosted for free on GitHub Pages.
 
-**Live site:** _(set after publishing)_
+**Live site:** https://lance6x5.github.io/resumewrite/
 
 ## How it works
 1. **Profile**: upload old resumes (PDF/DOCX/TXT) or paste your history, then click *Build / update profile with
