@@ -10,12 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="app.css?v=1.6.0">
-<link rel="stylesheet" href="fx.css?v=1.6.0">
+<link rel="stylesheet" href="app.css?v=1.7.0">
+<link rel="stylesheet" href="fx.css?v=1.7.0">
 <script src="vendor/jspdf.umd.min.js" defer></script>
 <script src="vendor/docx.iife.js" defer></script>
 <script src="vendor/mammoth.browser.min.js" defer></script>
-<script type="module" src="js/app.js?v=1.6.0"></script>
+<script type="module" src="js/app.js?v=1.7.0"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -185,7 +185,8 @@
           <button class="btn primary" data-dl="docx" title="Best for uploading to job portals">⬇ Word (.docx)</button>
           <button class="btn" data-dl="pdf">⬇ PDF</button>
           <button class="btn" data-dl="txt" title="For 'paste your resume' boxes">⬇ Text</button>
-          <button class="btn ghost danger small" id="btn-del" title="Delete this resume">🗑</button>
+          <span class="dl-sep" aria-hidden="true"></span>
+          <button class="btn danger del-btn" id="btn-del" title="Delete this tailored resume and its cover letter">🗑 Delete</button>
         </div>
         <div class="kw-row" id="r-kw"></div>
       </div>
@@ -212,17 +213,48 @@
             <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with AI</button></div>
             <div class="task" id="task-rev"></div>
           </div>
+          <div class="card cover-card" id="cover-card">
+            <div class="card-h"><span class="ci">✉️</span><div style="flex:1"><h2>Cover letter</h2><p class="sub">A matching letter for this job, written from your resume. Nothing is invented about you or the company.</p></div></div>
+            <div class="f5">
+              <div class="w3"><label>Tone</label><div class="chips" id="cl-tone"></div></div>
+              <div class="w3"><label>Length</label><div class="chips" id="cl-length"></div></div>
+              <div class="w3"><label for="cl-manager">Hiring manager <span class="hint">(optional)</span></label><input type="text" id="cl-manager" placeholder="e.g. Priya Shah"></div>
+              <div class="w3"><label for="cl-extra">Other instructions <span class="hint">(optional)</span></label><input type="text" id="cl-extra" placeholder="e.g. mention I'm relocating to Austin"></div>
+              <div class="w6"><label for="cl-why">Why this company? <span class="hint">(optional, but it makes the letter far stronger)</span></label>
+                <textarea id="cl-why" rows="2" placeholder="e.g. I use their app daily; their move into value-based care matches my claims-data work"></textarea></div>
+            </div>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-cover">✨ Write cover letter</button><span class="hint" id="cl-hint"></span></div>
+            <div class="task" id="task-cover"></div>
+            <div id="cl-result" hidden>
+              <label for="cl-text" style="margin-top:16px">Your letter <span class="hint">edit freely, then save</span></label>
+              <textarea id="cl-text" rows="14"></textarea>
+              <div class="checks" id="cl-checks"></div>
+              <div class="md cl-questions" id="cl-questions"></div>
+              <div class="row" style="margin-top:12px">
+                <button class="btn primary" id="btn-cover-save">Save &amp; update</button>
+                <button class="btn" data-cldl="docx">⬇ Word</button>
+                <button class="btn" data-cldl="pdf">⬇ PDF</button>
+                <button class="btn" data-cldl="txt">⬇ Text</button>
+                <button class="btn ghost" id="btn-cover-copy" title="Copy the letter (with subject line) to paste into an email">📋 Copy for email</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="card sticky preview-card">
           <div class="subtabs" id="rtabs" role="tablist">
             <button data-p="preview" class="active">Preview</button>
             <button data-p="report">ATS report</button>
             <button data-p="notes">Notes &amp; questions</button>
+            <button data-p="cover">Cover letter</button>
             <button data-p="jd">Job posting</button>
           </div>
           <div data-pane="preview"><iframe class="pdf" id="pdf" title="PDF preview"></iframe></div>
           <div data-pane="report" class="md" id="p-report" hidden></div>
           <div data-pane="notes" class="md" id="p-notes" hidden></div>
+          <div data-pane="cover" hidden>
+            <iframe class="pdf" id="cover-pdf" title="Cover letter preview" hidden></iframe>
+            <div class="empty-cover" id="cover-empty"><div class="ec-i">✉️</div><b>No cover letter yet</b><p class="hint">Use <b>Write cover letter</b> on the left to create one for this job.</p></div>
+          </div>
           <div data-pane="jd" class="md" id="p-jd" hidden></div>
         </div>
       </div>

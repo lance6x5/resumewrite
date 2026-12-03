@@ -12,6 +12,21 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-02
+### Added
+- Cover letter generator on the review page: choose a tone (professional, warm, confident, concise)
+  and a length, optionally add the hiring manager's name and why you want the job.
+  The letter is written from your tailored resume and the job posting, and never invents facts
+  about you or the company.
+- Works with every AI mode (Claude, Gemini, Groq, OpenRouter, or copy/paste with any chatbot).
+- Editable letter with quick checks (length, company and role named, concrete results, no cliches,
+  no placeholders) and the AI's questions for making it stronger.
+- Cover letter preview tab, Word/PDF/Text downloads with a header matching the resume, and
+  "Copy for email" (includes a subject line).
+### Changed
+- The Delete button on the review page is a clearly labeled red button, set apart from the
+  downloads, and its confirmation names the resume (and cover letter) being deleted.
+
 ## [1.6.0] - 2026-12-02
 ### Added
 - Version number in the sidebar and a "What's new" window that shows this changelog.
@@ -93,7 +108,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/lance6x5/resumewrite/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/lance6x5/resumewrite/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/lance6x5/resumewrite/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/lance6x5/resumewrite/compare/v1.3.0...v1.4.0

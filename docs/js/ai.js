@@ -360,29 +360,142 @@ async function chat(provider, key, model, system, user, json, onProgress) {
 }
 
 // Non-Claude models get the reply shape in the prompt (no schema enforcement).
-const SHAPE_NOTE = () => `\n\nOUTPUT: Reply with ONLY one JSON object (no code fences, no commentary) with exactly this shape:\n${JSON.stringify(skeleton(RESULT_SCHEMA))}`;
+const SHAPE_NOTE = schema => `\n\nOUTPUT: Reply with ONLY one JSON object (no code fences, no commentary) with exactly this shape:\n${JSON.stringify(skeleton(schema))}`;
 
 export const activeKey = s => (s.keys || {})[s.provider || "anthropic"] || "";
 const modelOf = s => (s.models || {})[s.provider || "anthropic"] || (s.provider === "anthropic" || !s.provider ? MODELS[0][0] : "");
 
-async function generate(settings, system, user, wantJson, onProgress) {
+/** schema: JSON Schema for a JSON reply, or null for plain text. */
+async function generate(settings, system, user, schema, onProgress) {
   const p = settings.provider || "anthropic", key = activeKey(settings), model = modelOf(settings);
-  if (p === "anthropic") return call({ apiKey: key, model, system, user, schema: wantJson ? RESULT_SCHEMA : null, onProgress });
+  if (p === "anthropic") return call({ apiKey: key, model, system, user, schema, onProgress });
   if (!model) throw new Error(`Pick a ${PROVIDERS[p].label} model in settings first.`);
-  return chat(p, key, model, system, wantJson ? user + SHAPE_NOTE() : user, wantJson, onProgress);
+  return chat(p, key, model, system, schema ? user + SHAPE_NOTE(schema) : user, !!schema, onProgress);
 }
 
 export async function apiTailor(settings, db, job, onProgress) {
-  return parseResult(await generate(settings, RULES, tailorPrompt(db, job), true, onProgress));
+  return parseResult(await generate(settings, RULES, tailorPrompt(db, job), RESULT_SCHEMA, onProgress));
 }
 export async function apiRevise(settings, db, item, feedback, onProgress) {
-  return parseResult(await generate(settings, RULES, revisePrompt(db, item, feedback), true, onProgress));
+  return parseResult(await generate(settings, RULES, revisePrompt(db, item, feedback), RESULT_SCHEMA, onProgress));
 }
 export async function apiRefine(settings, db, item, report, onProgress) {
-  return parseResult(await generate(settings, RULES, refinePrompt(db, item, report), true, onProgress));
+  return parseResult(await generate(settings, RULES, refinePrompt(db, item, report), RESULT_SCHEMA, onProgress));
 }
 export async function apiProfile(settings, db, pasted, onProgress) {
-  return parseProfile(await generate(settings, PROFILE_RULES, profilePrompt(db, pasted), false, onProgress));
+  return parseProfile(await generate(settings, PROFILE_RULES, profilePrompt(db, pasted), null, onProgress));
+}
+export async function apiCover(settings, db, item, opts, onProgress) {
+  return parseCover(await generate(settings, COVER_RULES, coverPrompt(db, item, opts), COVER_SCHEMA, onProgress));
+}
+
+// ---------------------------------------------------------------- cover letters
+
+export const TONES = {
+  professional: "Professional: polished and direct, confident without hype.",
+  warm: "Warm: personable and genuine, shows enthusiasm for the team and mission.",
+  confident: "Confident: bold, results-first, leads with the strongest achievement.",
+  concise: "Concise: tight sentences, no filler, gets to the point fast.",
+};
+export const LENGTHS = { short: [150, 220], standard: [250, 350], detailed: [350, 450] };
+
+const COVER_RULES = `You are an expert cover letter writer. Write a cover letter for the candidate, for this specific job.
+
+TRUTHFULNESS (non-negotiable):
+- Use ONLY facts from the candidate's profile and tailored resume. Never invent employers, titles, skills, numbers, or achievements.
+- Say nothing about the company beyond what the job posting or the candidate's note states. No made-up facts about its products, culture, news, or values.
+- If something would clearly strengthen the letter but is missing (a metric, why this company), write around it and add a question to "questions".
+
+STRUCTURE:
+- greeting: "Dear <hiring manager name>," if given, otherwise "Dear Hiring Manager,".
+- body paragraphs:
+  1. Hook: name the exact role and company, and lead with the candidate's single most relevant strength or result. Never open with "I am writing to apply" or similar.
+  2-3. Proof: map the candidate's strongest relevant achievements (with real numbers) to the job's top 2-3 requirements, using the posting's keywords naturally.
+  Last: why this role/company (from the posting or the candidate's note only), then a confident, specific call to action.
+- closing: e.g. "Sincerely," or "Best regards,". signature: the candidate's full name.
+- subject: a short email subject line, e.g. "Application: <Role> - <Name>".
+
+STYLE: first person, active voice, specific over generic. No cliches ("team player", "passionate", "results-driven", "think outside the box", "I believe I would be a great fit"). No bullet points, no placeholders like [Company]. Match the requested tone and word count (body only).`;
+
+export const COVER_SCHEMA = obj({ subject: str, greeting: str, paragraphs: strs, closing: str, signature: str, questions: strs });
+
+export function coverPrompt(db, item, opts = {}) {
+  const [lo, hi] = LENGTHS[opts.length] || LENGTHS.standard;
+  return `${profileBlock(db)}
+
+<tailored_resume>
+${JSON.stringify(item.resume)}
+</tailored_resume>
+
+<job_description>
+${trimJd(item.jd)}
+</job_description>
+
+Company: ${item.company || "(see job description)"}
+Role: ${item.role || item.keywords?.job_title || "(see job description)"}
+Hiring manager: ${opts.manager || "(unknown)"}
+Tone: ${TONES[opts.tone] || TONES.professional}
+Length: ${lo}-${hi} words in the body paragraphs.${opts.why ? `\nWhy the candidate wants this job (use this, don't embellish): ${opts.why}` : ""}${opts.extra ? `\nOther instructions: ${opts.extra}` : ""}
+
+Write the cover letter.`;
+}
+
+export function copyPasteCover(user) {
+  return `${COVER_RULES}\n\n${user}\n\nOUTPUT FORMAT: ${CHAT_REPLY} Use a json code block containing one compact JSON object with exactly this shape:\n${JSON.stringify(skeleton(COVER_SCHEMA))}`;
+}
+
+export function parseCover(text) {
+  let t = String(text || "").trim();
+  if (!t) throw new Error("Paste the chatbot's reply first.");
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)(```|$)/);
+  if (fence) t = fence[1];
+  const a = t.indexOf("{");
+  if (a < 0) throw new Error("No JSON found. Copy the reply with the copy button on its code block.");
+  t = t.slice(a, t.lastIndexOf("}") + 1 || undefined);
+  let r;
+  try { r = JSON.parse(t); }
+  catch {
+    try { r = JSON.parse(t.replace(/,\s*([}\]])/g, "$1")); }
+    catch { throw new Error('The reply looks cut off or invalid. Ask the chatbot: "Please resend the complete JSON in one code block".'); }
+  }
+  if (!Array.isArray(r.paragraphs) || !r.paragraphs.length) throw new Error("This JSON doesn't contain a cover letter. Make sure you pasted the reply to the cover letter prompt.");
+  return { subject: r.subject || "", greeting: r.greeting || "Dear Hiring Manager,", paragraphs: r.paragraphs.filter(Boolean),
+           closing: r.closing || "Sincerely,", signature: r.signature || "", questions: r.questions || [] };
+}
+
+export function describeCover(c) {
+  const words = c.paragraphs.join(" ").split(/\s+/).filter(Boolean).length;
+  return `Cover letter: ${c.paragraphs.length} paragraphs, ${words} words${c.questions.length ? `, ${c.questions.length} question${c.questions.length === 1 ? "" : "s"} for you` : ""}.`;
+}
+
+/** Cover letter as editable plain text (body only: greeting, paragraphs, closing, signature). */
+export const coverToText = c => [c.greeting, "", ...c.paragraphs.flatMap(p => [p, ""]), c.closing, c.signature].join("\n").trim();
+export function textToCover(text, prev = {}) {
+  const blocks = text.replace(/\r/g, "").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  if (!blocks.length) return { ...prev, paragraphs: [] };
+  let greeting = prev.greeting || "Dear Hiring Manager,", closing = prev.closing || "Sincerely,", signature = prev.signature || "";
+  if (/^(dear|hello|hi|to whom)\b/i.test(blocks[0])) greeting = blocks.shift();
+  const last = blocks.at(-1) || "";
+  const m = last.match(/^(sincerely|best regards|kind regards|regards|best|thank you|respectfully|warm regards)[^\n]*\n?([\s\S]*)$/i);
+  if (m) { blocks.pop(); const lines = last.split("\n"); closing = lines[0].trim(); signature = lines.slice(1).join(" ").trim() || signature; }
+  return { ...prev, greeting, paragraphs: blocks.map(b => b.replace(/\s*\n\s*/g, " ")), closing, signature };
+}
+
+/** Quick quality checks for a cover letter: [[ok, message], ...] */
+export function coverChecks(c, item, opts = {}) {
+  const body = c.paragraphs.join(" "), words = body.split(/\s+/).filter(Boolean).length;
+  const [lo, hi] = LENGTHS[opts.length] || LENGTHS.standard;
+  const company = (item.company || "").trim(), role = (item.role || item.keywords?.job_title || "").trim();
+  const cliches = ["team player", "passionate", "results-driven", "think outside the box", "great fit", "perfect fit", "hard-working", "go-getter", "i am writing to apply", "to whom it may concern"]
+    .filter(x => (c.greeting + " " + body).toLowerCase().includes(x));
+  return [
+    [words >= lo * .85 && words <= hi * 1.15, `${words} words (target ${lo}-${hi})`],
+    [!company || body.toLowerCase().includes(company.toLowerCase()), company ? `Mentions ${company}` : "Company named"],
+    [!role || body.toLowerCase().includes(role.toLowerCase().split(/\s+/).slice(-2).join(" ")), role ? `Mentions the ${role} role` : "Role named"],
+    [(body.match(/\d[\d,.]*\s?(%|\+|x\b|[KkMm]\b)?|\$\s?\d/g) || []).length >= 2, "Includes concrete results (2+ numbers)"],
+    [!cliches.length, cliches.length ? `Cliches: ${cliches.join(", ")}` : "No cliches"],
+    [!/\[[^\]]+\]/.test(body), "No placeholders"],
+  ];
 }
 /** Fetch a job posting URL server-side via Claude's web fetch tool (browsers can't fetch other sites directly). */
 export async function apiFetchJd(settings, url, onProgress) {

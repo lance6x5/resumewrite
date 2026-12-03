@@ -237,6 +237,77 @@ export function buildPdf(d) {
   return { blob: doc.output("blob"), pages, size, overflow: pages > maxPages };
 }
 
+// ---------------------------------------------------------------- cover letter
+// d = resume (for the name/contact header), c = {greeting, paragraphs, closing, signature},
+// meta = {company, manager, date}. Same fonts and header as the resume so they look like a set.
+
+const longDate = () => new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+function coverLines(d, c, meta = {}) {
+  const addressee = [meta.manager, meta.company].filter(Boolean);
+  return { date: meta.date || longDate(), addressee, greeting: c.greeting, paragraphs: c.paragraphs, closing: c.closing, signature: c.signature || d.name || "" };
+}
+
+export function coverText(d, c, meta) {
+  const L = coverLines(d, c, meta);
+  return [d.name || "", contactLine(d), "", L.date, "", ...L.addressee, ...(L.addressee.length ? [""] : []),
+    L.greeting, "", ...L.paragraphs.flatMap(p => [p, ""]), L.closing, L.signature].join("\n").trim() + "\n";
+}
+
+export async function buildCoverDocx(d, c, meta, fontSize = 11) {
+  const { Document, Packer, Paragraph, TextRun, AlignmentType, BorderStyle } = window.docx;
+  const font = d.font_docx || "Calibri", hp = pt => Math.round(pt * 2), L = coverLines(d, c, meta);
+  const p = (text, opts = {}) => new Paragraph({ spacing: { after: opts.after ?? 0 }, alignment: opts.align, border: opts.border,
+    children: [new TextRun({ text, bold: opts.bold, size: opts.size ? hp(opts.size) : undefined })] });
+  const children = [
+    p(d.name || "", { bold: true, size: fontSize + 7, align: AlignmentType.CENTER }),
+    p(contactLine(d), { size: fontSize - 1, align: AlignmentType.CENTER, after: 360,
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, space: 6, color: "000000" } } }),
+    p(L.date, { after: 240 }),
+    ...L.addressee.map((a, i) => p(a, { after: i === L.addressee.length - 1 ? 240 : 0 })),
+    p(L.greeting, { after: 200 }),
+    ...L.paragraphs.map(x => p(x, { after: 200 })),
+    p(L.closing, { after: 480 }),
+    p(L.signature),
+  ];
+  const doc = new Document({ creator: d.name || "", title: `${d.name || ""} Cover Letter`,
+    styles: { default: { document: { run: { font, size: hp(fontSize), color: "000000" }, paragraph: { spacing: { line: 264 } } } } },
+    sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1080, bottom: 1080, left: 1260, right: 1260 } } }, children }] });
+  return Packer.toBlob(doc);
+}
+
+export function buildCoverPdf(d, c, meta, size = 11) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "pt", format: "letter" });
+  doc.setProperties({ title: `${d.name || ""} Cover Letter`, author: d.name || "" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+  const Lm = 63, R = W - 63, TOP = 54, BOTTOM = H - 54, width = R - Lm, lead = size * 1.35, L = coverLines(d, c, meta);
+  let y = TOP;
+  const font = (bold, s = size) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(s); };
+  const line = (t, opts = {}) => {
+    font(opts.bold, opts.size || size);
+    for (const l of doc.splitTextToSize(String(t), width)) {
+      if (y + lead > BOTTOM) { doc.addPage(); y = TOP; }
+      doc.text(l, opts.center ? W / 2 : Lm, y + (opts.size || size) * .8, opts.center ? { align: "center" } : undefined);
+      y += opts.lead || lead;
+    }
+  };
+  line(d.name || "", { bold: true, size: size + 7, center: true, lead: size + 10 });
+  line(contactLine(d), { size: size - 1, center: true });
+  y += 4; doc.setLineWidth(.6); doc.line(Lm, y, R, y); y += 22;
+  line(L.date); y += 12;
+  L.addressee.forEach(a => line(a)); if (L.addressee.length) y += 12;
+  line(L.greeting); y += 8;
+  L.paragraphs.forEach(x => { line(x); y += 8; });
+  line(L.closing); y += 26;
+  line(L.signature);
+  return doc.output("blob");
+}
+
+export async function renderCover(d, c, meta) {
+  return { pdf: buildCoverPdf(d, c, meta), docx: await buildCoverDocx(d, c, meta),
+    txt: new Blob([coverText(d, c, meta)], { type: "text/plain;charset=utf-8" }), base: baseName(d).replace(/_Resume$/, "_Cover_Letter") };
+}
+
 /** Render all three formats. */
 export async function renderAll(d) {
   const pdf = buildPdf(d);
