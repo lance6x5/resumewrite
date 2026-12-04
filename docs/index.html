@@ -17,11 +17,11 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.36.2">
-<link rel="stylesheet" href="fx.css?v=1.36.2">
-<link rel="stylesheet" href="features.css?v=1.36.2">
-<link rel="stylesheet" href="motion.css?v=1.36.2">
-<script type="module" src="js/app.js?v=1.36.2"></script>
+<link rel="stylesheet" href="app.css?v=1.37.0-dev">
+<link rel="stylesheet" href="fx.css?v=1.37.0-dev">
+<link rel="stylesheet" href="features.css?v=1.37.0-dev">
+<link rel="stylesheet" href="motion.css?v=1.37.0-dev">
+<script type="module" src="js/app.js?v=1.37.0-dev"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -160,6 +160,21 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             <textarea id="li-paste" rows="6" aria-label="Text copied from your LinkedIn profile" placeholder="Paste your LinkedIn profile text here…"></textarea>
             <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-li-paste">✨ Add to my profile with AI</button></div>
           </div>
+        </div>
+        <div class="card targets-card" id="targets-card">
+          <div class="card-h"><span class="ci">🎯</span><div><h2>Target role &amp; keywords</h2><p class="sub">Tell ResumeWrite what you're aiming for. Only keywords you confirm are used.</p></div></div>
+          <ol class="steps-mini">
+            <li>Type the role you're aiming for, and pick the closest family to see suggested skills.</li>
+            <li>Click a suggestion, or type your own keyword or skill.</li>
+            <li>For each keyword: <b>I have this</b> adds it to your skills (only if it's true). <b>Not yet</b> keeps it as something to learn. Anything else stays open and isn't used.</li>
+          </ol>
+          <div class="f5">
+            <div class="w6"><label for="tg-role">Target role</label><input type="text" id="tg-role" placeholder="e.g. Senior Data Engineer"></div>
+            <div class="w6"><label for="tg-family">Role family</label><select id="tg-family"></select></div>
+          </div>
+          <div class="tg-suggest" id="tg-suggest"></div>
+          <div class="row" style="margin-top:10px"><input type="text" id="tg-add" aria-label="Add a keyword or skill" placeholder="Add a keyword or skill…" style="flex:1 1 220px;min-width:0"><button class="btn" id="btn-tg-add">+ Add</button></div>
+          <div class="tg-list" id="tg-list"></div>
         </div>
         <div class="card">
             <div class="card-h"><span class="ci">✎</span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>

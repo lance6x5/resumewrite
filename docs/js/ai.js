@@ -111,7 +111,9 @@ export function tailorPrompt(db, job, lite = false) {
 ${(lite && job.jd ? trimJd(job.jd) : job.jd) ||`(No JD provided. Infer typical requirements for "${job.role}"${job.company ? ` at ${job.company}` : ""} from common postings and say so in notes.tailoring_choices.)`}
 </job_description>
 
-Create a resume tailored to this job from the profile above. Target max_pages: ${job.max_pages || 1}.${job.notes ? `\nAdditional instructions from the candidate: ${job.notes}` : ""}\n${writingNote(job.region)}`;
+Create a resume tailored to this job from the profile above. Target max_pages: ${job.max_pages || 1}.${db.targets?.role ? `
+Target role: ${db.targets.role}.` : ""}${(db.targets?.keywords || []).some(k => k.status === "have") ? `
+The candidate confirmed these keywords. Emphasise them where they genuinely fit the experience above, and never add experience for them: ${db.targets.keywords.filter(k => k.status === "have").map(k => k.term).join(", ")}.` : ""}${job.notes ? `\nAdditional instructions from the candidate: ${job.notes}` : ""}\n${writingNote(job.region)}`;
 }
 
 export function revisePrompt(db, item, feedback, lite = false) {

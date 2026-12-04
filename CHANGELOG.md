@@ -11,6 +11,10 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Target role and keywords**, saved per profile. Type the role you're aiming for, pick a role family for suggested skills, and add your own.
+  For each keyword: **I have this** confirms it (and adds it to your skills), **Not yet** keeps it as something to learn. Only confirmed
+  keywords are emphasised in tailoring, and the AI is told never to add experience for them.
 
 ## [1.36.2] - 2026-12-03
 ### Fixed
