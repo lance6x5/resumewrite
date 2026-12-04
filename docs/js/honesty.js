@@ -1,6 +1,6 @@
 // Honesty check: does everything in the tailored resume trace back to the user's own profile?
 // The AI is told never to invent anything; this verifies it, so nothing untrue goes out under the user's name.
-import { containsTerm } from "./ats.js?v=1.32.0-dev";
+import { containsTerm } from "./ats.js?v=1.32.0";
 
 const norm = s => ` ${String(s ?? "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9+#.]+/g, " ").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim()} `;
 const has = (profileNorm, text) => { const t = norm(text).trim(); return !t || profileNorm.includes(` ${t} `); };

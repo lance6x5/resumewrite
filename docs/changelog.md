@@ -12,6 +12,14 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-03
+### Added
+- **Separate profiles for different kinds of work**: a Profile picker in the sidebar. Each profile has its own experience, uploads
+  and achievement log, so a nurse and a data analyst don't share one profile. The AI only sees the profile you're using, and each
+  resume belongs to the profile it was made in (the resume list shows the current profile's resumes). Add, rename or delete a profile
+  with the buttons beside the picker. Deleting a profile moves its resumes to another profile, so none are lost. Backups include all profiles.
+- Insights, the Application tracker and API keys still cover all profiles together.
+
 ## [1.31.1] - 2026-12-03
 ### Fixed
 - v1.31.0 (interview practice) wasn't published: its automatic test looked for the wrong tab. Everything in it is included here.
@@ -366,7 +374,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.31.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.32.0...HEAD
+[1.32.0]: https://github.com/lance6x5/resumewrite/compare/v1.31.1...v1.32.0
 [1.31.1]: https://github.com/lance6x5/resumewrite/compare/v1.31.0...v1.31.1
 [1.31.0]: https://github.com/lance6x5/resumewrite/compare/v1.30.0...v1.31.0
 [1.30.0]: https://github.com/lance6x5/resumewrite/compare/v1.29.1...v1.30.0
