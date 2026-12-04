@@ -5,7 +5,7 @@ const CACHE = "resumewrite-1.36.2";
 // the app shell; requests carry ?v= tags, so offline lookups ignore the query string
 const SHELL = ["./", "index.html", "app.css", "fx.css", "features.css", "motion.css", "manifest.webmanifest", "changelog.md",
   "js/app.js", "js/ai.js", "js/ats.js", "js/render.js", "js/extract.js", "js/store.js", "js/lexicon.js", "js/sample.js", "js/fx.js",
-  "js/version.js", "js/privacy.js", "js/autosave.js", "js/insights.js", "js/wins.js", "js/lazy.js", "js/tour.js", "js/honesty.js", "js/advice.js", "js/linkedin.js",
+  "js/version.js", "js/privacy.js", "js/autosave.js", "js/insights.js", "js/wins.js", "js/lazy.js", "js/tour.js", "js/honesty.js", "js/advice.js", "js/linkedin.js", "js/targets.js",
   "vendor/jspdf.umd.min.js", "vendor/docx.iife.js", "vendor/mammoth.browser.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
   "icons/icon-192.png", "icons/icon-512.png"];
 

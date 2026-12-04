@@ -344,3 +344,15 @@ main:focus { outline: none; }
 .li-tabs .tag { font-size: 10.5px; margin-left: 4px; color: var(--good); }
 .steps-mini { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink2); }
 .steps-mini code { font-size: 12px; background: var(--bg2); padding: 1px 5px; border-radius: 5px; }
+
+/* ------------------------------------------------ target role & keywords */
+.tg-suggest { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 12.5px; }
+.tg-suggest .chip { font-size: 12.5px; }
+.tg-list { display: grid; gap: 8px; margin-top: 12px; }
+.tg-item { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); }
+.tg-item b { font-size: 13.5px; }
+.tg-item .tg-st { font-size: 12px; color: var(--muted); }
+.tg-item.st-have { border-color: color-mix(in srgb, var(--good) 45%, transparent); background: var(--good-soft); }
+.tg-item.st-have .tg-st { color: var(--good); font-weight: 600; }
+.tg-item.st-notyet .tg-st { color: var(--warn); }
+.tg-acts { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }

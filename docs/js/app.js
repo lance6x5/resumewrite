@@ -1,20 +1,21 @@
-import * as store from "./store.js?v=1.36.2";
-import { extractText } from "./extract.js?v=1.36.2";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.36.2";
-import { scoreResume, matchTerms } from "./ats.js?v=1.36.2";
-import * as ai from "./ai.js?v=1.36.2";
-import { SAMPLE } from "./sample.js?v=1.36.2";
-import * as fx from "./fx.js?v=1.36.2";
-import { createMask } from "./privacy.js?v=1.36.2";
-import * as autosave from "./autosave.js?v=1.36.2";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.36.2";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.36.2";
-import { VERSION, RELEASED } from "./version.js?v=1.36.2";
-import { preload } from "./lazy.js?v=1.36.2";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.36.2";
-import { advise } from "./advice.js?v=1.36.2";
-import { fromExport, mergeExport } from "./linkedin.js?v=1.36.2";
-import { startTour, STEPS } from "./tour.js?v=1.36.2";
+import * as store from "./store.js?v=1.37.0-dev";
+import { extractText } from "./extract.js?v=1.37.0-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.37.0-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.37.0-dev";
+import * as ai from "./ai.js?v=1.37.0-dev";
+import { SAMPLE } from "./sample.js?v=1.37.0-dev";
+import * as fx from "./fx.js?v=1.37.0-dev";
+import { createMask } from "./privacy.js?v=1.37.0-dev";
+import * as autosave from "./autosave.js?v=1.37.0-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.37.0-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.37.0-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.37.0-dev";
+import { preload } from "./lazy.js?v=1.37.0-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.37.0-dev";
+import { advise } from "./advice.js?v=1.37.0-dev";
+import { fromExport, mergeExport } from "./linkedin.js?v=1.37.0-dev";
+import * as targets from "./targets.js?v=1.37.0-dev";
+import { startTour, STEPS } from "./tour.js?v=1.37.0-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -513,6 +514,44 @@ $("#btn-li-paste").onclick = () => {
   $("#btn-build").click(); // the same AI step as "Build my profile"
 };
 
+// ------------------------------------------------------------ target role and keywords (see targets.js)
+const tgs = () => (db.targets ||= targets.emptyTargets());
+function paintTargets() {
+  const t = tgs();
+  if (document.activeElement !== $("#tg-role")) $("#tg-role").value = t.role || "";
+  const fam = targets.familyFor(t.role);
+  const cur = $("#tg-family").value || fam;
+  $("#tg-family").innerHTML = `<option value="">Choose a family…</option>` + Object.keys(targets.ROLE_SKILLS).map(f => `<option ${f === cur ? "selected" : ""}>${esc(f)}</option>`).join("");
+  const sug = $("#tg-family").value ? targets.suggestionsFor($("#tg-family").value, t) : [];
+  $("#tg-suggest").innerHTML = sug.length ? `<span class="hint">Suggested for ${esc($("#tg-family").value)}:</span> ` + sug.map(s => `<button class="chip" data-sug="${esc(s)}">+ ${esc(s)}</button>`).join("") : "";
+  $("#tg-list").innerHTML = t.keywords.length ? t.keywords.map(k => `
+    <div class="tg-item st-${k.status}">
+      <b>${esc(k.term)}</b>
+      <span class="tg-st">${k.status === "have" ? "✓ I have this" : k.status === "notyet" ? "○ Learning" : "open"}</span>
+      <span class="tg-acts">
+        <button class="btn small" data-tg="have" data-term="${esc(k.term)}" title="Confirm this is true; adds it to your skills">I have this</button>
+        <button class="btn small ghost" data-tg="notyet" data-term="${esc(k.term)}" title="Keep it as something to learn">Not yet</button>
+        <button class="btn small ghost danger" data-tg="remove" data-term="${esc(k.term)}" aria-label="Remove ${esc(k.term)}">✕</button>
+      </span>
+    </div>`).join("") : `<p class="hint">No keywords yet. Add some above, or pick a family to see suggestions.</p>`;
+}
+function tgChanged(msg) { persist(); paintTargets(); if (msg) toast(msg); }
+$("#tg-role").onchange = () => { tgs().role = $("#tg-role").value.trim().slice(0, 80); tgChanged(); };
+$("#tg-family").onchange = () => paintTargets();
+$("#btn-tg-add").onclick = () => { const v = $("#tg-add").value.trim(); if (!v) return; targets.addKeyword(tgs(), v); $("#tg-add").value = ""; tgChanged(); };
+$("#tg-add").onkeydown = e => { if (e.key === "Enter") $("#btn-tg-add").click(); };
+$("#tg-suggest").onclick = e => { const b = e.target.closest("[data-sug]"); if (b) { targets.addKeyword(tgs(), b.dataset.sug); tgChanged(); } };
+$("#tg-list").onclick = e => {
+  const b = e.target.closest("[data-tg]"); if (!b) return;
+  const term = b.dataset.term, t = tgs();
+  if (b.dataset.tg === "remove") { targets.removeKeyword(t, term); return tgChanged(); }
+  if (b.dataset.tg === "notyet") { targets.setStatus(t, term, "notyet"); return tgChanged(); }
+  // "I have this": the skill goes into the profile, but only after the user has confirmed it
+  targets.setStatus(t, term, "have");
+  db.profile = addSkillToProfile(db.profile, term); paintProfile();
+  tgChanged(`Added ${term} to your skills.`);
+};
+
 $("#btn-build").onclick = async () => {
   db.profile = $("#profile").value;
   const pasted = $("#pasted").value.trim();
@@ -645,7 +684,7 @@ function paintProfiles() {
 // after switching, adding, or deleting a profile: refresh everything that shows profile data
 function afterProfileChange(msg) {
   state.id = null; persist();
-  paintProfile(); paintProfiles(); paintHistory(); paintWins(); show("profile");
+  paintProfile(); paintProfiles(); paintTargets(); paintHistory(); paintWins(); show("profile");
   toast(msg);
 }
 $("#profile-switch").onchange = e => { db = store.switchProfile(db, e.target.value); afterProfileChange(`Now using the ${activeName()} profile`); };
@@ -775,7 +814,7 @@ async function openItem(id, tab = "resume") {
   const it = item(id); if (!it) return;
   // a resume is always worked on in its own profile, so the AI only ever gets that profile's details with it
   const owner = store.resumeProfile(db, it);
-  if (owner !== db.activeProfile) { db = store.switchProfile(db, owner); persist(); paintProfile(); paintProfiles(); paintWins(); toast(`Opened in the ${activeName()} profile`); }
+  if (owner !== db.activeProfile) { db = store.switchProfile(db, owner); persist(); paintProfile(); paintProfiles(); paintTargets(); paintWins(); toast(`Opened in the ${activeName()} profile`); }
   state.id = id; state.resume = structuredClone(it.resume);
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
@@ -1953,7 +1992,7 @@ $("#btn-theme").onclick = () => {
   toast(`Theme: ${THEME_NAMES[db.settings.theme]}`);
 };
 applyTheme();
-paintProfile(); paintProfiles(); paintHistory(); paintMode(); paintWins();
+paintProfile(); paintProfiles(); paintTargets(); paintHistory(); paintMode(); paintWins();
 // version label + "What's new" (dot until the user has seen this version's notes)
 $("#ver-label").textContent = "v" + VERSION;
 $(".new-dot").hidden = !db.settings.seenVersion || db.settings.seenVersion === VERSION;

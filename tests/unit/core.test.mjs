@@ -417,3 +417,18 @@ test("LinkedIn skills: a repeat import with one new skill adds only that skill",
   assert.match(again.profile, /Kubernetes/);
   assert.equal(li.mergeExport(again.profile, { experience: [], skills: ["- Additional skills: Docker, Kubernetes"], education: [], certifications: [] }).profile, again.profile);
 });
+
+test("target keywords: suggestions by role, confirmed-only emphasis, and the list rules", async () => {
+  const t = await import("../../docs/js/targets.js");
+  assert.equal(t.familyFor("Senior Data Engineer"), "Data engineering");
+  assert.equal(t.familyFor("Registered Nurse"), "Nursing");
+  assert.equal(t.familyFor("Astronaut"), "");
+  let g = t.emptyTargets();
+  t.addKeyword(g, "Terraform"); t.addKeyword(g, "terraform"); // no duplicates, capitals ignored
+  assert.equal(g.keywords.length, 1);
+  t.addKeyword(g, "dbt"); t.setStatus(g, "dbt", "have"); t.setStatus(g, "Terraform", "notyet");
+  assert.deepEqual(t.confirmed(g), ["dbt"]); // only confirmed keywords reach the AI
+  assert.ok(!t.suggestionsFor("Data engineering", g).includes("dbt"));
+  t.removeKeyword(g, "terraform");
+  assert.equal(g.keywords.length, 1);
+});

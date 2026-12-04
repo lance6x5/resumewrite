@@ -1,6 +1,6 @@
 // Plain-language advice for missing keywords: is the experience already in the user's profile (so it can honestly be worked
 // into the resume), or not (so it should only be added if it's really true)? Free and instant, no AI.
-import { containsTerm } from "./ats.js?v=1.36.2";
+import { containsTerm } from "./ats.js?v=1.37.0-dev";
 
 const HEADING = /^#{2,4}\s+(.*)$/;
 const clean = s => s.replace(/^[\s>*-]+/, "").replace(/\s+/g, " ").trim();

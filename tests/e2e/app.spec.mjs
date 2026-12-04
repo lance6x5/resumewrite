@@ -446,6 +446,32 @@ test("LinkedIn export files are imported into the profile without duplicates", a
   expect(errors).toEqual([]);
 });
 
+test("target keywords: only confirmed keywords reach the tailoring prompt", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.fill("#tg-role", "Senior Data Engineer");
+  await page.locator("#tg-role").press("Tab");
+  await page.selectOption("#tg-family", "Data engineering");
+  await page.click('#tg-suggest [data-sug="dbt"]');
+  await page.fill("#tg-add", "Terraform");
+  await page.click("#btn-tg-add");
+  await page.click('#tg-list [data-tg="notyet"][data-term="Terraform"]');
+  await page.click('#tg-list [data-tg="have"][data-term="dbt"]');
+  await expect(page.locator("#tg-list")).toContainText("I have this");
+  expect(await page.evaluate(() => window.__rw.db.profile)).toMatch(/Additional skills:.*dbt/);
+  await page.click('nav.tabs [data-view="job"]');
+  const { jd } = await page.evaluate(async () => (await import("./js/sample.js")).SAMPLE);
+  await page.fill("#j-jd", jd);
+  await page.click("#btn-gen");
+  await expect(page.locator("#cp-dlg")).toBeVisible();
+  const prompt = await page.inputValue("#cp-prompt");
+  expect(prompt).toContain("Target role: Senior Data Engineer");
+  expect(prompt).toMatch(/confirmed these keywords[^\n]*dbt/);
+  expect(prompt).not.toMatch(/confirmed these keywords[^\n]*Terraform/);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
