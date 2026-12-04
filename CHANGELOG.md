@@ -11,6 +11,8 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Fixed
+- v1.31.0 (interview practice) wasn't published: its automatic test looked for the wrong tab. Everything in it is included here.
 
 ## [1.31.0] - 2026-12-03
 ### Added

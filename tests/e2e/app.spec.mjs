@@ -303,7 +303,7 @@ test("interview practice: an answer gets feedback, and the feedback is kept with
   });
   await page.reload();
   await page.locator("#hist li[data-id]").first().click();
-  await page.locator("#rtabs button", { hasText: "Interview prep" }).click();
+  await page.click('#ltabs [data-l="prep"]');
   await page.locator("#ip-list .q summary").first().click();
   await page.fill("#ip-list .q .qnote", "Our nightly load ran late, so I batched the writes into one bulk insert and it finished on time.");
   await page.click("#ip-list .practice-go");
