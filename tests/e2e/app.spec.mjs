@@ -428,6 +428,24 @@ test("the resume and cover letter PDFs have no overlapping words and nothing pas
   expect(errors).toEqual([]);
 });
 
+test("LinkedIn export files are imported into the profile without duplicates", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  const positions = "Company Name,Title,Description,Location,Started On,Finished On\nAcme Health,Senior Data Engineer,\"Built Kafka pipelines.\",Minneapolis,Mar 2021,";
+  await page.setInputFiles("#li-csv", [
+    { name: "Positions.csv", mimeType: "text/csv", buffer: Buffer.from(positions) },
+    { name: "Skills.csv", mimeType: "text/csv", buffer: Buffer.from("Name\nPython\nDocker\n") },
+  ]);
+  await expect(page.locator("#li-csv-status")).toContainText("1 job");
+  await page.setInputFiles("#li-csv", [{ name: "Skills.csv", mimeType: "text/csv", buffer: Buffer.from("Name\nDocker\n") }]);
+  await expect(page.locator("#li-csv-status")).toContainText("Nothing new");
+  expect(await page.evaluate(() => (window.__rw.db.profile.match(/Senior Data Engineer \| Acme Health/g) || []).length)).toBe(1);
+  await page.setInputFiles("#li-csv", [{ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") }]);
+  await expect(page.locator(".toast")).toContainText("aren't LinkedIn export files");
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

@@ -1,19 +1,20 @@
-import * as store from "./store.js?v=1.35.0";
-import { extractText } from "./extract.js?v=1.35.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.35.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.35.0";
-import * as ai from "./ai.js?v=1.35.0";
-import { SAMPLE } from "./sample.js?v=1.35.0";
-import * as fx from "./fx.js?v=1.35.0";
-import { createMask } from "./privacy.js?v=1.35.0";
-import * as autosave from "./autosave.js?v=1.35.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.35.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.35.0";
-import { VERSION, RELEASED } from "./version.js?v=1.35.0";
-import { preload } from "./lazy.js?v=1.35.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.35.0";
-import { advise } from "./advice.js?v=1.35.0";
-import { startTour, STEPS } from "./tour.js?v=1.35.0";
+import * as store from "./store.js?v=1.36.0-dev";
+import { extractText } from "./extract.js?v=1.36.0-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.36.0-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.36.0-dev";
+import * as ai from "./ai.js?v=1.36.0-dev";
+import { SAMPLE } from "./sample.js?v=1.36.0-dev";
+import * as fx from "./fx.js?v=1.36.0-dev";
+import { createMask } from "./privacy.js?v=1.36.0-dev";
+import * as autosave from "./autosave.js?v=1.36.0-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.36.0-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.36.0-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.36.0-dev";
+import { preload } from "./lazy.js?v=1.36.0-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.36.0-dev";
+import { advise } from "./advice.js?v=1.36.0-dev";
+import { fromExport, mergeExport } from "./linkedin.js?v=1.36.0-dev";
+import { startTour, STEPS } from "./tour.js?v=1.36.0-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -484,6 +485,33 @@ $("#file").onchange = e => { addFiles([...e.target.files]); e.target.value = "";
 drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
 drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); addFiles([...e.dataTransfer.files]); };
+
+// ------------------------------------------------------------ import from LinkedIn (see linkedin.js)
+$$("[data-lip]").forEach(b => b.onclick = () => {
+  $$("[data-lip]").forEach(x => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", String(x === b)); });
+  $$("[data-lipane]").forEach(p => p.hidden = p.dataset.lipane !== b.dataset.lip);
+});
+$("#btn-li-csv").onclick = () => $("#li-csv").click();
+$("#li-csv").onchange = async e => {
+  const picked = Array.from(e.target.files); e.target.value = "";
+  if (!picked.length) return;
+  const files = {};
+  for (const f of picked) files[f.name] = await f.text(); // read on this device only
+  const sections = fromExport(files);
+  if (!sections) return toast("Those aren't LinkedIn export files. Choose the CSV files from the archive, such as Positions.csv or Skills.csv.", true);
+  const { profile, added } = mergeExport(db.profile, sections);
+  db.profile = profile; persist(); paintProfile();
+  const parts = [["job", added.jobs], ["skill", added.skills], ["education entry", added.education], ["certification", added.certifications]]
+    .filter(([, n]) => n).map(([label, n]) => `${n} ${label}${n > 1 && !label.endsWith("y") ? "s" : ""}`);
+  const msg = parts.length ? `Added ${parts.join(", ")} to your profile.` : "Nothing new: everything in these files is already in your profile.";
+  $("#li-csv-status").textContent = msg; toast(msg);
+};
+$("#btn-li-paste").onclick = () => {
+  const text = $("#li-paste").value.trim();
+  if (!text) return toast("Paste your LinkedIn text first", true);
+  $("#pasted").value = text; $("#li-paste").value = "";
+  $("#btn-build").click(); // the same AI step as "Build my profile"
+};
 
 $("#btn-build").onclick = async () => {
   db.profile = $("#profile").value;

@@ -11,6 +11,12 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Import from LinkedIn**, in two ways, with instructions on the profile page:
+  - **Data export (exact):** choose the CSV files from LinkedIn's "Get a copy of your data" archive (Profile, Positions, Education,
+    Skills, Certifications). They're read on your device with no AI call, and the jobs, skills, education and certifications are added
+    under the matching sections. Importing the same files again adds nothing twice.
+  - **Paste profile text:** paste your LinkedIn sections, and the AI sorts them into your profile, the same as "Build my profile".
 
 ## [1.35.0] - 2026-12-03
 ### Added

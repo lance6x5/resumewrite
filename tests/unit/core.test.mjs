@@ -375,3 +375,35 @@ test("profiles keep their own experience, switch cleanly, and deleting one keeps
   // resumes made before profiles existed belong to the first profile
   assert.equal(store.resumeProfile(db, { id: "old" }), "main");
 });
+
+// ------------------------------------------------------------ LinkedIn export import
+test("LinkedIn export: CSV parsing handles quotes and line breaks; import builds sections and never duplicates", async () => {
+  const li = await import("../../docs/js/linkedin.js");
+  const rows = li.parseCsv('First Name,Last Name,Headline\r\nJordan,"Example, Jr.","Data ""Engineer"""\r\n');
+  assert.deepEqual(rows, [{ "First Name": "Jordan", "Last Name": "Example, Jr.", Headline: 'Data "Engineer"' }]);
+  const multi = li.parseCsv('Title,Description\nEngineer,"Built pipelines.\nMentored four people."\n');
+  assert.equal(multi[0].Description, "Built pipelines.\nMentored four people.");
+
+  const files = {
+    "Profile.csv": "First Name,Last Name,Headline,Summary,Geo Location\nJordan,Example,Data Engineer,Builds pipelines,Minneapolis",
+    "Positions.csv": 'Company Name,Title,Description,Location,Started On,Finished On\nAcme Health,Senior Data Engineer,"Built Kafka pipelines.\nCut costs 35%.",Minneapolis,Mar 2021,',
+    "Skills.csv": "Name\nPython\nSpark\n",
+    "Education.csv": "School Name,Degree Name,Start Date,End Date\nUniversity of Minnesota,B.S. Computer Science,2014,2018",
+    "Certifications.csv": "Name,Authority,Started On\nSnowPro Core,Snowflake,2023",
+    "random.csv": "a,b\n1,2",
+  };
+  const sections = li.fromExport(files);
+  assert.equal(sections.name, "Jordan Example");
+  assert.match(sections.experience[0], /^### Senior Data Engineer \| Acme Health \| Minneapolis \| Mar 2021 – Present\n- Built Kafka pipelines\.\n- Cut costs 35%\.$/);
+  assert.equal(sections.skills[0], "- Additional skills: Python, Spark");
+  assert.equal(sections.education[0], "- B.S. Computer Science, University of Minnesota, 2018");
+  assert.equal(li.fromExport({ "random.csv": "a,b" }), null);
+
+  const base = "# Master Career Profile\n\n## Experience\n\n## Skills\n- Technical / tools: SQL\n\n## Education\n";
+  const first = li.mergeExport(base, sections);
+  assert.equal(first.added.jobs, 1);
+  assert.match(first.profile, /## Skills\n- Technical \/ tools: SQL\n- Additional skills: Python, Spark/);
+  const second = li.mergeExport(first.profile, sections);
+  assert.equal(second.profile, first.profile); // importing the same export again adds nothing
+  assert.deepEqual(second.added, { jobs: 0, skills: 0, education: 0, certifications: 0 });
+});
