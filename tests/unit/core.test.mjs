@@ -349,3 +349,29 @@ test("practice feedback: prompt includes the question and the answer; replies ar
   assert.deepEqual(r.improvements, ["Add a result"]);
   assert.throws(() => ai.parsePractice('{"score":"5"}'), /doesn't contain feedback/);
 });
+
+// ------------------------------------------------------------ profiles
+test("profiles keep their own experience, switch cleanly, and deleting one keeps its resumes", async () => {
+  const store = await import("../../docs/js/store.js");
+  let db = store.ensureProfiles({ profile: "# Nursing profile", uploads: [{ name: "a.pdf", text: "x" }], wins: [], resumes: [{ id: "r1", resume: {} }], settings: {} });
+  assert.equal(db.profiles.length, 1);
+  assert.equal(db.profiles[0].name, "Main");
+  db = store.addProfile(db, "Data analyst");
+  assert.equal(db.profile, store.PROFILE_TEMPLATE); // the new profile starts blank
+  assert.equal(db.uploads.length, 0);
+  db.profile = "# Data profile";
+  db = store.switchProfile(db, "main");
+  assert.equal(db.profile, "# Nursing profile");
+  assert.equal(db.uploads.length, 1);
+  const saved = JSON.parse(JSON.stringify(store.stashProfile(db)));
+  assert.equal(saved.profiles.find(p => p.name === "Data analyst").profile, "# Data profile");
+  const dataId = db.profiles.find(p => p.name === "Data analyst").id;
+  db.resumes[0].profile = dataId;
+  db = store.deleteProfile(db, dataId);
+  assert.equal(db.profiles.length, 1);
+  assert.equal(db.activeProfile, "main");
+  assert.equal(store.resumeProfile(db, db.resumes[0]), "main"); // moved, not lost
+  assert.throws(() => store.deleteProfile(db, "main"), /at least one profile/);
+  // resumes made before profiles existed belong to the first profile
+  assert.equal(store.resumeProfile(db, { id: "old" }), "main");
+});

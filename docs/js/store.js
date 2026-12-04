@@ -52,8 +52,62 @@ Tailoring picks the most relevant pieces for each role and never adds anything t
 `;
 
 // provider: which API the automatic mode uses; keys/models are per provider. chat: copy/paste chatbot.
-const blank = () => ({ profile: PROFILE_TEMPLATE, uploads: [], resumes: [],
+const blank = () => ({ profile: PROFILE_TEMPLATE, uploads: [], wins: [], resumes: [],
   settings: { provider: "anthropic", keys: {}, models: {}, chat: "claude", autoRefine: true, lite: false } });
+
+// Profiles: each one has its own profile text, uploads and wins (for example one for nursing, one for data work).
+// The active profile is also kept in db.profile / db.uploads / db.wins, which is what the rest of the app reads.
+// Those three fields are written back into db.profiles on every save, and stored only once.
+export function ensureProfiles(db) {
+  if (!Array.isArray(db.profiles) || !db.profiles.length) {
+    db.profiles = [{ id: "main", name: "Main", profile: db.profile ?? PROFILE_TEMPLATE, uploads: db.uploads || [], wins: db.wins || [] }];
+  }
+  if (!db.profiles.some(p => p.id === db.activeProfile)) db.activeProfile = db.profiles[0].id;
+  return db;
+}
+const activeEntry = db => db.profiles.find(p => p.id === db.activeProfile);
+export function stashProfile(db) {
+  const p = activeEntry(db);
+  if (p) Object.assign(p, { profile: db.profile ?? PROFILE_TEMPLATE, uploads: db.uploads || [], wins: db.wins || [] });
+  return db;
+}
+export function switchProfile(db, id) {
+  stashProfile(db);
+  const p = db.profiles.find(x => x.id === id);
+  if (!p) return db;
+  db.activeProfile = id;
+  Object.assign(db, { profile: p.profile, uploads: p.uploads || [], wins: p.wins || [] });
+  return db;
+}
+export function addProfile(db, name) {
+  stashProfile(db);
+  const id = newId();
+  db.profiles.push({ id, name, profile: PROFILE_TEMPLATE, uploads: [], wins: [] });
+  return switchProfile(db, id);
+}
+export function renameProfile(db, id, name) {
+  const p = db.profiles.find(x => x.id === id);
+  if (p) p.name = name;
+  return db;
+}
+/** Deleting a profile moves its resumes to the first remaining profile, so no resume is lost. */
+export function deleteProfile(db, id) {
+  if (db.profiles.length < 2) throw new Error("You need at least one profile.");
+  stashProfile(db);
+  const first = db.profiles.find(p => p.id !== id).id;
+  db.resumes.forEach(r => { if (resumeProfile(db, r) === id) r.profile = first; });
+  db.profiles = db.profiles.filter(p => p.id !== id);
+  if (db.activeProfile === id) switchProfile(db, first);
+  return db;
+}
+/** The profile a resume belongs to. Resumes made before profiles existed belong to the first profile. */
+export const resumeProfile = (db, r) => r.profile || db.profiles[0].id;
+function hydrate(db) {
+  ensureProfiles(db);
+  const a = activeEntry(db);
+  Object.assign(db, { profile: a.profile, uploads: a.uploads || [], wins: a.wins || [] });
+  return db;
+}
 
 function migrate(s) {
   // v1 stored a single Anthropic key/model
@@ -68,9 +122,9 @@ function migrate(s) {
 export function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d) return { ...blank(), ...d, settings: migrate({ ...blank().settings, ...(d.settings || {}) }) };
+    if (d) return hydrate({ ...blank(), ...d, settings: migrate({ ...blank().settings, ...(d.settings || {}) }) });
   } catch { /* fall through to blank */ }
-  return blank();
+  return hydrate(blank());
 }
 
 // Browsers give each site about 5 MB of localStorage, counted in characters (UTF-16 code units).
@@ -78,7 +132,9 @@ export const QUOTA = 5_000_000;
 export const usedBytes = () => (localStorage.getItem(KEY) || "").length;
 
 export function save(db) {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  stashProfile(db);
+  const { profile, uploads, wins, ...rest } = db; // the active profile is stored once, inside profiles
+  try { localStorage.setItem(KEY, JSON.stringify(rest)); }
   catch (e) { throw new Error("Browser storage is full. Export a backup and delete old resumes. (" + e.message + ")"); }
 }
 
@@ -86,7 +142,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 
 /** Backup without API keys. */
 export function exportJson(db) {
-  const { settings, ...rest } = db;
+  const { settings, ...rest } = stashProfile(structuredClone(db));
   return JSON.stringify({ ...rest, settings: { ...settings, keys: {} }, exported: new Date().toISOString() }, null, 2);
 }
 
@@ -106,11 +162,26 @@ export function readBackup(text, db) {
   const notes = [], skipped = (n, one, many) => `${n} damaged ${n === 1 ? one + " was" : many + " were"} skipped`;
   const resumes = (d.resumes || []).filter(r => r && typeof r === "object" && r.id && r.resume && typeof r.resume === "object");
   if (resumes.length < (d.resumes || []).length) notes.push(skipped((d.resumes || []).length - resumes.length, "resume", "resumes"));
-  const uploads = (Array.isArray(d.uploads) ? d.uploads : []).filter(u => u && typeof u === "object" && typeof u.name === "string" && typeof u.text === "string");
-  if (uploads.length < (Array.isArray(d.uploads) ? d.uploads.length : 0)) notes.push(skipped(d.uploads.length - uploads.length, "uploaded file", "uploaded files"));
+  const cleanUploads = list => (Array.isArray(list) ? list : []).filter(u => u && typeof u === "object" && typeof u.name === "string" && typeof u.text === "string");
+  const badUploads = list => (Array.isArray(list) ? list.length : 0) - cleanUploads(list).length;
+  // backups from profile-aware versions carry every profile; older backups hold one profile in the top-level fields
+  let profiles = (Array.isArray(d.profiles) ? d.profiles : []).filter(p => p && typeof p === "object" && typeof p.id === "string" && typeof p.name === "string");
+  if (Array.isArray(d.profiles) && profiles.length < d.profiles.length) notes.push(skipped(d.profiles.length - profiles.length, "profile", "profiles"));
+  if (profiles.length) {
+    const skippedUploads = profiles.reduce((n, p) => n + badUploads(p.uploads), 0);
+    if (skippedUploads) notes.push(skipped(skippedUploads, "uploaded file", "uploaded files"));
+    profiles = profiles.map(p => ({ id: p.id, name: p.name.slice(0, 60), profile: typeof p.profile === "string" ? p.profile : PROFILE_TEMPLATE,
+      uploads: cleanUploads(p.uploads), wins: Array.isArray(p.wins) ? p.wins : [] }));
+  } else {
+    const uploads = cleanUploads(d.uploads);
+    if (badUploads(d.uploads)) notes.push(skipped(badUploads(d.uploads), "uploaded file", "uploaded files"));
+    profiles = [{ id: newId(), name: "Main", profile: d.profile ?? db.profile, uploads, wins: d.wins ?? db.wins ?? [] }];
+  }
   const incoming = migrate({ ...(d.settings && typeof d.settings === "object" ? d.settings : {}) });
   delete incoming.keys; // keep this browser's keys
-  const next = { ...db, profile: d.profile ?? db.profile, uploads, resumes, linkedin: d.linkedin ?? db.linkedin, insightsPlan: d.insightsPlan ?? db.insightsPlan, wins: d.wins ?? db.wins,
+  const active = profiles.find(p => p.id === d.activeProfile) || profiles[0];
+  const next = { ...db, profiles, activeProfile: active.id, profile: active.profile, uploads: active.uploads, wins: active.wins,
+           resumes, linkedin: d.linkedin ?? db.linkedin, insightsPlan: d.insightsPlan ?? db.insightsPlan,
            settings: { ...db.settings, ...incoming, keys: db.settings.keys } };
   return { db: next, notes };
 }

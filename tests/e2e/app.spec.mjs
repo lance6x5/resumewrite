@@ -320,6 +320,22 @@ test("interview practice: an answer gets feedback, and the feedback is kept with
   expect(errors).toEqual([]);
 });
 
+test("profiles: a second profile starts blank, keeps its resumes apart, and switches back", async ({ page }) => {
+  const errors = watchErrors(page);
+  page.on("dialog", d => (d.type() === "prompt" ? d.accept("Data analyst") : d.accept()));
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await expect(page.locator("#hist li[data-id]")).toHaveCount(1);
+  await page.click("#btn-profile-new");
+  await expect(page.locator("#profile-switch option")).toHaveCount(2);
+  await expect(page.locator("#hist li[data-id]")).toHaveCount(0); // the Main resume is in another profile
+  expect(await page.evaluate(() => window.__rw.db.profile)).toContain("Master Career Profile"); // starts blank
+  await page.selectOption("#profile-switch", { label: "Main" });
+  await expect(page.locator("#hist li[data-id]")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

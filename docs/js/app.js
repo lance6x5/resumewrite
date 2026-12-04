@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.31.1";
-import { extractText } from "./extract.js?v=1.31.1";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.31.1";
-import { scoreResume, matchTerms } from "./ats.js?v=1.31.1";
-import * as ai from "./ai.js?v=1.31.1";
-import { SAMPLE } from "./sample.js?v=1.31.1";
-import * as fx from "./fx.js?v=1.31.1";
-import { createMask } from "./privacy.js?v=1.31.1";
-import * as autosave from "./autosave.js?v=1.31.1";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.31.1";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.31.1";
-import { VERSION, RELEASED } from "./version.js?v=1.31.1";
-import { preload } from "./lazy.js?v=1.31.1";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.31.1";
-import { advise } from "./advice.js?v=1.31.1";
-import { startTour, STEPS } from "./tour.js?v=1.31.1";
+import * as store from "./store.js?v=1.32.0-dev";
+import { extractText } from "./extract.js?v=1.32.0-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.32.0-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.32.0-dev";
+import * as ai from "./ai.js?v=1.32.0-dev";
+import { SAMPLE } from "./sample.js?v=1.32.0-dev";
+import * as fx from "./fx.js?v=1.32.0-dev";
+import { createMask } from "./privacy.js?v=1.32.0-dev";
+import * as autosave from "./autosave.js?v=1.32.0-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.32.0-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.32.0-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.32.0-dev";
+import { preload } from "./lazy.js?v=1.32.0-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.32.0-dev";
+import { advise } from "./advice.js?v=1.32.0-dev";
+import { startTour, STEPS } from "./tour.js?v=1.32.0-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -567,7 +567,7 @@ $("#btn-gen").onclick = async () => {
       } catch (e) { Object.assign(it, before); t.log(`Improvement pass skipped (${e.title || e.message}). Kept the first version.`); }
     }
     snapshot(it, "Generated");
-    db.resumes.unshift(it); persist(); paintHistory();
+    it.profile = db.activeProfile; db.resumes.unshift(it); persist(); paintHistory();
     t?.done("Your tailored resume is ready");
     state.celebrate = true;
     openItem(it.id);
@@ -602,9 +602,38 @@ $("#qs-upload").onchange = async e => {
   try { quickScore(f.name, await extractText(f)); } catch (err) { toast(`Couldn't read ${f.name}: ${err.message}`, true); }
 };
 
+// ------------------------------------------------------------ profiles (one per kind of job)
+const activeName = () => db.profiles.find(p => p.id === db.activeProfile)?.name || "Main";
+function paintProfiles() {
+  $("#profile-switch").innerHTML = db.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  $("#profile-switch").value = db.activeProfile;
+}
+// after switching, adding, or deleting a profile: refresh everything that shows profile data
+function afterProfileChange(msg) {
+  state.id = null; persist();
+  paintProfile(); paintProfiles(); paintHistory(); paintWins(); show("profile");
+  toast(msg);
+}
+$("#profile-switch").onchange = e => { db = store.switchProfile(db, e.target.value); afterProfileChange(`Now using the ${activeName()} profile`); };
+$("#btn-profile-new").onclick = () => {
+  const name = (prompt("Name for the new profile, for example Nursing or Data analyst:") || "").trim();
+  if (!name) return;
+  db = store.addProfile(db, name.slice(0, 60));
+  afterProfileChange(`New profile "${activeName()}" is ready. Add that work's experience to it.`);
+};
+$("#btn-profile-edit").onclick = () => {
+  const cur = activeName();
+  const name = (prompt(`Rename the "${cur}" profile (or clear the box to keep it):`, cur) || "").trim();
+  if (name && name !== cur) { store.renameProfile(db, db.activeProfile, name.slice(0, 60)); persist(); paintProfiles(); toast(`Renamed to "${name}"`); }
+  if (db.profiles.length < 2) return;
+  if (!confirm(`Delete the "${cur}" profile? Its uploaded files are deleted too. Its resumes move to another profile, so none are lost.`)) return;
+  db = store.deleteProfile(db, db.activeProfile);
+  afterProfileChange(`Deleted "${cur}". Now using ${activeName()}.`);
+};
+
 // ------------------------------------------------------------ history
 function paintHistory() {
-  $("#hist").innerHTML = db.resumes.map(r => `<li data-id="${r.id}" class="${r.id === state.id ? "active" : ""}">
+  $("#hist").innerHTML = db.resumes.filter(r => store.resumeProfile(db, r) === db.activeProfile).map(r => `<li data-id="${r.id}" class="${r.id === state.id ? "active" : ""}">
       <div style="min-width:0"><div class="t">${esc(r.title)}</div><div class="d">${r.app && r.app.status !== "saved" ? `<span class="st st-${r.app.status}">${STATUS_LABEL[r.app.status]}</span> · ` : ""}${followDue(r) ? '<b class="due-txt">follow up</b> · ' : ""}${new Date(r.modified || r.created).toLocaleDateString()}</div></div>
       ${r.score != null ? mini(r.score) : ""}</li>`).join("")
     || `<li class="empty-h">No resumes yet.<br><a href="#" id="load-sample">See an example</a></li>`;
@@ -616,7 +645,7 @@ function paintHistory() {
 function loadSample() {
   const it = structuredClone(SAMPLE); it.id = store.newId(); it.created = it.modified = Date.now();
   const s = scoreResume(it.jd, it.resume, it.keywords); it.report = s.report; it.score = s.score;
-  db.resumes.unshift(it); persist(); paintHistory(); openItem(it.id);
+  it.profile = db.activeProfile; db.resumes.unshift(it); persist(); paintHistory(); openItem(it.id);
 }
 
 // ------------------------------------------------------------ review
@@ -1644,7 +1673,7 @@ function duplicate(retarget) {
   if (retarget) { copy.jd = `# ${copy.title}\n\n${jd}`; copy.keywords = {}; const s = scoreResume(copy.jd, copy.resume); copy.report = s.report; copy.score = s.score; }
   copy.app = { status: "saved", history: [{ status: "saved", at: Date.now(), note: `Duplicated from ${it.title}` }] };
   copy.versions = []; snapshot(copy, `Duplicated from ${it.title}`);
-  db.resumes.unshift(copy); persist(); paintHistory();
+  copy.profile = db.activeProfile; db.resumes.unshift(copy); persist(); paintHistory();
   $("#dup-dlg").close();
   openItem(copy.id).then(() => {
     if (!retarget) return toast("Duplicated. Edit away; the original is unchanged.");
@@ -1841,7 +1870,7 @@ const stripFade = () => {
 sideStrip.addEventListener("scroll", stripFade, { passive: true }); addEventListener("resize", stripFade); new ResizeObserver(stripFade).observe(sideStrip);
 
 // ------------------------------------------------------------ init
-paintProfile(); paintHistory(); paintMode(); paintWins();
+paintProfile(); paintProfiles(); paintHistory(); paintMode(); paintWins();
 // version label + "What's new" (dot until the user has seen this version's notes)
 $("#ver-label").textContent = "v" + VERSION;
 $(".new-dot").hidden = !db.settings.seenVersion || db.settings.seenVersion === VERSION;

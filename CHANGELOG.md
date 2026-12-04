@@ -11,6 +11,12 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Separate profiles for different kinds of work**: a Profile picker in the sidebar. Each profile has its own experience, uploads
+  and achievement log, so a nurse and a data analyst don't share one profile. The AI only sees the profile you're using, and each
+  resume belongs to the profile it was made in (the resume list shows the current profile's resumes). Add, rename or delete a profile
+  with the buttons beside the picker. Deleting a profile moves its resumes to another profile, so none are lost. Backups include all profiles.
+- Insights, the Application tracker and API keys still cover all profiles together.
 
 ## [1.31.1] - 2026-12-03
 ### Fixed
