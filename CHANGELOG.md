@@ -11,6 +11,9 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **AI setup guide** in the AI settings: step-by-step instructions to get a free key from Google Gemini, Groq or OpenRouter (or to use
+  copy/paste with a free chatbot, which needs no key), suggested free models, and what to do about quota, rate-limit and key errors.
 
 ## [1.34.1] - 2026-12-03
 ### Fixed

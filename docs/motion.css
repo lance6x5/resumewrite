@@ -320,3 +320,19 @@ main:focus { outline: none; }
 .prof-acts { display: flex; gap: 2px; flex: none; }
 .prof-acts .btn { width: 30px; height: 30px; padding: 0; justify-content: center; font-size: 14px; border-radius: 8px; }
 .prof-acts .btn.danger:hover { color: var(--bad); }
+
+/* ------------------------------------------------ AI setup guide */
+.setup-guide { margin: 14px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel2); padding: 0 16px 14px; }
+.setup-guide > summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: center; padding: 14px 0; }
+.setup-guide > summary::-webkit-details-marker { display: none; }
+.setup-guide > summary > span { font-size: 22px; }
+.setup-guide > summary small { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.setup-guide[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.setup-guide .steps { padding-left: 20px; margin: 0; display: grid; gap: 12px; }
+.setup-guide .steps li { line-height: 1.55; }
+.setup-guide ol, .setup-guide ul { margin: 6px 0; padding-left: 20px; }
+.setup-guide code { font-size: 12px; background: var(--bg2); padding: 1px 5px; border-radius: 5px; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 8px; }
+.guide-card { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); padding: 12px; }
+.guide-card h4 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.guide-card p { margin: 6px 0 0; }
