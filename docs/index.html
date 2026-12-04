@@ -17,11 +17,11 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.34.1">
-<link rel="stylesheet" href="fx.css?v=1.34.1">
-<link rel="stylesheet" href="features.css?v=1.34.1">
-<link rel="stylesheet" href="motion.css?v=1.34.1">
-<script type="module" src="js/app.js?v=1.34.1"></script>
+<link rel="stylesheet" href="app.css?v=1.35.0-dev">
+<link rel="stylesheet" href="fx.css?v=1.35.0-dev">
+<link rel="stylesheet" href="features.css?v=1.35.0-dev">
+<link rel="stylesheet" href="motion.css?v=1.35.0-dev">
+<script type="module" src="js/app.js?v=1.35.0-dev"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -520,6 +520,47 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
   <div class="dh"><h2 id="settings-title">How should the AI write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
   <div class="db">
     <p class="sub">Editing, scoring, and downloads work either way. This only changes how the writing step runs.</p>
+
+    <details class="setup-guide" id="setup-guide">
+      <summary><span>📘</span><div><b>Setup guide: get a free AI key in about 2 minutes</b><small>Step by step, with suggested free models</small></div></summary>
+      <ol class="steps">
+        <li><b>No key at all?</b> Choose <i>Copy/paste</i> above and use any free chatbot you already have (ChatGPT, Gemini, Copilot, Meta AI or Claude). ResumeWrite builds the prompt, you paste it in and paste the reply back. Nothing to sign up for.</li>
+        <li><b>Want one-click results? Pick a free provider:</b>
+          <div class="guide-grid">
+            <div class="guide-card">
+              <h4>Google Gemini <span class="tag">Free tier</span></h4>
+              <ol><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with a Google account.</li><li>Choose <i>Create API key</i>, then copy it.</li><li>Paste it under <i>Gemini</i> in this dialog and press <i>Test</i>.</li></ol>
+              <p class="hint"><b>Suggested model:</b> a Gemini Flash model (for example <code>gemini-2.5-flash</code>). Daily limits apply. Google may use free-tier content to improve its products, so avoid sending anything you wouldn't post publicly.</p>
+            </div>
+            <div class="guide-card">
+              <h4>Groq <span class="tag">Free</span></h4>
+              <ol><li>Open <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a> and sign up. No card needed.</li><li>Create a key and paste it under <i>Groq</i>, then press <i>Test</i>.</li></ol>
+              <p class="hint"><b>Suggested models:</b> <code>llama-3.3-70b-versatile</code> or an open <code>gpt-oss</code> model. Fast, with daily request limits.</p>
+            </div>
+            <div class="guide-card">
+              <h4>OpenRouter <span class="tag">Free models</span></h4>
+              <ol><li>Open <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai/settings/keys</a> and sign up.</li><li>Create a key and paste it under <i>OpenRouter</i>, then press <i>Test</i>.</li></ol>
+              <p class="hint"><b>Free models</b> end in <code>:free</code>. Try <code>meta-llama/llama-3.3-70b-instruct:free</code>. Browse them at <a href="https://openrouter.ai/models?max_price=0" target="_blank" rel="noopener">openrouter.ai/models</a> (filter: free). Low daily limits; the data policy depends on the model's host.</p>
+            </div>
+            <div class="guide-card">
+              <h4>Claude (Anthropic) <span class="tag">Best results · paid</span></h4>
+              <ol><li>Open <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>, add a little credit and create a key.</li></ol>
+              <p class="hint"><b>Suggested model:</b> Claude Haiku for speed and cost, Sonnet for balance, Opus for the best writing. A resume costs cents.</p>
+            </div>
+          </div>
+        </li>
+        <li><b>Pick a model.</b> After you press <i>Test</i>, the app lists the models your key can use. Choose one there. If a model stops working, pick another from the same list.</li>
+        <li><b>If something goes wrong</b>
+          <ul>
+            <li><i>Out of credit / quota:</i> free limits reset daily, or try another provider or model.</li>
+            <li><i>Rate limit / overloaded:</i> wait a minute, then press <i>Try again</i> in the progress box.</li>
+            <li><i>Invalid key:</i> copy the key again, with no spaces.</li>
+            <li><i>Still stuck?</i> Use copy/paste mode, which always works.</li>
+          </ul>
+        </li>
+      </ol>
+      <p class="hint">Model names change as providers update their free offers. The list the app shows after <i>Test</i> is the one to trust.</p>
+    </details>
 
     <div class="opt privacy-opt">
       <div class="opt-h"><span class="ci">🛡️</span><div><h3>Hide my personal details from the AI <span class="tag">Recommended</span></h3>
