@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.34.1] - 2026-12-03
+### Fixed
+- **Resume and cover letter PDFs were messy.** After each section heading, the letter spacing stayed on, so later lines were spread out and ran past the right margin (for example, "Leadership & Management" and some bullets). Fixed.
+- **Cover letter justification overlapped words.** Justified paragraphs now use the PDF library's own justification, so words no longer collide.
+- The cover letter fits on one page again (its spacing had pushed the sign-off onto a second page).
+
 ## [1.34.0] - 2026-12-03
 ### Added
 - **Fix to 100**: when a resume scores under 100, a "Fix to 100" button asks the AI to close every ATS gap your profile supports. The
@@ -407,7 +413,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.34.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.34.1...HEAD
+[1.34.1]: https://github.com/lance6x5/resumewrite/compare/v1.34.0...v1.34.1
 [1.34.0]: https://github.com/lance6x5/resumewrite/compare/v1.33.3...v1.34.0
 [1.33.3]: https://github.com/lance6x5/resumewrite/compare/v1.33.2...v1.33.3
 [1.33.2]: https://github.com/lance6x5/resumewrite/compare/v1.33.1...v1.33.2
