@@ -12,6 +12,14 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.36.0] - 2026-12-03
+### Added
+- **Import from LinkedIn**, in two ways, with instructions on the profile page:
+  - **Data export (exact):** choose the CSV files from LinkedIn's "Get a copy of your data" archive (Profile, Positions, Education,
+    Skills, Certifications). They're read on your device with no AI call, and the jobs, skills, education and certifications are added
+    under the matching sections. Importing the same files again adds nothing twice.
+  - **Paste profile text:** paste your LinkedIn sections, and the AI sorts them into your profile, the same as "Build my profile".
+
 ## [1.35.0] - 2026-12-03
 ### Added
 - **AI setup guide** in the AI settings: step-by-step instructions to get a free key from Google Gemini, Groq or OpenRouter (or to use
@@ -418,7 +426,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.35.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.36.0...HEAD
+[1.36.0]: https://github.com/lance6x5/resumewrite/compare/v1.35.0...v1.36.0
 [1.35.0]: https://github.com/lance6x5/resumewrite/compare/v1.34.1...v1.35.0
 [1.34.1]: https://github.com/lance6x5/resumewrite/compare/v1.34.0...v1.34.1
 [1.34.0]: https://github.com/lance6x5/resumewrite/compare/v1.33.3...v1.34.0
