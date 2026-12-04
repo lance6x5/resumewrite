@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.33.0";
-import { extractText } from "./extract.js?v=1.33.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.33.0";
-import * as ai from "./ai.js?v=1.33.0";
-import { SAMPLE } from "./sample.js?v=1.33.0";
-import * as fx from "./fx.js?v=1.33.0";
-import { createMask } from "./privacy.js?v=1.33.0";
-import * as autosave from "./autosave.js?v=1.33.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.33.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.0";
-import { VERSION, RELEASED } from "./version.js?v=1.33.0";
-import { preload } from "./lazy.js?v=1.33.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.0";
-import { advise } from "./advice.js?v=1.33.0";
-import { startTour, STEPS } from "./tour.js?v=1.33.0";
+import * as store from "./store.js?v=1.33.1-dev";
+import { extractText } from "./extract.js?v=1.33.1-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.1-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.33.1-dev";
+import * as ai from "./ai.js?v=1.33.1-dev";
+import { SAMPLE } from "./sample.js?v=1.33.1-dev";
+import * as fx from "./fx.js?v=1.33.1-dev";
+import { createMask } from "./privacy.js?v=1.33.1-dev";
+import * as autosave from "./autosave.js?v=1.33.1-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.33.1-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.1-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.33.1-dev";
+import { preload } from "./lazy.js?v=1.33.1-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.1-dev";
+import { advise } from "./advice.js?v=1.33.1-dev";
+import { startTour, STEPS } from "./tour.js?v=1.33.1-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -69,7 +69,7 @@ function paintSafety() {
     : "💾 Turn on auto-save to a file";
   // reminder (only when not auto-saving)
   const days = db.settings.lastBackup ? Math.floor((Date.now() - db.settings.lastBackup) / 864e5) : null;
-  const remind = s.state !== "on" && db.resumes.length && (days === null || days >= 14);
+  const remind = s.state !== "on" && profileResumes().length && (days === null || days >= 14);
   $("#backup-warn").hidden = !remind;
   if (remind) $("#backup-warn").innerHTML = `⚠️ ${days === null ? "Never backed up." : `Last backup ${days} days ago.`} Your data lives only in this browser.
     <button class="btn small primary" id="backup-now">Back up now</button>`;
@@ -104,6 +104,8 @@ const hasKey = () => !!ai.activeKey(db.settings);
 const useKey = () => hasKey() && !state.forceCopy;
 const again = sel => force => { state.forceCopy = force; try { $(sel).click(); } finally { state.forceCopy = false; } };
 const item = id => db.resumes.find(r => r.id === (id ?? state.id));
+// the resumes in the active profile (lists, counts and insights only show these)
+const profileResumes = () => db.resumes.filter(r => store.resumeProfile(db, r) === db.activeProfile);
 const scoreClass = s => s >= 80 ? "good" : s >= 60 ? "mid" : "bad";
 const profileEmpty = () => db.profile.trim() === store.PROFILE_TEMPLATE.trim() && !db.uploads.length;
 
@@ -206,7 +208,7 @@ function show(view) {
 // check marks on finished steps
 function paintSteps() {
   $('nav.tabs [data-view="profile"]').classList.toggle("done", !profileEmpty());
-  $('nav.tabs [data-view="job"]').classList.toggle("done", db.resumes.length > 0);
+  $('nav.tabs [data-view="job"]').classList.toggle("done", profileResumes().length > 0);
 }
 $$("nav.tabs button").forEach(b => b.onclick = () => !b.disabled && show(b.dataset.view));
 $$("[data-goto]").forEach(b => b.onclick = () => show(b.dataset.goto));
@@ -621,11 +623,15 @@ $("#btn-profile-new").onclick = () => {
   db = store.addProfile(db, name.slice(0, 60));
   afterProfileChange(`New profile "${activeName()}" is ready. Add that work's experience to it.`);
 };
-$("#btn-profile-edit").onclick = () => {
+$("#btn-profile-rename").onclick = () => {
   const cur = activeName();
-  const name = (prompt(`Rename the "${cur}" profile (or clear the box to keep it):`, cur) || "").trim();
-  if (name && name !== cur) { store.renameProfile(db, db.activeProfile, name.slice(0, 60)); persist(); paintProfiles(); toast(`Renamed to "${name}"`); }
-  if (db.profiles.length < 2) return;
+  const name = (prompt(`New name for the "${cur}" profile:`, cur) || "").trim();
+  if (!name || name === cur) return;
+  store.renameProfile(db, db.activeProfile, name.slice(0, 60)); persist(); paintProfiles(); toast(`Renamed to "${name.slice(0, 60)}"`);
+};
+$("#btn-profile-delete").onclick = () => {
+  const cur = activeName();
+  if (db.profiles.length < 2) return toast("You need at least one profile, so this one can't be deleted.", true);
   if (!confirm(`Delete the "${cur}" profile? Its uploaded files are deleted too. Its resumes move to another profile, so none are lost.`)) return;
   db = store.deleteProfile(db, db.activeProfile);
   afterProfileChange(`Deleted "${cur}". Now using ${activeName()}.`);
@@ -734,6 +740,9 @@ function paintKeywords(it) {
 }
 async function openItem(id, tab = "resume") {
   const it = item(id); if (!it) return;
+  // a resume is always worked on in its own profile, so the AI only ever gets that profile's details with it
+  const owner = store.resumeProfile(db, it);
+  if (owner !== db.activeProfile) { db = store.switchProfile(db, owner); persist(); paintProfile(); paintProfiles(); paintWins(); toast(`Opened in the ${activeName()} profile`); }
   state.id = id; state.resume = structuredClone(it.resume);
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
@@ -887,7 +896,7 @@ const niceDate = day => new Date(day + "T00:00").toLocaleDateString(undefined, {
 const niceDateTime = dt => new Date(dt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const appOf = it => (it.app ||= { status: "saved", history: [{ status: "saved", at: it.created || Date.now() }] });
 const followDue = it => !!(it.app?.followUp && ["applied", "interview"].includes(it.app.status) && it.app.followUp <= localDate());
-const dueCount = () => db.resumes.filter(followDue).length;
+const dueCount = () => profileResumes().filter(followDue).length;
 
 function setStatus(it, status) {
   const a = appOf(it);
@@ -964,7 +973,7 @@ function paintOffer(it) {
   $("#of-total").innerHTML = total ? `First-year total: <b>${fmtMoney(total, o.currency)}</b> <span class="hint">(base + bonus + equity per year + sign-on)</span>` : "";
   $("#of-ics").disabled = !o.deadline;
   // comparison across every job with an offer
-  const offers = db.resumes.filter(r => num(r.offer?.base));
+  const offers = profileResumes().filter(r => num(r.offer?.base));
   if (offers.length >= 2) {
     const rowsDef = [["Base", r => num(r.offer.base), true], ["Bonus", r => ai.firstYearTotal({ base: r.offer.base, bonus: r.offer.bonus }) - num(r.offer.base), true],
       ["Equity / yr", r => num(r.offer.equity), true], ["Sign-on", r => num(r.offer.signon), true], ["First-year total", r => ai.firstYearTotal(r.offer), true],
@@ -1015,7 +1024,7 @@ $("#btn-offer").onclick = async () => {
   if (!num(it.offer?.base)) return toast("Enter at least the base salary first.", true);
   const opts = { target: $("#of-target").value.trim(), market: $("#of-market").value.trim(), mention: $("#of-mention").checked,
     priorities: $$("#of-priorities .chip.sel").map(b => b.dataset.pr) };
-  const others = opts.mention ? db.resumes.filter(r => r.id !== it.id && num(r.offer?.base))
+  const others = opts.mention ? profileResumes().filter(r => r.id !== it.id && num(r.offer?.base))
     .map(r => ({ company: r.company || r.title, base: r.offer.base, currency: r.offer.currency, total: fmtMoney(ai.firstYearTotal(r.offer), r.offer.currency) })) : [];
   const auto = useKey(), btn = $("#btn-offer"); btn.disabled = true;
   const t = auto ? task("#task-offer", "offer") : null;
@@ -1031,7 +1040,7 @@ $("#btn-offer").onclick = async () => {
 
 // tracker board
 function paintTracker() {
-  const all = db.resumes, n = s => all.filter(r => appOf(r).status === s).length;
+  const all = profileResumes(), n = s => all.filter(r => appOf(r).status === s).length;
   const applied = all.filter(r => appOf(r).status !== "saved").length;
   const heard = all.filter(r => ["interview", "offer", "rejected"].includes(appOf(r).status)).length;
   const stat = (v, l, cls = "") => `<div class="stat ${cls}"><b${typeof v === "number" ? ` data-count-to="${v}"` : ""}>${v}</b><span>${l}</span></div>`;
@@ -1357,13 +1366,13 @@ async function applyDesign(it, look) {
 // ------------------------------------------------------------ LinkedIn optimizer
 function liKeywords() {
   const count = new Map();
-  for (const r of db.resumes) for (const k of r.keywords?.must_have || []) {
+  for (const r of profileResumes()) for (const k of r.keywords?.must_have || []) {
     const t = (typeof k === "string" ? k : k.term || "").trim(); if (!t) continue;
     const key = t.toLowerCase(); count.set(key, { t, n: (count.get(key)?.n || 0) + 1 });
   }
   return [...count.values()].sort((a, b) => b.n - a.n).slice(0, 24).map(x => x.t);
 }
-const defaultRoles = () => [...new Set(db.resumes.map(r => r.role || r.keywords?.job_title).filter(Boolean))].slice(0, 3).join(", ");
+const defaultRoles = () => [...new Set(profileResumes().map(r => r.role || r.keywords?.job_title).filter(Boolean))].slice(0, 3).join(", ");
 function counter(n, max) { return `<span class="hint counter ${n > max ? "over" : ""}">${n.toLocaleString()}/${max.toLocaleString()}</span>`; }
 function paintLinkedin() {
   const L = db.linkedin, o = L?.opts || {};
@@ -1496,7 +1505,7 @@ $("#btn-win-ics").onclick = () => {
 
 // ------------------------------------------------------------ insights
 function paintInsights() {
-  const a = analyze(db.resumes, profileText()), n = a.jobCount;
+  const a = analyze(profileResumes(), profileText()), n = a.jobCount;
   const stat = (v, l, cls = "", num = true) => `<div class="stat ${cls}"><b${num ? ` data-count-to="${v}"` : ""}>${v}${num && l.includes("%") ? "" : ""}</b><span>${l}</span></div>`;
   $("#in-stats").innerHTML = stat(n, "Jobs analyzed") + stat(a.rows.length, "Skills requested") +
     `<div class="stat ${a.coverage >= 70 ? "c-offer" : ""}"><b><span data-count-to="${a.coverage}">${a.coverage}</span>%</b><span>Must-have coverage</span></div>` +
@@ -1550,7 +1559,7 @@ function paintInsights() {
   fx.reveal($("#view-insights"));
 }
 $("#btn-plan").onclick = async () => {
-  const a = analyze(db.resumes, profileText()), gaps = a.gaps.slice(0, 5);
+  const a = analyze(profileResumes(), profileText()), gaps = a.gaps.slice(0, 5);
   if (!gaps.length) return toast("No gaps to plan for.", true);
   const roles = defaultRoles(), auto = useKey(), btn = $("#btn-plan"); btn.disabled = true;
   const t = auto ? task("#task-plan", "plan") : null;

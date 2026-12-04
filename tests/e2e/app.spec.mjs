@@ -342,15 +342,38 @@ test("the theme button cycles device, light and dark, and the choice is remember
   await page.goto("./");
   const html = page.locator("html");
   await expect(html).not.toHaveAttribute("data-theme");
-  await page.click("#btn-theme");
-  await expect(html).toHaveAttribute("data-theme", "dark");
+  // the button cycles: device -> light -> dark -> device
   await page.click("#btn-theme");
   await expect(html).toHaveAttribute("data-theme", "light");
+  await page.click("#btn-theme");
+  await expect(html).toHaveAttribute("data-theme", "dark");
   await page.click("#btn-theme");
   await expect(html).not.toHaveAttribute("data-theme");
   await page.click("#btn-theme");
   await page.reload();
-  await expect(html).toHaveAttribute("data-theme", "dark");
+  await expect(html).toHaveAttribute("data-theme", "light"); // remembered after reload
+  expect(errors).toEqual([]);
+});
+
+test("resumes from another profile never show up in this profile, and opening one switches to its profile", async ({ page }) => {
+  const errors = watchErrors(page);
+  page.on("dialog", d => (d.type() === "prompt" ? d.accept("Other work") : d.accept()));
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await page.click("#btn-profile-new"); // now in "Other work"
+  await expect(page.locator("#hist li[data-id]")).toHaveCount(0);
+  await page.click("#btn-tracker");
+  await expect(page.locator("#view-tracker [data-id]")).toHaveCount(0); // the example is in another profile
+  await page.evaluate(() => { const db = window.__rw.db; db.resumes[0].title = "Other-profile only"; localStorage.setItem("resumewrite.v1", JSON.stringify(db)); });
+  await page.selectOption("#profile-switch", { label: "Main" });
+  await page.click("#btn-tracker");
+  await expect(page.locator("#view-tracker [data-id]")).toHaveCount(1);
+  // opening a resume from another profile switches to that profile first
+  await page.selectOption("#profile-switch", { label: "Other work" });
+  await page.click("#btn-tracker");
+  await page.click('#view-tracker [data-id]');
+  await expect.poll(() => page.evaluate(() => window.__rw.db.profiles.find(p => p.id === window.__rw.db.activeProfile).name)).toBe("Main");
   expect(errors).toEqual([]);
 });
 

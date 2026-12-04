@@ -17,11 +17,11 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.33.0">
-<link rel="stylesheet" href="fx.css?v=1.33.0">
-<link rel="stylesheet" href="features.css?v=1.33.0">
-<link rel="stylesheet" href="motion.css?v=1.33.0">
-<script type="module" src="js/app.js?v=1.33.0"></script>
+<link rel="stylesheet" href="app.css?v=1.33.1-dev">
+<link rel="stylesheet" href="fx.css?v=1.33.1-dev">
+<link rel="stylesheet" href="features.css?v=1.33.1-dev">
+<link rel="stylesheet" href="motion.css?v=1.33.1-dev">
+<script type="module" src="js/app.js?v=1.33.1-dev"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -55,7 +55,8 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <div class="row tight">
         <select id="profile-switch" aria-label="Active profile"></select>
         <button class="btn ghost small" id="btn-profile-new" title="Add a profile for another kind of job">＋</button>
-        <button class="btn ghost small" id="btn-profile-edit" title="Rename or delete this profile">✎</button>
+        <button class="btn ghost small" id="btn-profile-rename" title="Rename this profile">✏ Rename</button>
+        <button class="btn ghost small danger" id="btn-profile-delete" title="Delete this profile">🗑 Delete</button>
       </div>
       <p class="hint">Each profile keeps its own experience and uploads.</p>
     </div>

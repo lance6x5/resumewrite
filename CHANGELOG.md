@@ -11,6 +11,13 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Fixed
+- **Privacy: resumes from another profile could be opened and sent to the AI while a different profile was active.** The tracker,
+  Insights, LinkedIn, follow-ups and offers now show only the active profile's resumes, and opening a resume switches to its own profile first.
+  Anyone who used the Profiles feature should check the resumes in each profile.
+- The profile buttons are now separate **Rename** and **Delete** buttons (they were one button that did both).
+### Fixed
+- v1.33.0 (theme button) wasn't published: its automatic test expected the wrong first step of the cycle. Everything in it is included here.
 
 ## [1.33.0] - 2026-12-03
 ### Added
