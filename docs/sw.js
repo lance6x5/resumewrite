@@ -1,6 +1,6 @@
 // ResumeWrite service worker: offline support and clean updates.
 // CACHE changes with every release (scripts/release.py updates it), which installs a fresh copy and drops the old one.
-const CACHE = "resumewrite-1.35.0";
+const CACHE = "resumewrite-1.36.0";
 
 // the app shell; requests carry ?v= tags, so offline lookups ignore the query string
 const SHELL = ["./", "index.html", "app.css", "fx.css", "features.css", "motion.css", "manifest.webmanifest", "changelog.md",
