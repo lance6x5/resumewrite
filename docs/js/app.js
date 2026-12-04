@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.33.2";
-import { extractText } from "./extract.js?v=1.33.2";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.2";
-import { scoreResume, matchTerms } from "./ats.js?v=1.33.2";
-import * as ai from "./ai.js?v=1.33.2";
-import { SAMPLE } from "./sample.js?v=1.33.2";
-import * as fx from "./fx.js?v=1.33.2";
-import { createMask } from "./privacy.js?v=1.33.2";
-import * as autosave from "./autosave.js?v=1.33.2";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.33.2";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.2";
-import { VERSION, RELEASED } from "./version.js?v=1.33.2";
-import { preload } from "./lazy.js?v=1.33.2";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.2";
-import { advise } from "./advice.js?v=1.33.2";
-import { startTour, STEPS } from "./tour.js?v=1.33.2";
+import * as store from "./store.js?v=1.33.3-dev";
+import { extractText } from "./extract.js?v=1.33.3-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.3-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.33.3-dev";
+import * as ai from "./ai.js?v=1.33.3-dev";
+import { SAMPLE } from "./sample.js?v=1.33.3-dev";
+import * as fx from "./fx.js?v=1.33.3-dev";
+import { createMask } from "./privacy.js?v=1.33.3-dev";
+import * as autosave from "./autosave.js?v=1.33.3-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.33.3-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.3-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.33.3-dev";
+import { preload } from "./lazy.js?v=1.33.3-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.3-dev";
+import { advise } from "./advice.js?v=1.33.3-dev";
+import { startTour, STEPS } from "./tour.js?v=1.33.3-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -164,12 +164,16 @@ function task(sel, kind = "tailor") {
   const auto = setInterval(() => { if (cur < stages.length - 2) go(cur + 1); }, 4000);
   const timer = setInterval(() => $("[data-t]", box).textContent = Math.round((Date.now() - t0) / 1000) + "s", 1000);
   const stop = () => { clearInterval(auto); clearInterval(timer); };
+  const log = l => { pre.textContent += (pre.textContent ? "\n" : "") + `${new Date().toLocaleTimeString()}  ${l}`; };
+  let lastStatus = "";
+  log(`Started: ${stages[0].toLowerCase()} (${hasKey() ? provLabel() : "copy/paste with your chatbot"})`);
   return {
     label: l => $("[data-l]", box).textContent = l,
     last: () => go(stages.length - 1),
-    log: l => { pre.textContent += (pre.textContent ? "\n" : "") + l; },
-    status: l => { $("[data-sub]", box).textContent = l; if (/^Writing/.test(l)) go(stages.length - 2); },
-    done: l => { stop(); lis.forEach(li => li.className = "done"); bar.style.width = "100%"; box.classList.add("ok");
+    log,
+    // progress updates are logged once per distinct message (numbers ignored), so the log shows each stage without repeating
+    status: l => { $("[data-sub]", box).textContent = l; const key = l.replace(/[\d,.%]+/g, "#"); if (key !== lastStatus) { lastStatus = key; log(l); } if (/^Writing/.test(l)) go(stages.length - 2); },
+    done: l => { stop(); log(`Done: ${l}`); lis.forEach(li => li.className = "done"); bar.style.width = "100%"; box.classList.add("ok");
       $("[data-l]", box).textContent = l; $("[data-sub]", box).textContent = ""; },
     // rerun(forceCopy): runs the same action again, through copy/paste when forceCopy is true
     fail: (e, rerun) => {

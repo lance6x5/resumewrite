@@ -11,6 +11,12 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Fixed
+- **Cover letter looked rough.** The PDF and Word versions are now justified (lines run to both margins, except the last line of each paragraph),
+  with more comfortable line spacing and clearer gaps between paragraphs.
+- **AI details were empty.** The Details panel under a generation now logs each step with its time (start, progress, done or the error),
+  so you can see what happened.
+- v1.33.2 wasn't published (its test fix was included in this release).
 
 ## [1.33.2] - 2026-12-03
 ### Fixed

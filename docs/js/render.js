@@ -1,7 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
-import { need } from "./lazy.js?v=1.33.2";
+import { need } from "./lazy.js?v=1.33.3-dev";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",
@@ -362,12 +362,12 @@ export async function buildCoverDocx(d, c, meta, fontSize = 11) {
     p(L.date, { after: 240 }),
     ...L.addressee.map((a, i) => p(a, { after: i === L.addressee.length - 1 ? 240 : 0 })),
     p(L.greeting, { after: 200 }),
-    ...L.paragraphs.map(x => p(x, { after: 200 })),
+    ...L.paragraphs.map(x => p(x, { after: 240, align: AlignmentType.JUSTIFIED })),
     p(L.closing, { after: 480 }),
     p(L.signature),
   ];
   const doc = new Document({ creator: d.name || "", title: `${d.name || ""} Cover Letter`,
-    styles: { default: { document: { run: { font, size: hp(fontSize), color: "000000" }, paragraph: { spacing: { line: 264 } } } } },
+    styles: { default: { document: { run: { font, size: hp(fontSize), color: "000000" }, paragraph: { spacing: { line: 312 } } } } },
     sections: [{ properties: { page: { size: { width: paperOf(d).w, height: paperOf(d).h }, margin: { top: 1080, bottom: 1080, left: 1260, right: 1260 } } }, children }] });
   return Packer.toBlob(doc);
 }
@@ -389,6 +389,27 @@ export function buildCoverPdf(d, c, meta, size = 11) {
       y += opts.lead || lead;
     }
   };
+  // body paragraphs: justified (each full line's words spread to the margins), with airier leading than the header
+  const bodyLead = size * 1.5;
+  const body = t => {
+    font(false);
+    const words = String(t).split(/\s+/).filter(Boolean), rows = [];
+    let cur = [];
+    for (const wd of words) {
+      if (!cur.length || doc.getTextWidth([...cur, wd].join(" ")) <= width) cur.push(wd);
+      else { rows.push(cur); cur = [wd]; }
+    }
+    if (cur.length) rows.push(cur);
+    rows.forEach((ws, i) => {
+      if (y + bodyLead > BOTTOM) { doc.addPage(); y = TOP; font(false); }
+      const natural = ws.reduce((s, wd) => s + doc.getTextWidth(wd), 0);
+      const last = i === rows.length - 1;
+      const gap = last || ws.length < 2 ? doc.getTextWidth(" ") : (width - natural) / (ws.length - 1);
+      let x = Lm;
+      ws.forEach(wd => { doc.text(wd, x, y + size * .8); x += doc.getTextWidth(wd) + gap; });
+      y += bodyLead;
+    });
+  };
   if (th.bar) doc.setTextColor(cr, cg, cb);
   line(d.name || "", { bold: true, size: size + 7, center, lead: size + 10 });
   doc.setTextColor(0, 0, 0);
@@ -400,7 +421,7 @@ export function buildCoverPdf(d, c, meta, size = 11) {
   line(L.date); y += 12;
   L.addressee.forEach(a => line(a)); if (L.addressee.length) y += 12;
   line(L.greeting); y += 8;
-  L.paragraphs.forEach(x => { line(x); y += 8; });
+  L.paragraphs.forEach(x => { body(x); y += 6; });
   line(L.closing); y += 26;
   line(L.signature);
   return doc.output("blob");
