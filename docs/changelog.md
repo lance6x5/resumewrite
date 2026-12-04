@@ -12,6 +12,12 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.37.0] - 2026-12-03
+### Added
+- **Target role and keywords**, saved per profile. Type the role you're aiming for, pick a role family for suggested skills, and add your own.
+  For each keyword: **I have this** confirms it (and adds it to your skills), **Not yet** keeps it as something to learn. Only confirmed
+  keywords are emphasised in tailoring, and the AI is told never to add experience for them.
+
 ## [1.36.2] - 2026-12-03
 ### Fixed
 - v1.36.1 wasn't published either: its browser test matched a line from the sample profile. The test is now exact. Nothing in the app changed.
@@ -437,7 +443,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.36.2...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.37.0...HEAD
+[1.37.0]: https://github.com/lance6x5/resumewrite/compare/v1.36.2...v1.37.0
 [1.36.2]: https://github.com/lance6x5/resumewrite/compare/v1.36.1...v1.36.2
 [1.36.1]: https://github.com/lance6x5/resumewrite/compare/v1.36.0...v1.36.1
 [1.36.0]: https://github.com/lance6x5/resumewrite/compare/v1.35.0...v1.36.0
