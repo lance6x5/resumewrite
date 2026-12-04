@@ -11,6 +11,8 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+
+## [1.33.2] - 2026-12-03
 ### Fixed
 - v1.33.1 wasn't published: its automatic test tried to open a resume from another profile, which correctly can't be shown there. The test now checks the hidden list instead. Everything in v1.33.1 is included here.
 
@@ -390,7 +392,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.2...HEAD
+[1.33.2]: https://github.com/lance6x5/resumewrite/compare/v1.33.1...v1.33.2
 [1.33.1]: https://github.com/lance6x5/resumewrite/compare/v1.33.0...v1.33.1
 [1.33.0]: https://github.com/lance6x5/resumewrite/compare/v1.32.0...v1.33.0
 [1.32.0]: https://github.com/lance6x5/resumewrite/compare/v1.31.1...v1.32.0
