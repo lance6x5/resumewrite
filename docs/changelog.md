@@ -12,6 +12,10 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.36.2] - 2026-12-03
+### Fixed
+- v1.36.1 wasn't published either: its browser test matched a line from the sample profile. The test is now exact. Nothing in the app changed.
+
 ## [1.36.1] - 2026-12-03
 ### Changed
 - The AI setup guide now sits inside the **Automatic with an API key** section, next to the key field.
@@ -433,7 +437,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.36.1...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.36.2...HEAD
+[1.36.2]: https://github.com/lance6x5/resumewrite/compare/v1.36.1...v1.36.2
 [1.36.1]: https://github.com/lance6x5/resumewrite/compare/v1.36.0...v1.36.1
 [1.36.0]: https://github.com/lance6x5/resumewrite/compare/v1.35.0...v1.36.0
 [1.35.0]: https://github.com/lance6x5/resumewrite/compare/v1.34.1...v1.35.0
