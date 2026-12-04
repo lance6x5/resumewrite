@@ -80,17 +80,26 @@ export function mergeSection(profile, heading, entries) {
 }
 
 /** Merges everything from an export into the profile text. Returns { profile, added } with counts. */
+/** True when the skill name already appears in the text (whole words, any capitals). */
+const hasTerm = (text, term) => ` ${text.toLowerCase().replace(/[^a-z0-9+#.]+/g, " ").trim()} `.includes(` ${term.toLowerCase().replace(/[^a-z0-9+#.]+/g, " ").trim()} `);
+
 export function mergeExport(profile, sections) {
   let next = profile;
   const before = next;
   next = mergeSection(next, "Experience", sections.experience);
-  next = mergeSection(next, "Skills", sections.skills);
+  // skills are checked one by one, so a repeat import adds only the names that are really new
+  const names = [], seen = new Set();
+  for (const line of sections.skills) for (const n of line.replace(/^- Additional skills:\s*/, "").split(",").map(x => x.trim()).filter(Boolean)) {
+    if (seen.has(n.toLowerCase()) || hasTerm(before, n)) continue;
+    seen.add(n.toLowerCase()); names.push(n);
+  }
+  next = mergeSection(next, "Skills", names.length ? [`- Additional skills: ${names.join(", ")}`] : []);
   next = mergeSection(next, "Education", sections.education);
   next = mergeSection(next, "Certifications", sections.certifications);
   const isNew = e => !before.includes(e.split("\n")[0]);
   return {
     profile: next,
-    added: { jobs: sections.experience.filter(isNew).length, skills: sections.skills.filter(isNew).length,
+    added: { jobs: sections.experience.filter(isNew).length, skills: names.length,
       education: sections.education.filter(isNew).length, certifications: sections.certifications.filter(isNew).length },
   };
 }

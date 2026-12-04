@@ -407,3 +407,13 @@ test("LinkedIn export: CSV parsing handles quotes and line breaks; import builds
   assert.equal(second.profile, first.profile); // importing the same export again adds nothing
   assert.deepEqual(second.added, { jobs: 0, skills: 0, education: 0, certifications: 0 });
 });
+
+test("LinkedIn skills: a repeat import with one new skill adds only that skill", async () => {
+  const li = await import("../../docs/js/linkedin.js");
+  const first = li.mergeExport("## Skills\n- Technical / tools: SQL\n", { experience: [], skills: ["- Additional skills: Python, Docker"], education: [], certifications: [] });
+  const again = li.mergeExport(first.profile, { experience: [], skills: ["- Additional skills: Docker, Kubernetes"], education: [], certifications: [] });
+  assert.equal(again.added.skills, 1);
+  assert.equal((again.profile.match(/Docker/g) || []).length, 1);
+  assert.match(again.profile, /Kubernetes/);
+  assert.equal(li.mergeExport(again.profile, { experience: [], skills: ["- Additional skills: Docker, Kubernetes"], education: [], certifications: [] }).profile, again.profile);
+});

@@ -11,6 +11,11 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Changed
+- The AI setup guide now sits inside the **Automatic with an API key** section, next to the key field.
+### Fixed
+- Importing a LinkedIn export a second time could add a repeated skill. Skills are now checked one by one.
+- v1.36.0 (LinkedIn import) wasn't published: its automatic test expected the wrong skill count. Everything in it is included here.
 
 ## [1.36.0] - 2026-12-03
 ### Added
