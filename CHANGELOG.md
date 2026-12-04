@@ -11,6 +11,8 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Fixed
+- v1.33.1 wasn't published: its automatic test tried to open a resume from another profile, which correctly can't be shown there. The test now checks the hidden list instead. Everything in v1.33.1 is included here.
 
 ## [1.33.1] - 2026-12-03
 ### Fixed

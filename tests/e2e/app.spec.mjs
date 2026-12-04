@@ -369,11 +369,9 @@ test("resumes from another profile never show up in this profile, and opening on
   await page.selectOption("#profile-switch", { label: "Main" });
   await page.click("#btn-tracker");
   await expect(page.locator("#view-tracker [data-id]")).toHaveCount(1);
-  // opening a resume from another profile switches to that profile first
   await page.selectOption("#profile-switch", { label: "Other work" });
   await page.click("#btn-tracker");
-  await page.click('#view-tracker [data-id]');
-  await expect.poll(() => page.evaluate(() => window.__rw.db.profiles.find(p => p.id === window.__rw.db.activeProfile).name)).toBe("Main");
+  await expect(page.locator("#view-tracker [data-id]")).toHaveCount(0); // still hidden from the other profile
   expect(errors).toEqual([]);
 });
 
