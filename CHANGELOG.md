@@ -11,6 +11,10 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Fixed
+- **Resume and cover letter PDFs were messy.** After each section heading, the letter spacing stayed on, so later lines were spread out and ran past the right margin (for example, "Leadership & Management" and some bullets). Fixed.
+- **Cover letter justification overlapped words.** Justified paragraphs now use the PDF library's own justification, so words no longer collide.
+- The cover letter fits on one page again (its spacing had pushed the sign-off onto a second page).
 
 ## [1.34.0] - 2026-12-03
 ### Added

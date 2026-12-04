@@ -1,7 +1,7 @@
 // Render resume JSON into ATS-friendly DOCX, PDF, and TXT, entirely in the browser.
 // ATS rules: single column, no tables/text boxes/images/headers/footers, standard headings,
 // real Word bullets, standard fonts, contact info in the body, selectable PDF text.
-import { need } from "./lazy.js?v=1.34.0";
+import { need } from "./lazy.js?v=1.34.1-dev";
 
 const SECTION_TITLES = {
   summary: "Professional Summary", skills: "Skills", experience: "Professional Experience",
@@ -256,6 +256,7 @@ function layoutPdf(d, size) {
     const opts = th.caps ? { charSpace: 0.9 } : {};
     if (th.caps && th.align === "center") doc.text(text, W / 2, baseline(s), { ...opts, align: "center" });
     else doc.text(text, L, baseline(s), opts);
+    doc.setCharSpace(0); // jsPDF keeps the letter spacing after this call, which spread every later line
     ink(false);
     y += lead + 1;
     doc.setDrawColor(cr, cg, cb);
@@ -391,24 +392,16 @@ export function buildCoverPdf(d, c, meta, size = 11) {
   };
   // body paragraphs: justified (each full line's words spread to the margins), with airier leading than the header
   const bodyLead = size * 1.5;
+  // jsPDF justifies a whole wrapped paragraph in one call (every line but the last is spread to the margins)
+  const bodyW = width - 3;
   const body = t => {
     font(false);
-    const words = String(t).split(/\s+/).filter(Boolean), rows = [];
-    let cur = [];
-    for (const wd of words) {
-      if (!cur.length || doc.getTextWidth([...cur, wd].join(" ")) <= width) cur.push(wd);
-      else { rows.push(cur); cur = [wd]; }
-    }
-    if (cur.length) rows.push(cur);
-    rows.forEach((ws, i) => {
-      if (y + bodyLead > BOTTOM) { doc.addPage(); y = TOP; font(false); }
-      const natural = ws.reduce((s, wd) => s + doc.getTextWidth(wd), 0);
-      const last = i === rows.length - 1;
-      const gap = last || ws.length < 2 ? doc.getTextWidth(" ") : (width - natural) / (ws.length - 1);
-      let x = Lm;
-      ws.forEach(wd => { doc.text(wd, x, y + size * .8); x += doc.getTextWidth(wd) + gap; });
-      y += bodyLead;
-    });
+    const text = String(t), n = doc.splitTextToSize(text, bodyW).length;
+    if (y + n * bodyLead > BOTTOM) { doc.addPage(); y = TOP; font(false); }
+    doc.setLineHeightFactor(bodyLead / size);
+    doc.text(text, Lm, y + size * .8, { align: "justify", maxWidth: bodyW });
+    doc.setLineHeightFactor(1.15);
+    y += n * bodyLead;
   };
   if (th.bar) doc.setTextColor(cr, cg, cb);
   line(d.name || "", { bold: true, size: size + 7, center, lead: size + 10 });

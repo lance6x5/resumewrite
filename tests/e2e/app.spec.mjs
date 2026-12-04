@@ -393,6 +393,41 @@ test("a resume under 100 offers Fix to 100, which asks for an ATS fix and keeps 
   expect(errors).toEqual([]);
 });
 
+test("the resume and cover letter PDFs have no overlapping words and nothing past the margins", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  const result = await page.evaluate(async () => {
+    const V = "?v=" + (await import("./js/version.js")).VERSION;
+    const { renderAll, renderCover } = await import("./js/render.js" + V);
+    const { SAMPLE } = await import("./js/sample.js" + V);
+    const pdfjs = await import("./vendor/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "./vendor/pdf.worker.min.mjs";
+    const check = async blob => {
+      const doc = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      let overlaps = 0, past = 0;
+      for (let p = 1; p <= doc.numPages; p++) {
+        const tc = await (await doc.getPage(p)).getTextContent();
+        const rows = {};
+        for (const i of tc.items) { if (!i.str.trim()) continue; const y = Math.round(i.transform[5]); (rows[y] = rows[y] || []).push({ x: i.transform[4], w: i.width }); }
+        for (const ws of Object.values(rows)) {
+          ws.sort((a, b) => a.x - b.x);
+          for (let k = 1; k < ws.length; k++) if (ws[k].x < ws[k - 1].x + ws[k - 1].w - 0.5) overlaps++;
+          if (ws.some(w => w.x + w.w > 565)) past++;
+        }
+      }
+      return { overlaps, past };
+    };
+    const c = { greeting: "Dear Hiring Manager,", paragraphs: ["I am excited to apply for the Senior Data Engineer position at Northwind Health, where my track record of scaling high volume healthcare data pipelines aligns directly with your platform needs. At Acme Health Analytics I built Kafka and Spark streaming pipelines.", "I would welcome the chance to discuss how that experience applies to your platform."], closing: "Sincerely,", signature: "Jordan Example" };
+    const res = await renderAll(SAMPLE.resume);
+    const cov = await renderCover(SAMPLE.resume, c, { company: "Northwind Health", manager: "" });
+    return { resume: await check(res.pdf), cover: await check(cov.pdf) };
+  });
+  expect(result.resume).toEqual({ overlaps: 0, past: 0 });
+  expect(result.cover).toEqual({ overlaps: 0, past: 0 });
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");
