@@ -11,6 +11,8 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Fixed
+- v1.36.1 wasn't published either: its browser test matched a line from the sample profile. The test is now exact. Nothing in the app changed.
 
 ## [1.36.1] - 2026-12-03
 ### Changed

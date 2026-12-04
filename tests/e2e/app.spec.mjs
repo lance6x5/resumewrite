@@ -440,7 +440,7 @@ test("LinkedIn export files are imported into the profile without duplicates", a
   await expect(page.locator("#li-csv-status")).toContainText("1 job");
   await page.setInputFiles("#li-csv", [{ name: "Skills.csv", mimeType: "text/csv", buffer: Buffer.from("Name\nDocker\n") }]);
   await expect(page.locator("#li-csv-status")).toContainText("Nothing new");
-  expect(await page.evaluate(() => (window.__rw.db.profile.match(/Senior Data Engineer \| Acme Health/g) || []).length)).toBe(1);
+  expect(await page.evaluate(() => (window.__rw.db.profile.match(/Senior Data Engineer \| Acme Health \| Minneapolis/g) || []).length)).toBe(1);
   await page.setInputFiles("#li-csv", [{ name: "notes.csv", mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") }]);
   await expect(page.locator(".toast")).toContainText("aren't LinkedIn export files");
   expect(errors).toEqual([]);
