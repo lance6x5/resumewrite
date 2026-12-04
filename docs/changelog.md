@@ -12,6 +12,15 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.33.1] - 2026-12-03
+### Fixed
+- **Privacy: resumes from another profile could be opened and sent to the AI while a different profile was active.** The tracker,
+  Insights, LinkedIn, follow-ups and offers now show only the active profile's resumes, and opening a resume switches to its own profile first.
+  Anyone who used the Profiles feature should check the resumes in each profile.
+- The profile buttons are now separate **Rename** and **Delete** buttons (they were one button that did both).
+### Fixed
+- v1.33.0 (theme button) wasn't published: its automatic test expected the wrong first step of the cycle. Everything in it is included here.
+
 ## [1.33.0] - 2026-12-03
 ### Added
 - **Theme button** in the top bar: cycle between your device's setting, light and dark. Your choice is remembered, and the page
@@ -379,7 +388,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.1...HEAD
+[1.33.1]: https://github.com/lance6x5/resumewrite/compare/v1.33.0...v1.33.1
 [1.33.0]: https://github.com/lance6x5/resumewrite/compare/v1.32.0...v1.33.0
 [1.32.0]: https://github.com/lance6x5/resumewrite/compare/v1.31.1...v1.32.0
 [1.31.1]: https://github.com/lance6x5/resumewrite/compare/v1.31.0...v1.31.1
