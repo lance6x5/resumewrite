@@ -336,6 +336,24 @@ test("profiles: a second profile starts blank, keeps its resumes apart, and swit
   expect(errors).toEqual([]);
 });
 
+test("the theme button cycles device, light and dark, and the choice is remembered", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  const html = page.locator("html");
+  await expect(html).not.toHaveAttribute("data-theme");
+  await page.click("#btn-theme");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.click("#btn-theme");
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.click("#btn-theme");
+  await expect(html).not.toHaveAttribute("data-theme");
+  await page.click("#btn-theme");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

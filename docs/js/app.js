@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.32.0";
-import { extractText } from "./extract.js?v=1.32.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.32.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.32.0";
-import * as ai from "./ai.js?v=1.32.0";
-import { SAMPLE } from "./sample.js?v=1.32.0";
-import * as fx from "./fx.js?v=1.32.0";
-import { createMask } from "./privacy.js?v=1.32.0";
-import * as autosave from "./autosave.js?v=1.32.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.32.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.32.0";
-import { VERSION, RELEASED } from "./version.js?v=1.32.0";
-import { preload } from "./lazy.js?v=1.32.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.32.0";
-import { advise } from "./advice.js?v=1.32.0";
-import { startTour, STEPS } from "./tour.js?v=1.32.0";
+import * as store from "./store.js?v=1.33.0-dev";
+import { extractText } from "./extract.js?v=1.33.0-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.0-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.33.0-dev";
+import * as ai from "./ai.js?v=1.33.0-dev";
+import { SAMPLE } from "./sample.js?v=1.33.0-dev";
+import * as fx from "./fx.js?v=1.33.0-dev";
+import { createMask } from "./privacy.js?v=1.33.0-dev";
+import * as autosave from "./autosave.js?v=1.33.0-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.33.0-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.0-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.33.0-dev";
+import { preload } from "./lazy.js?v=1.33.0-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.0-dev";
+import { advise } from "./advice.js?v=1.33.0-dev";
+import { startTour, STEPS } from "./tour.js?v=1.33.0-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -1870,6 +1870,19 @@ const stripFade = () => {
 sideStrip.addEventListener("scroll", stripFade, { passive: true }); addEventListener("resize", stripFade); new ResizeObserver(stripFade).observe(sideStrip);
 
 // ------------------------------------------------------------ init
+// theme: device setting (auto), or light / dark when chosen with the theme button
+const THEME_NAMES = { auto: "Follows your device", light: "Light", dark: "Dark" }, THEME_ICONS = { auto: "◐", light: "☀", dark: "☾" };
+function applyTheme() {
+  const t = db.settings.theme in THEME_NAMES ? db.settings.theme : "auto";
+  if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const b = $("#btn-theme"); b.textContent = THEME_ICONS[t]; b.title = `Theme: ${THEME_NAMES[t]} (click to change)`;
+}
+$("#btn-theme").onclick = () => {
+  const order = Object.keys(THEME_NAMES), cur = db.settings.theme in THEME_NAMES ? db.settings.theme : "auto";
+  db.settings.theme = order[(order.indexOf(cur) + 1) % order.length]; persist(); applyTheme();
+  toast(`Theme: ${THEME_NAMES[db.settings.theme]}`);
+};
+applyTheme();
 paintProfile(); paintProfiles(); paintHistory(); paintMode(); paintWins();
 // version label + "What's new" (dot until the user has seen this version's notes)
 $("#ver-label").textContent = "v" + VERSION;

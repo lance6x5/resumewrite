@@ -88,7 +88,8 @@ input[type=date], input[type=datetime-local] { width: 100%; font: inherit; paddi
 .qcat { flex: none; font: 700 10.5px var(--font); text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 99px; margin-top: 1px; background: var(--bg2); color: var(--ink2); }
 .qcat.c-behavioral { background: #eef2ff; color: #4338ca; } .qcat.c-technical { background: #ecfeff; color: #0e7490; }
 .qcat.c-rolespecific { background: #fdf4ff; color: #a21caf; } .qcat.c-motivation { background: #fff7ed; color: #c2410c; } .qcat.c-gap { background: var(--bad-soft); color: var(--bad); }
-@media (prefers-color-scheme: dark) { .qcat { background: var(--bg2) !important; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .qcat { background: var(--bg2) !important; } }
+:root[data-theme="dark"] .qcat { background: var(--bg2) !important; }
 .qdone { flex: none; display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--muted); margin: 0; font-weight: 600; cursor: pointer; }
 .q.done .qdone { color: var(--good); }
 .qbody { padding: 0 14px 14px; }

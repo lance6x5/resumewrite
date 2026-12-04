@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* apply the saved light/dark choice before the first paint (no flash) */
+try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").settings?.theme; if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <title>ResumeWrite: tailored, ATS-friendly resumes</title>
 <meta name="description" content="Create tailored, ATS-friendly resumes for any role. Runs entirely in your browser.">
 <meta name="theme-color" content="#4f46e5">
@@ -15,11 +17,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.32.0">
-<link rel="stylesheet" href="fx.css?v=1.32.0">
-<link rel="stylesheet" href="features.css?v=1.32.0">
-<link rel="stylesheet" href="motion.css?v=1.32.0">
-<script type="module" src="js/app.js?v=1.32.0"></script>
+<link rel="stylesheet" href="app.css?v=1.33.0-dev">
+<link rel="stylesheet" href="fx.css?v=1.33.0-dev">
+<link rel="stylesheet" href="features.css?v=1.33.0-dev">
+<link rel="stylesheet" href="motion.css?v=1.33.0-dev">
+<script type="module" src="js/app.js?v=1.33.0-dev"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -37,6 +39,7 @@
     <button data-view="review" id="tab-review" disabled><span class="num">3</span><span class="lbl">Review &amp; download</span></button>
   </nav>
   <button id="mode-pill" class="pill" title="AI settings">…</button>
+  <button id="btn-theme" class="pill theme-btn" title="Theme: follows your device (click to change)" aria-label="Change theme">◐</button>
 </header>
 
 <div class="layout">

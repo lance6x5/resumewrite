@@ -7,7 +7,8 @@ body { background-image: none; background: transparent; }
 .aurora i:nth-child(1) { background: #6366f1; top: -25vmax; left: -15vmax; }
 .aurora i:nth-child(2) { background: #a855f7; top: -10vmax; right: -25vmax; animation-duration: 32s; animation-delay: -8s; }
 .aurora i:nth-child(3) { background: #06b6d4; bottom: -30vmax; left: 20vmax; opacity: .16; animation-duration: 38s; animation-delay: -16s; }
-@media (prefers-color-scheme: dark) { .aurora i { opacity: .22; } .aurora i:nth-child(3) { opacity: .12; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .aurora i { opacity: .22; } :root:not([data-theme="light"]) .aurora i:nth-child(3) { opacity: .12; } }
+:root[data-theme="dark"] .aurora i { opacity: .22; } :root[data-theme="dark"] .aurora i:nth-child(3) { opacity: .12; }
 @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(6vmax, 4vmax) scale(1.08); } 100% { transform: translate(-4vmax, 7vmax) scale(.95); } }
 body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }

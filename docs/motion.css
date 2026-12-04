@@ -151,7 +151,8 @@ dialog.xwide { width: min(1180px, 96vw); }
 
 /* ------------------------------------------------ insights: ranked bar chart (colors validated for light/dark, CVD dE >= 9) */
 :root { --have: #0f9d6b; --miss: #c2680a; }
-@media (prefers-color-scheme: dark) { :root { --have: #22a878; --miss: #c47f14; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --have: #22a878; --miss: #c47f14; } }
+:root[data-theme="dark"] { --have: #22a878; --miss: #c47f14; }
 .in-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; margin-bottom: 18px; }
 .in-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin-bottom: 10px; }
 .in-legend span { display: inline-flex; align-items: center; gap: 6px; }

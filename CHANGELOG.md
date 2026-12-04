@@ -11,6 +11,9 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Theme button** in the top bar: cycle between your device's setting, light and dark. Your choice is remembered, and the page
+  opens in the right theme without a flash.
 
 ## [1.32.0] - 2026-12-03
 ### Added
