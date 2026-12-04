@@ -12,6 +12,14 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.33.3] - 2026-12-03
+### Fixed
+- **Cover letter looked rough.** The PDF and Word versions are now justified (lines run to both margins, except the last line of each paragraph),
+  with more comfortable line spacing and clearer gaps between paragraphs.
+- **AI details were empty.** The Details panel under a generation now logs each step with its time (start, progress, done or the error),
+  so you can see what happened.
+- v1.33.2 wasn't published (its test fix was included in this release).
+
 ## [1.33.2] - 2026-12-03
 ### Fixed
 - v1.33.1 wasn't published: its automatic test tried to open a resume from another profile, which correctly can't be shown there. The test now checks the hidden list instead. Everything in v1.33.1 is included here.
@@ -392,7 +400,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.2...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.3...HEAD
+[1.33.3]: https://github.com/lance6x5/resumewrite/compare/v1.33.2...v1.33.3
 [1.33.2]: https://github.com/lance6x5/resumewrite/compare/v1.33.1...v1.33.2
 [1.33.1]: https://github.com/lance6x5/resumewrite/compare/v1.33.0...v1.33.1
 [1.33.0]: https://github.com/lance6x5/resumewrite/compare/v1.32.0...v1.33.0
