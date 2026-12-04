@@ -1,5 +1,5 @@
 // Extract plain text from uploaded resumes (PDF, DOCX, TXT, MD) in the browser.
-import { need } from "./lazy.js?v=1.35.0";
+import { need } from "./lazy.js?v=1.36.0-dev";
 
 let pdfjs = null;
 async function loadPdfJs() {

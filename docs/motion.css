@@ -336,3 +336,11 @@ main:focus { outline: none; }
 .guide-card { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); padding: 12px; }
 .guide-card h4 { margin: 0 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .guide-card p { margin: 6px 0 0; }
+
+/* ------------------------------------------------ import from LinkedIn */
+.li-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--bg2); border-radius: 12px; margin: 6px 0 12px; flex-wrap: wrap; }
+.li-tabs button { border: 0; background: transparent; padding: 7px 12px; border-radius: 9px; font: 600 13px var(--font); color: var(--muted); cursor: pointer; }
+.li-tabs button.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.li-tabs .tag { font-size: 10.5px; margin-left: 4px; color: var(--good); }
+.steps-mini { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink2); }
+.steps-mini code { font-size: 12px; background: var(--bg2); padding: 1px 5px; border-radius: 5px; }

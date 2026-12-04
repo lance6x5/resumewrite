@@ -17,11 +17,11 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.35.0">
-<link rel="stylesheet" href="fx.css?v=1.35.0">
-<link rel="stylesheet" href="features.css?v=1.35.0">
-<link rel="stylesheet" href="motion.css?v=1.35.0">
-<script type="module" src="js/app.js?v=1.35.0"></script>
+<link rel="stylesheet" href="app.css?v=1.36.0-dev">
+<link rel="stylesheet" href="fx.css?v=1.36.0-dev">
+<link rel="stylesheet" href="features.css?v=1.36.0-dev">
+<link rel="stylesheet" href="motion.css?v=1.36.0-dev">
+<script type="module" src="js/app.js?v=1.36.0-dev"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -135,7 +135,33 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             </div>
             <ul class="files" id="uploads"></ul>
           </div>
-          <div class="card">
+          <div class="card li-import" id="li-card">
+          <div class="card-h"><span class="ci">in</span><div><h2>Import from LinkedIn</h2><p class="sub">Brings your LinkedIn history into your profile. Pick the way that suits you; nothing is uploaded to a server.</p></div></div>
+          <div class="li-tabs" role="tablist">
+            <button role="tab" data-lip="export" class="active" aria-selected="true">📦 Data export <span class="tag">exact</span></button>
+            <button role="tab" data-lip="paste" aria-selected="false">📋 Paste my profile text</button>
+          </div>
+          <div data-lipane="export">
+            <ol class="steps-mini">
+              <li>On LinkedIn, open <b>Me → Settings &amp; Privacy → Data privacy → Get a copy of your data</b>.</li>
+              <li>Choose <b>Want something in particular?</b>, tick <b>Profile</b>, <b>Positions</b>, <b>Education</b>, <b>Skills</b> and <b>Certifications</b>, then request the archive.</li>
+              <li>LinkedIn emails you a link (it can take a few minutes). Download the ZIP and unzip it.</li>
+              <li>Select the CSV files here: <code>Profile.csv</code>, <code>Positions.csv</code>, <code>Education.csv</code>, <code>Skills.csv</code>, <code>Certifications.csv</code>. The others are ignored.</li>
+            </ol>
+            <div class="row"><button class="btn primary" id="btn-li-csv">📂 Choose LinkedIn CSV files</button><span class="hint" id="li-csv-status"></span></div>
+            <input type="file" id="li-csv" accept=".csv,text/csv" multiple hidden>
+          </div>
+          <div data-lipane="paste" hidden>
+            <ol class="steps-mini">
+              <li>Open your LinkedIn profile and copy the sections you want: <b>About</b>, each <b>Experience</b> entry, <b>Education</b>, <b>Skills</b> and <b>Licenses &amp; certifications</b>.</li>
+              <li>Paste them below, then let the AI sort them into your profile. Nothing is invented; you can review it afterwards.</li>
+              <li>Tip: on your profile, <i>More → Save to PDF</i> also works. Upload that PDF in the box on the left.</li>
+            </ol>
+            <textarea id="li-paste" rows="6" aria-label="Text copied from your LinkedIn profile" placeholder="Paste your LinkedIn profile text here…"></textarea>
+            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-li-paste">✨ Add to my profile with AI</button></div>
+          </div>
+        </div>
+        <div class="card">
             <div class="card-h"><span class="ci">✎</span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>
             <textarea id="pasted" aria-label="Your experience in your own words" rows="7" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%…"></textarea>
             <div class="row" style="margin-top:12px">
