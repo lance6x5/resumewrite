@@ -12,6 +12,13 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-03
+### Added
+- **Fix to 100**: when a resume scores under 100, a "Fix to 100" button asks the AI to close every ATS gap your profile supports. The
+  new version is kept only if it scores higher. Anything the profile doesn't back up stays in the report, to add to your profile if it's true.
+### Changed
+- The profile controls are one compact row: a picker with add, rename and delete buttons.
+
 ## [1.33.3] - 2026-12-03
 ### Fixed
 - **Cover letter looked rough.** The PDF and Word versions are now justified (lines run to both margins, except the last line of each paragraph),
@@ -400,7 +407,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.3...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.34.0...HEAD
+[1.34.0]: https://github.com/lance6x5/resumewrite/compare/v1.33.3...v1.34.0
 [1.33.3]: https://github.com/lance6x5/resumewrite/compare/v1.33.2...v1.33.3
 [1.33.2]: https://github.com/lance6x5/resumewrite/compare/v1.33.1...v1.33.2
 [1.33.1]: https://github.com/lance6x5/resumewrite/compare/v1.33.0...v1.33.1

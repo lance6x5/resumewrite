@@ -1,3 +1,3 @@
 // Single source of truth for the app version. Updated by scripts/release.py; don't edit by hand.
-export const VERSION = "1.33.3";
+export const VERSION = "1.34.0";
 export const RELEASED = "2026-12-03";
