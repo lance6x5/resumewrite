@@ -11,6 +11,8 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+
+## [1.33.0] - 2026-12-03
 ### Added
 - **Theme button** in the top bar: cycle between your device's setting, light and dark. Your choice is remembered, and the page
   opens in the right theme without a flash.
@@ -377,7 +379,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.32.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.33.0...HEAD
+[1.33.0]: https://github.com/lance6x5/resumewrite/compare/v1.32.0...v1.33.0
 [1.32.0]: https://github.com/lance6x5/resumewrite/compare/v1.31.1...v1.32.0
 [1.31.1]: https://github.com/lance6x5/resumewrite/compare/v1.31.0...v1.31.1
 [1.31.0]: https://github.com/lance6x5/resumewrite/compare/v1.30.0...v1.31.0
