@@ -11,6 +11,11 @@ All notable changes to ResumeWrite are recorded here. The format follows
 Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
+### Added
+- **Fix to 100**: when a resume scores under 100, a "Fix to 100" button asks the AI to close every ATS gap your profile supports. The
+  new version is kept only if it scores higher. Anything the profile doesn't back up stays in the report, to add to your profile if it's true.
+### Changed
+- The profile controls are one compact row: a picker with add, rename and delete buttons.
 
 ## [1.33.3] - 2026-12-03
 ### Fixed

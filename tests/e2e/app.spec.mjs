@@ -375,6 +375,24 @@ test("resumes from another profile never show up in this profile, and opening on
   expect(errors).toEqual([]);
 });
 
+test("a resume under 100 offers Fix to 100, which asks for an ATS fix and keeps the profile", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  await expect(page.locator("#btn-fix100")).toBeHidden(); // the example scores 100
+  await page.evaluate(() => { const db = window.__rw.db; db.resumes[0].score = 80; localStorage.setItem("resumewrite.v1", JSON.stringify(db)); });
+  await page.reload();
+  await page.locator("#hist li[data-id]").first().click();
+  await expect(page.locator("#btn-fix100")).toBeVisible();
+  await page.click("#btn-fix100");
+  await expect(page.locator("#cp-dlg")).toBeVisible();
+  const prompt = await page.inputValue("#cp-prompt");
+  expect(prompt).toContain("Automatic ATS check results");
+  expect(prompt).toContain("<profile>");
+  expect(errors).toEqual([]);
+});
+
 test("the guided tour runs once after Get started and can be replayed", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./");

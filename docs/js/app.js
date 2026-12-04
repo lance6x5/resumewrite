@@ -1,19 +1,19 @@
-import * as store from "./store.js?v=1.33.3";
-import { extractText } from "./extract.js?v=1.33.3";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.3";
-import { scoreResume, matchTerms } from "./ats.js?v=1.33.3";
-import * as ai from "./ai.js?v=1.33.3";
-import { SAMPLE } from "./sample.js?v=1.33.3";
-import * as fx from "./fx.js?v=1.33.3";
-import { createMask } from "./privacy.js?v=1.33.3";
-import * as autosave from "./autosave.js?v=1.33.3";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.33.3";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.3";
-import { VERSION, RELEASED } from "./version.js?v=1.33.3";
-import { preload } from "./lazy.js?v=1.33.3";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.3";
-import { advise } from "./advice.js?v=1.33.3";
-import { startTour, STEPS } from "./tour.js?v=1.33.3";
+import * as store from "./store.js?v=1.33.4-dev";
+import { extractText } from "./extract.js?v=1.33.4-dev";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.33.4-dev";
+import { scoreResume, matchTerms } from "./ats.js?v=1.33.4-dev";
+import * as ai from "./ai.js?v=1.33.4-dev";
+import { SAMPLE } from "./sample.js?v=1.33.4-dev";
+import * as fx from "./fx.js?v=1.33.4-dev";
+import { createMask } from "./privacy.js?v=1.33.4-dev";
+import * as autosave from "./autosave.js?v=1.33.4-dev";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.33.4-dev";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.33.4-dev";
+import { VERSION, RELEASED } from "./version.js?v=1.33.4-dev";
+import { preload } from "./lazy.js?v=1.33.4-dev";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.33.4-dev";
+import { advise } from "./advice.js?v=1.33.4-dev";
+import { startTour, STEPS } from "./tour.js?v=1.33.4-dev";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -673,6 +673,7 @@ async function renderFiles(it) {
 }
 function paintReview(it) {
   $("#r-title").textContent = it.title;
+  $("#btn-fix100").hidden = !(it.score != null && it.score < 100);
   const s = $("#r-score");
   if (it.score != null) {
     s.textContent = it.score >= 80 ? "Strong match" : it.score >= 60 ? "Decent match: see the ATS report" : "Weak match: see the ATS report";
@@ -808,6 +809,34 @@ $("#btn-rev").onclick = async () => {
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-rev")) : toast(e.message, true); } }
   btn.disabled = false;
 };
+
+// "Fix to 100": one AI pass aimed at every ATS gap the profile can truthfully support. The new version is kept only if it
+// scores higher; anything the profile doesn't back up stays in the report as a gap to add to the profile if it's true.
+async function fixAts(it) {
+  if (!it) return;
+  const btn = $("#btn-fix100"); btn.disabled = true;
+  it.resume = structuredClone(state.resume); // include unsaved edits
+  const before = { resume: structuredClone(it.resume), keywords: it.keywords, report: it.report, score: it.score, notes: it.notes };
+  const auto = useKey(), t = auto ? task("#task-rev", "revise") : null;
+  try {
+    let result;
+    if (auto) { t.label("Fixing ATS gaps"); result = await ai.apiRefine(db.settings, db, it, before.report, m => t.status(m)); }
+    else result = await exchange("Fix ATS gaps with a chatbot", lite => ai.copyPasteText("revise", ai.refinePrompt(db, it, before.report), lite), ai.parseResult, ai.describeResult);
+    ensureBase(it);
+    await finalize(it, result, t);
+    if (it.score < before.score) {
+      Object.assign(it, before); t?.log("The new version scored lower, so the previous one was kept.");
+      toast(`Kept the previous version: the new one scored ${it.score}, lower than ${before.score}.`, true);
+    } else {
+      snapshot(it, `ATS fix: ${before.score} → ${it.score}`);
+      toast(it.score >= 100 ? "ATS score is 100." : `ATS score ${before.score} → ${it.score}. The remaining gaps aren't in your profile: add them there if they're true, then fix again.`);
+    }
+    persist(); paintHistory(); openItem(it.id);
+    t?.done(`ATS score ${it.score}`);
+  } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, force => { state.forceCopy = force; fixAts(it).finally(() => { state.forceCopy = false; }); }) : toast(e.message, true); } }
+  btn.disabled = false;
+}
+$("#btn-fix100").onclick = () => fixAts(item());
 
 // ------------------------------------------------------------ cover letter
 const COVER_DEFAULTS = { tone: "professional", length: "standard", manager: "", why: "", extra: "" };
