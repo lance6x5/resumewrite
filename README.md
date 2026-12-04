@@ -50,6 +50,15 @@ from claude.ai plans and are billed pay-as-you-go (roughly $0.10 per resume on S
 - Contact info in the body, the exact target job title in the headline, and JD keywords in the JD's own wording placed
   in both Skills and Experience, without stuffing. The tailoring prompt forbids inventing experience, skills, or numbers.
 
+## What's new in v1.32.0
+- **Separate profiles for different kinds of work.** A Profile picker in the sidebar gives each profile its own
+  experience, uploads and achievement log, so a nurse and a data analyst don't share one profile. The AI only sees the
+  profile you're using, and each resume belongs to the profile it was made in. Add, rename or delete a profile with the
+  buttons beside the picker. Deleting a profile moves its resumes to another profile, so none are lost. Backups include all profiles.
+- Insights, the Application tracker and API keys still cover all profiles together.
+
+Earlier releases are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## Versioning and releases
 ResumeWrite uses [semantic versioning](https://semver.org/) (MAJOR.MINOR.PATCH). Every change is recorded in
 [CHANGELOG.md](CHANGELOG.md), every release has a Git tag (`v1.6.0`) and a GitHub Release, and the app shows its
