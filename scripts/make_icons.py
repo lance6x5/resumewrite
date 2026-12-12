@@ -1,4 +1,4 @@
-"""Generate the app icons in docs/icons/ (the gradient logo: a page with two lines).
+"""Generate the app icons in docs/icons/ (a cream page with two ink-blue lines on navy leather).
 
     python scripts/make_icons.py
 """
@@ -7,7 +7,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parent.parent / "docs" / "icons"
-TOP, BOTTOM = (79, 70, 229), (168, 85, 247)  # brand gradient #4f46e5 -> #a855f7
+TOP, BOTTOM = (31, 46, 75), (22, 34, 58)  # navy leather #1f2e4b -> #16223a
+PAGE, FOLD, INK = (248, 243, 231), (225, 215, 191), (35, 63, 148)  # cream paper, its fold, fountain-pen blue
 
 
 def gradient(size):
@@ -36,13 +37,13 @@ def icon(size, maskable=False):
     pw, ph = g * 0.56, g * 0.70
     px, py = ox + (g - pw) / 2, oy + (g - ph) / 2
     fold = pw * 0.28
-    d.polygon([(px, py), (px + pw - fold, py), (px + pw, py + fold), (px + pw, py + ph), (px, py + ph)], fill=(255, 255, 255, 245))
-    d.polygon([(px + pw - fold, py), (px + pw, py + fold), (px + pw - fold, py + fold)], fill=(221, 214, 254, 255))
-    # two text lines in the brand color
+    d.polygon([(px, py), (px + pw - fold, py), (px + pw, py + fold), (px + pw, py + ph), (px, py + ph)], fill=PAGE + (255,))
+    d.polygon([(px + pw - fold, py), (px + pw, py + fold), (px + pw - fold, py + fold)], fill=FOLD + (255,))
+    # two text lines in pen blue
     lw = max(2, int(pw * 0.09))
     for i, frac in enumerate((0.62, 0.45)):
         y = py + ph * (0.52 + i * 0.17)
-        d.rounded_rectangle([px + pw * 0.18, y, px + pw * (0.18 + frac), y + lw], radius=lw // 2, fill=TOP + (255,))
+        d.rounded_rectangle([px + pw * 0.18, y, px + pw * (0.18 + frac), y + lw], radius=lw // 2, fill=INK + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
 

@@ -1,22 +1,25 @@
-import * as store from "./store.js?v=1.37.0";
-import { extractText } from "./extract.js?v=1.37.0";
-import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.37.0";
-import { scoreResume, matchTerms } from "./ats.js?v=1.37.0";
-import * as ai from "./ai.js?v=1.37.0";
-import { SAMPLE } from "./sample.js?v=1.37.0";
-import * as fx from "./fx.js?v=1.37.0";
-import { createMask } from "./privacy.js?v=1.37.0";
-import * as autosave from "./autosave.js?v=1.37.0";
-import { analyze, addSkillToProfile } from "./insights.js?v=1.37.0";
-import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.37.0";
-import { VERSION, RELEASED } from "./version.js?v=1.37.0";
-import { preload } from "./lazy.js?v=1.37.0";
-import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.37.0";
-import { advise } from "./advice.js?v=1.37.0";
-import { fromExport, mergeExport } from "./linkedin.js?v=1.37.0";
-import * as targets from "./targets.js?v=1.37.0";
-import { startTour, STEPS } from "./tour.js?v=1.37.0";
+import * as store from "./store.js?v=1.38.0";
+import { extractText } from "./extract.js?v=1.38.0";
+import { renderAll, renderCover, buildPrepDocx, toText, TEMPLATES, FONTS, ACCENTS, PAPERS, paperOf, REGIONS, regionOf } from "./render.js?v=1.38.0";
+import { scoreResume, matchTerms } from "./ats.js?v=1.38.0";
+import * as ai from "./ai.js?v=1.38.0";
+import { SAMPLE } from "./sample.js?v=1.38.0";
+import * as fx from "./fx.js?v=1.38.0";
+import { createMask } from "./privacy.js?v=1.38.0";
+import * as autosave from "./autosave.js?v=1.38.0";
+import { analyze, addSkillToProfile } from "./insights.js?v=1.38.0";
+import { rolesFromProfile, syncWins, hasMetric } from "./wins.js?v=1.38.0";
+import { VERSION, RELEASED } from "./version.js?v=1.38.0";
+import { preload } from "./lazy.js?v=1.38.0";
+import { check as honestyCheck, KIND_LABEL } from "./honesty.js?v=1.38.0";
+import { advise } from "./advice.js?v=1.38.0";
+import { fromExport, mergeExport } from "./linkedin.js?v=1.38.0";
+import * as targets from "./targets.js?v=1.38.0";
+import { startTour, STEPS } from "./tour.js?v=1.38.0";
+import { ic, mountIcons } from "./icons.js?v=1.38.0";
+import { readiness } from "./sendcheck.js?v=1.38.0";
 
+mountIcons();
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 let db = store.load();
@@ -66,14 +69,14 @@ function paintSafety() {
   a.hidden = s.state === "unsupported";
   a.className = "autosave " + s.state;
   const last = db.settings.lastBackup ? new Date(db.settings.lastBackup).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "";
-  a.innerHTML = s.state === "on" ? `💾 Auto-saving to <b>${esc(s.name)}</b>${last ? ` · ${last}` : ""}`
-    : s.state === "needs-permission" ? `💾 Click to resume auto-save to <b>${esc(s.name)}</b>`
-    : "💾 Turn on auto-save to a file";
+  a.innerHTML = s.state === "on" ? `${ic("download")} Auto-saving to <b>${esc(s.name)}</b>${last ? ` · ${last}` : ""}`
+    : s.state === "needs-permission" ? `${ic("download")} Click to resume auto-save to <b>${esc(s.name)}</b>`
+    : `${ic("download")} Turn on auto-save to a file`;
   // reminder (only when not auto-saving)
   const days = db.settings.lastBackup ? Math.floor((Date.now() - db.settings.lastBackup) / 864e5) : null;
   const remind = s.state !== "on" && profileResumes().length && (days === null || days >= 14);
   $("#backup-warn").hidden = !remind;
-  if (remind) $("#backup-warn").innerHTML = `⚠️ ${days === null ? "Never backed up." : `Last backup ${days} days ago.`} Your data lives only in this browser.
+  if (remind) $("#backup-warn").innerHTML = `${ic("alert")} ${days === null ? "Never backed up." : `Last backup ${days} days ago.`} Your data lives only in this browser.
     <button class="btn small primary" id="backup-now">Back up now</button>`;
   $("#backup-now")?.addEventListener("click", () => $("#btn-export").click());
 }
@@ -121,7 +124,7 @@ function md(src) {
     // an indented line inside a list continues the previous bullet
     if (inList && /^\s{2,}\S/.test(raw) && !/^\s*[-*] /.test(raw)) { html = html.replace(/<\/li>$/, " " + inline(raw.trim()) + "</li>"); continue; }
     if ((m = raw.match(/^(#{1,4})\s+(.*)/))) { close(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
-    else if ((m = raw.match(/^\s*[-*] \[( |x)\] (.*)/i))) { if (!inList) { html += "<ul>"; inList = true; } const ok = m[1].toLowerCase() === "x"; html += `<li class="chk ${ok ? "" : "fail"}">${ok ? "✅" : "❌"} ${inline(m[2])}</li>`; }
+    else if ((m = raw.match(/^\s*[-*] \[( |x)\] (.*)/i))) { if (!inList) { html += "<ul>"; inList = true; } const ok = m[1].toLowerCase() === "x"; html += `<li class="chk ${ok ? "" : "fail"}">${ic(ok ? "check" : "x")} ${inline(m[2])}</li>`; }
     else if ((m = raw.match(/^(\s*)[-*] (.*)/))) { if (!inList) { html += "<ul>"; inList = true; } html += `<li style="margin-left:${m[1].length * 6}px">${inline(m[2])}</li>`; }
     else if (/^\s*>/.test(raw)) { close(); html += `<p class="hint">${inline(raw.replace(/^\s*>\s?/, ""))}</p>`; }
     else if (raw.trim()) { close(); html += `<p>${inline(raw)}</p>`; }
@@ -186,10 +189,10 @@ function task(sel, kind = "tailor") {
       pre.textContent += (pre.textContent ? "\n\n" : "") + (isAI ? `${e.kind}${e.status ? ` (HTTP ${e.status})` : ""}: ${e.detail || e.title}` : (e?.message || e));
       if (!isAI || !rerun) return;
       const acts = [];
-      if (e.kind === "credits" && e.billingUrl) acts.push(`<a class="btn small primary" href="${e.billingUrl}" target="_blank" rel="noopener">💳 Add credit ↗</a>`);
-      acts.push(`<button class="btn small ${e.kind === "credits" ? "" : "primary"}" data-act="copy">💬 Continue with copy/paste</button>`);
-      if (e.retryable) acts.push(`<button class="btn small" data-act="retry">↻ Try again</button>`);
-      if (["credits", "quota", "auth", "permission", "model", "too_long", "network", "cutoff"].includes(e.kind)) acts.push(`<button class="btn small ghost" data-act="settings">⚙ Switch provider or model</button>`);
+      if (e.kind === "credits" && e.billingUrl) acts.push(`<a class="btn small primary" href="${e.billingUrl}" target="_blank" rel="noopener">${ic("external")} Add credit</a>`);
+      acts.push(`<button class="btn small ${e.kind === "credits" ? "" : "primary"}" data-act="copy">${ic("chat")} Continue with copy/paste</button>`);
+      if (e.retryable) acts.push(`<button class="btn small" data-act="retry">${ic("refresh")} Try again</button>`);
+      if (["credits", "quota", "auth", "permission", "model", "too_long", "network", "cutoff"].includes(e.kind)) acts.push(`<button class="btn small ghost" data-act="settings">${ic("gear")} Switch provider or model</button>`);
       $(".tr-steps", box).insertAdjacentHTML("afterend", `<div class="err-acts">${acts.join("")}</div>`);
       $$("[data-act]", box).forEach(b => b.onclick = () => b.dataset.act === "settings" ? openSettings() : rerun(b.dataset.act === "copy"));
     },
@@ -208,7 +211,6 @@ function show(view) {
   if (view === "linkedin") paintLinkedin();
   if (view === "tracker") paintTracker();
   if (view === "job") paintQuickFit();
-  requestAnimationFrame(() => fx.reveal($("#view-" + view)));
   window.scrollTo({ top: 0 });
 }
 // check marks on finished steps
@@ -237,8 +239,7 @@ function ring(score, size = 72) {
   return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="ATS score ${score} of 100">
     <circle class="bg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="7"/>
     <circle class="fg" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
-      stroke-dasharray="${c}" stroke-dashoffset="${c}" data-to="${c * (1 - score / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"
-      style="filter: drop-shadow(0 0 6px color-mix(in srgb, ${color} 45%, transparent))"/>
+      stroke-dasharray="${c}" stroke-dashoffset="${c}" data-to="${c * (1 - score / 100)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
     <text x="50%" y="48%" text-anchor="middle" dominant-baseline="middle" data-n="${score}">0</text>
     <text class="l" x="50%" y="70%" text-anchor="middle">ATS</text></svg>`;
 }
@@ -273,7 +274,7 @@ function paintStrength() {
   const word = pct >= 100 ? "Excellent" : pct >= 60 ? "Good" : pct > 0 ? "Getting there" : "Just starting";
   $("#strength").innerHTML = `<div class="sh"><span>Profile strength: ${word}</span><span class="hint">${pct}%</span></div>
     <div class="meter"><i style="width:${Math.max(pct, 4)}%"></i></div>
-    <div class="items">${checks.map(([l, ok]) => `<span class="it ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${esc(l)}</span>`).join("")}</div>`;
+    <div class="items">${checks.map(([l, ok]) => `<span class="it ${ok ? "ok" : ""}">${ic(ok ? "check" : "circle")} ${esc(l)}</span>`).join("")}</div>`;
   const pending = db.uploads.filter(u => !u.merged).length;
   $("#profile-next-hint").textContent = pending ? `${pending} upload${pending > 1 ? "s" : ""} not in your profile yet. Click "Build my profile with AI".` : "";
 }
@@ -292,8 +293,8 @@ function paintMode() {
   if (hasKey()) {
     const model = db.settings.models?.[db.settings.provider] || "";
     const short = (ai.MODELS.find(m => m[0] === model)?.[1].split(" · ")[0] || model).replace(/^models\//, "").replace(/:free$/, "");
-    p.className = "pill ok"; p.innerHTML = `<span class="pm-long">⚡ ${esc(provLabel())}${short ? " · " + esc(short) : ""}</span><span class="pm-short">⚡</span>`;
-  } else { p.className = "pill"; p.innerHTML = `<span class="pm-long">💬 ${esc(chatbot().label)} (copy/paste) · settings</span><span class="pm-short">⚙</span>`; }
+    p.className = "pill ok"; p.innerHTML = `<span class="pm-long">${ic("bolt")} ${esc(provLabel())}${short ? " · " + esc(short) : ""}</span><span class="pm-short">${ic("bolt")}</span>`;
+  } else { p.className = "pill"; p.innerHTML = `<span class="pm-long">${ic("chat")} ${esc(chatbot().label)} (copy/paste) · settings</span><span class="pm-short">${ic("gear")}</span>`; }
   $("#gen-hint").textContent = hasKey()
     ? `Usually takes 1–3 minutes. ${provLabel()} writes it from your profile, then the app renders and scores it.`
     : `You'll get a prompt to paste into ${chatbot().label}, then paste the reply back. (Add a free API key in settings to automate this.)`;
@@ -315,12 +316,12 @@ function paintProvider() {
   $$("#s-prov [data-prov]").forEach(b => b.onclick = () => { sProv = b.dataset.prov; paintProvider(); });
   $("#s-note").textContent = P.note;
   $("#s-key-label").textContent = `${P.label} API key`;
-  $("#s-key-link").href = P.keyUrl; $("#s-key-link").textContent = P.free ? "Get a free key ↗" : "Get a key ↗";
+  $("#s-key-link").href = P.keyUrl; $("#s-key-link").textContent = P.free ? "Get a free key" : "Get a key";
   $("#s-key").placeholder = P.placeholder; $("#s-key").value = keys[sProv] || "";
   const chosen = db.settings.models?.[sProv];
   paintModels(sProv === "anthropic" ? ai.MODELS.map(([id, label]) => ({ id, label })) : modelCache[sProv], chosen);
   const active = db.settings.provider === sProv && keys[sProv];
-  $("#s-status").textContent = active ? "✓ Active: Generate runs automatically with this key." : keys[sProv] ? "Key saved. Click Save & test to make it active." : "";
+  $("#s-status").textContent = active ? "Active: Generate runs automatically with this key." : keys[sProv] ? "Key saved. Click Save & test to make it active." : "";
 }
 function openSettings() {
   sProv = db.settings.provider || "anthropic";
@@ -348,7 +349,7 @@ $("#s-save").onclick = async () => {
     db.settings = { ...db.settings, provider: sProv, keys: { ...db.settings.keys, [sProv]: key }, models: { ...db.settings.models, [sProv]: $("#s-model").value } };
     persist(); paintMode(); paintProvider();
     toast(`${ai.PROVIDERS[sProv].label} key works. Generate is now automatic.`);
-  } catch (e) { $("#s-status").textContent = "❌ " + e.message; }
+  } catch (e) { $("#s-status").textContent = "Couldn't use this key: " + e.message; }
   btn.disabled = false;
 };
 $("#s-model").onchange = () => {
@@ -371,7 +372,7 @@ function exchange(title, rawBuild, rawParse, describe, liteable = true) {
   build(false); // registers the placeholders so the note below can list them
   const hidden = mask?.hidden || [];
   $("#cp-privacy").hidden = !hidden.length;
-  $("#cp-privacy").innerHTML = hidden.length ? `🛡️ <b>Your personal details are hidden from the chatbot.</b> ${esc(hidden.map(h => h.token).join(", "))} replace your ${esc([...new Set(hidden.map(h => h.token.replace(/\[\[|\]\]|_\d+/g, "").replace("CANDIDATE_NAME", "name").replace("FIRST_NAME", "name").replace("LAST_NAME", "name").toLowerCase()))].join(", "))} and are put back automatically when you apply the reply.` : "";
+  $("#cp-privacy").innerHTML = hidden.length ? `${ic("shield")} <b>Your personal details are hidden from the chatbot.</b> ${esc(hidden.map(h => h.token).join(", "))} replace your ${esc([...new Set(hidden.map(h => h.token.replace(/\[\[|\]\]|_\d+/g, "").replace("CANDIDATE_NAME", "name").replace("FIRST_NAME", "name").replace("LAST_NAME", "name").toLowerCase()))].join(", "))} and are put back automatically when you apply the reply.` : "";
   const step = (n, done) => $("#cp-s" + n).classList.toggle("done", done);
   const k = n => `${Math.max(1, Math.round(n / 1000))}k`;
   let prompt = "";
@@ -399,7 +400,7 @@ function exchange(title, rawBuild, rawParse, describe, liteable = true) {
     const v = reply.value.trim();
     if (!v) { check.textContent = ""; check.className = "check"; return; }
     if (v === prompt.trim()) { check.textContent = "That's the prompt, not the chatbot's reply. Copy the answer from the chat."; check.className = "check err"; return; }
-    try { parsed = parse(v); check.textContent = "✓ " + describe(parsed); check.className = "check ok"; apply.disabled = false; step(3, true); }
+    try { parsed = parse(v); check.textContent = "Looks good: " + describe(parsed); check.className = "check ok"; apply.disabled = false; step(3, true); }
     catch (e) { check.textContent = e.message; check.className = "check err"; }
   };
   reply.oninput = validate;
@@ -413,7 +414,7 @@ function exchange(title, rawBuild, rawParse, describe, liteable = true) {
   const paintChat = () => {
     $("#cp-chat").innerHTML = ai.CHATBOTS.map(c => `<button class="chip ${c.id === chatbot().id ? "sel" : ""}" data-chat="${c.id}">${esc(c.label)}</button>`).join("");
     $$("#cp-chat [data-chat]").forEach(b => b.onclick = () => { db.settings.chat = b.dataset.chat; persist(); paintMode(); paintChat(); });
-    $("#cp-copy").textContent = `Copy prompt & open ${chatbot().label} ↗`;
+    $("#cp-copy").textContent = `Copy prompt & open ${chatbot().label}`;
   };
   paintChat();
   $("#cp-copy").onclick = async () => { await copy(); window.open(chatbot().url, "_blank", "noopener"); toast(`Prompt copied. Paste it into the new ${chatbot().label} chat.`); };
@@ -436,7 +437,7 @@ function exchange(title, rawBuild, rawParse, describe, liteable = true) {
 
   validate();
   dlg.showModal();
-  // settle exactly once. Cancelling is handled explicitly (✕, Esc, "add an API key") rather than only through the
+  // settle exactly once. Cancelling is handled explicitly (the close button, Esc, "add an API key") rather than only through the
   // dialog's close event, which some browsers don't deliver reliably; otherwise the calling button stays disabled.
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -457,7 +458,7 @@ function exchange(title, rawBuild, rawParse, describe, liteable = true) {
 // ------------------------------------------------------------ profile
 function paintProfile() {
   $("#profile").value = db.profile;
-  $("#uploads").innerHTML = db.uploads.map((u, i) => `<li><span class="n">📄 ${esc(u.name)} <span class="hint">${u.text.length.toLocaleString()} chars${u.merged ? " · in profile" : " · not yet in profile"}</span></span>
+  $("#uploads").innerHTML = db.uploads.map((u, i) => `<li><span class="n">${ic("file")} ${esc(u.name)} <span class="hint">${u.text.length.toLocaleString()} chars${u.merged ? " · in profile" : " · not yet in profile"}</span></span>
     <button class="btn small danger" data-del="${i}">Remove</button></li>`).join("");
   $$("#uploads [data-del]").forEach(b => b.onclick = () => { db.uploads.splice(+b.dataset.del, 1); persist(); paintProfile(); });
   $("#qs-file").innerHTML = db.uploads.map((u, i) => `<option value="${i}">${esc(u.name)}</option>`).join("") || "<option value=''>Upload a resume on the Profile tab first</option>";
@@ -527,11 +528,11 @@ function paintTargets() {
   $("#tg-list").innerHTML = t.keywords.length ? t.keywords.map(k => `
     <div class="tg-item st-${k.status}">
       <b>${esc(k.term)}</b>
-      <span class="tg-st">${k.status === "have" ? "✓ I have this" : k.status === "notyet" ? "○ Learning" : "open"}</span>
+      <span class="tg-st">${k.status === "have" ? "I have this" : k.status === "notyet" ? "Learning" : "open"}</span>
       <span class="tg-acts">
         <button class="btn small" data-tg="have" data-term="${esc(k.term)}" title="Confirm this is true; adds it to your skills">I have this</button>
         <button class="btn small ghost" data-tg="notyet" data-term="${esc(k.term)}" title="Keep it as something to learn">Not yet</button>
-        <button class="btn small ghost danger" data-tg="remove" data-term="${esc(k.term)}" aria-label="Remove ${esc(k.term)}">✕</button>
+        <button class="btn small ghost danger" data-tg="remove" data-term="${esc(k.term)}" aria-label="Remove ${esc(k.term)}">${ic("x")}</button>
       </span>
     </div>`).join("") : `<p class="hint">No keywords yet. Add some above, or pick a family to see suggestions.</p>`;
 }
@@ -599,7 +600,7 @@ async function readLink(url) {
     toast("Job description filled in. Check it looks right, then continue.");
     return text;
   } catch (e) { toast(e.message, true); return null; }
-  finally { btn.disabled = false; btn.textContent = "📥 Read link"; }
+  finally { btn.disabled = false; btn.innerHTML = `${ic("inbox")} Read link`; }
 }
 $("#btn-readlink").onclick = async () => {
   const url = $("#j-url").value.trim();
@@ -657,9 +658,9 @@ function quickScore(name, text) {
   $("#qs-report").innerHTML = `<div class="qs-top"><div class="ring-wrap" id="qs-ring">${ring(s.score)}</div>
       <div><b>${esc(name)}</b><div class="${scoreClass(s.score)} qs-verdict">${s.score >= 80 ? "Strong match" : s.score >= 60 ? "Decent match" : "Weak match"} · ATS score ${s.score}/100</div>
       <div class="hint">${m.found.length} of ${m.found.length + m.missing.length} of the posting's key terms appear in this resume.</div></div></div>
-    <div class="kw-chips">${m.found.slice(0, 16).map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${m.missing.slice(0, 12).map((k, i) => `<span class="kw miss" style="--i:${i + 16}">${esc(k)}</span>`).join("")}</div>
+    <div class="kw-chips">${m.found.slice(0, 16).map((k, i) => `<span class="kw ok" style="--i:${i}">${ic("check")} ${esc(k)}</span>`).join("")}${m.missing.slice(0, 12).map((k, i) => `<span class="kw miss" style="--i:${i + 16}">${esc(k)}</span>`).join("")}</div>
     <details class="qs-full"><summary>Full ATS report</summary>${md(s.report)}</details>
-    <div class="row" style="margin-top:10px"><button class="btn primary" id="qs-tailor">✨ Tailor it for this job</button></div>`;
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="qs-tailor">${ic("nib")} Tailor it for this job</button></div>`;
   animateRing($("#qs-ring"));
   $("#qs-tailor").onclick = () => $("#btn-gen").click();
 }
@@ -733,8 +734,9 @@ async function renderFiles(it) {
   state.files = { base: out.base, pdf: url(out.pdf), docx: url(out.docx), txt: url(out.txt) };
   $("#pdf").src = state.files.pdf + "#navpanes=0&view=FitH";
   $("#r-pages").textContent = `${out.pages} page${out.pages > 1 ? "s" : ""} · ${out.size}pt`;
+  state.pages = out.pages; paintReady(it);
   const pn = $("#r-print"); pn.hidden = !out.print.length;
-  pn.innerHTML = out.print.map(n => `<li>🖨 ${esc(n)}</li>`).join("");
+  pn.innerHTML = out.print.map(n => `<li>${ic("printer")} ${esc(n)}</li>`).join("");
   if (out.overflow) toast(`Resume is ${out.pages} pages, over the ${it.resume.max_pages || 1}-page target. Cut content rather than shrinking further.`, true);
   return out;
 }
@@ -759,13 +761,13 @@ function paintHonesty(it) {
   if (box.hidden) return;
   if (!r.items.length) {
     box.className = "honest ok";
-    box.innerHTML = `<b>✓ Honesty check passed</b><span class="hint">All ${r.checked} employers, dates, numbers, skills and credentials trace back to your profile.</span>`;
+    box.innerHTML = `<b>${ic("shield")} Honesty check passed</b><span class="hint">All ${r.checked} employers, dates, numbers, skills and credentials trace back to your profile.</span>`;
     return;
   }
   box.className = "honest warn";
   const skills = r.items.filter(x => x.kind === "skill"), others = r.items.filter(x => x.kind !== "skill");
   const row = x => `<li><span class="hk">${KIND_LABEL[x.kind]}</span><b>${esc(x.text)}</b><span class="hint">${esc(x.where)}</span></li>`;
-  box.innerHTML = `<details open><summary><b>⚠ ${r.items.length} thing${r.items.length > 1 ? "s" : ""} to double-check</b>
+  box.innerHTML = `<details open><summary><b>${ic("alert")} ${r.items.length} thing${r.items.length > 1 ? "s" : ""} to double-check</b>
       <span class="hint">Not found in your profile. If it's true, add it to your profile; if not, edit it out before you send this.</span></summary>
     <ul>${others.slice(0, 8).map(row).join("")}</ul>
     ${others.length > 8 ? `<details class="hon-more"><summary>Show ${others.length - 8} more</summary><ul>${others.slice(8).map(row).join("")}</ul></details>` : ""}
@@ -776,6 +778,31 @@ function paintHonesty(it) {
     for (const x of skills) db.profile = addSkillToProfile(db.profile, x.text);
     persist(); paintProfile(); paintHonesty(it); toast(`Added ${skills.length} skill${skills.length > 1 ? "s" : ""} to your profile`);
   };
+}
+// "Before you send": one checklist from the checks above, with a direct way to fix each open item
+function paintReady(it) {
+  const box = $("#r-ready");
+  if (!it || it.id !== state.id) return;
+  const t = it.keywords && Object.keys(it.keywords).length ? scoreResume(it.jd, it.resume, it.keywords).terms?.must_have : null;
+  const h = profileEmpty() ? null : honestyCheck(db.profile, it.resume);
+  const r = readiness({ score: it.score ?? null, honesty: h && !h.noProfile && h.checked ? h.items.length : null, pages: state.pages ?? null,
+    maxPages: it.resume?.max_pages || 1, contact: it.resume?.contact, mustMissing: t ? t.missing.length : null,
+    cover: !!it.cover?.letter, status: it.app?.status || "saved" });
+  const wasOpen = box.open && !box.hidden;
+  box.hidden = false; box.classList.toggle("is-ready", r.ready);
+  const act = { cover: '<button class="btn small" data-ready="cover">Write one</button>', applied: '<button class="btn small" data-ready="applied">Mark as Applied</button>',
+    score: it.score < 100 ? '<button class="btn small" data-ready="fix">Fix to 100</button>' : "" };
+  box.innerHTML = `<summary>${ic(r.ready ? "seal" : "list")}<b>${r.ready ? "Ready to send" : "Before you send"}</b>
+      <span class="hint">${r.done} of ${r.total} checks done${r.ready ? ". Download the Word file for portals, the PDF for people." : ""}</span></summary>
+    <ul>${r.items.map(i => `<li class="${i.ok ? "ok" : ""}${i.optional ? " opt" : ""}">${ic(i.ok ? "check" : "circle")}<span><b>${esc(i.label)}</b>${i.optional ? ' <span class="tag alt">optional</span>' : ""}${i.fix ? `<span class="hint">${esc(i.fix)}</span>` : ""}</span>${!i.ok ? act[i.id] || "" : ""}</li>`).join("")}</ul>`;
+  box.open = wasOpen || db.settings.readyOpen === true; // folded to one line until the user opens it; the choice is remembered
+  box.ontoggle = () => { if (box.open === !!db.settings.readyOpen) return; db.settings.readyOpen = box.open; persist(); };
+  $$("[data-ready]", box).forEach(b => b.onclick = () => {
+    const k = b.dataset.ready;
+    if (k === "cover") { selectLeft("cover"); $("#cover-card").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (k === "fix") $("#btn-fix100").click();
+    else { setStatus(it, "applied"); paintApp(it); paintHistory(); toast("Marked as Applied. A follow-up reminder is set for a week from today."); }
+  });
 }
 // plain-language help for each missing keyword: where your own profile already backs it up, or a warning to only add it if true
 function paintAdvice(box, missing) {
@@ -801,7 +828,7 @@ function paintKeywords(it) {
   const total = must.found.length + must.missing.length;
   box.innerHTML = `<div class="kw-h"><b>Must-have keywords</b><span class="hint">${must.found.length} of ${total} in your resume${nice ? ` · nice-to-haves ${nice.found.length}/${nice.found.length + nice.missing.length}` : ""}</span>
       ${must.missing.length ? '<span class="hint kw-tip">Click a missing one if you really have that experience</span>' : ""}</div>
-    <div class="kw-chips">${must.found.map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${must.missing.map((k, i) =>
+    <div class="kw-chips">${must.found.map((k, i) => `<span class="kw ok" style="--i:${i}">${ic("check")} ${esc(k)}</span>`).join("")}${must.missing.map((k, i) =>
       `<button class="kw miss" style="--i:${must.found.length + i}" data-kw="${esc(k)}" title="Not in your resume. Click to tell the AI about your experience with it.">+ ${esc(k)}</button>`).join("")}</div>`;
   paintAdvice(box, must.missing);
   $$("#r-kw [data-kw]").forEach(b => b.onclick = () => {
@@ -815,13 +842,13 @@ async function openItem(id, tab = "resume") {
   // a resume is always worked on in its own profile, so the AI only ever gets that profile's details with it
   const owner = store.resumeProfile(db, it);
   if (owner !== db.activeProfile) { db = store.switchProfile(db, owner); persist(); paintProfile(); paintProfiles(); paintTargets(); paintWins(); toast(`Opened in the ${activeName()} profile`); }
-  state.id = id; state.resume = structuredClone(it.resume);
+  state.id = id; state.resume = structuredClone(it.resume); state.pages = null;
   $("#tab-review").disabled = false; show("review");
   $$("#hist li").forEach(li => li.classList.toggle("active", li.dataset.id === id));
   paintReview(it); buildEditor(); paintDesign(it); paintCover(it); paintPrep(it); paintOutreach(it); paintApp(it);
   selectLeft(tab);
   // celebrate a freshly generated strong match
-  if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.confetti(), 450); }
+  if (state.celebrate) { state.celebrate = false; if (it.score >= 80) setTimeout(() => fx.celebrate(), 450); }
   try { await renderFiles(it); } catch (e) { toast("Render failed: " + e.message, true); }
 }
 $$("[data-dl]").forEach(b => b.onclick = () => {
@@ -924,12 +951,13 @@ async function paintCover(it) {
   $("#task-cover").className = "task";
   const c = it.cover?.letter;
   $("#cl-result").hidden = !c; $("#cover-pdf").hidden = !c; $("#cover-empty").hidden = !!c;
-  $("#btn-cover").innerHTML = c ? "↻ Rewrite cover letter" : "✨ Write cover letter";
+  $("#btn-cover").innerHTML = c ? `${ic("refresh")} Rewrite cover letter` : `${ic("nib")} Write cover letter`;
+  paintReady(it);
   coverUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
   state.coverFiles = null;
   if (!c) return;
   $("#cl-text").value = ai.coverToText(c);
-  $("#cl-checks").innerHTML = ai.coverChecks(c, it, o).map(([ok, m]) => `<span class="it ${ok ? "ok" : ""}">${ok ? "✓" : "○"} ${esc(m)}</span>`).join("");
+  $("#cl-checks").innerHTML = ai.coverChecks(c, it, o).map(([ok, m]) => `<span class="it ${ok ? "ok" : ""}">${ic(ok ? "check" : "circle")} ${esc(m)}</span>`).join("");
   $("#cl-questions").innerHTML = c.questions?.length ? md("**To make it stronger, tell the AI:**\n" + c.questions.map(q => `- ${q}`).join("\n")) : "";
   try {
     const out = await renderCover(it.resume, c, { company: it.company, manager: o.manager });
@@ -985,7 +1013,7 @@ $$("#ltabs button, #rtabs button").forEach(b => { b.setAttribute("role", "tab");
 $$("#ltabs button").forEach(b => b.onclick = () => selectLeft(b.dataset.l));
 
 // ------------------------------------------------------------ application tracking
-const STATUSES = [["saved", "Saved", "🔖"], ["applied", "Applied", "📨"], ["interview", "Interviewing", "🎤"], ["offer", "Offer", "🎉"], ["rejected", "Rejected", "✖"], ["withdrawn", "Withdrawn", "↩"]];
+const STATUSES = [["saved", "Saved", "bookmark"], ["applied", "Applied", "send"], ["interview", "Interviewing", "mic"], ["offer", "Offer", "award"], ["rejected", "Rejected", "x"], ["withdrawn", "Withdrawn", "arrow-down"]];
 const STATUS_LABEL = Object.fromEntries(STATUSES.map(([k, l]) => [k, l]));
 const COLUMNS = [["saved", "Saved"], ["applied", "Applied"], ["interview", "Interviewing"], ["offer", "Offer"], ["closed", "Closed"]];
 const colOf = s => ["rejected", "withdrawn"].includes(s) ? "closed" : s || "saved";
@@ -1005,7 +1033,7 @@ function setStatus(it, status) {
   if (status === "applied") { a.appliedAt ||= localDate(); a.followUp ||= addDays(a.appliedAt, 7); } // default: nudge after a week
   if (["offer", "rejected", "withdrawn"].includes(status)) a.followUp = "";
   it.modified = Date.now(); persist();
-  if (status === "offer") fx.confetti({ count: 200 });
+  if (status === "offer") fx.celebrate();
 }
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 
@@ -1022,7 +1050,8 @@ function ics(title, when, allDay, details) {
 
 function paintApp(it) {
   const a = appOf(it);
-  $("#ap-status").innerHTML = STATUSES.map(([k, l, i]) => `<button class="seg st-${k} ${a.status === k ? "sel" : ""}" data-s="${k}">${i} ${l}</button>`).join("");
+  paintReady(it);
+  $("#ap-status").innerHTML = STATUSES.map(([k, l, i]) => `<button class="seg st-${k} ${a.status === k ? "sel" : ""}" data-s="${k}">${ic(i)} ${l}</button>`).join("");
   $$("#ap-status [data-s]").forEach(b => b.onclick = () => { setStatus(it, b.dataset.s); paintApp(it); paintHistory(); toast(`Marked as ${STATUS_LABEL[b.dataset.s]}`); });
   $("#ap-applied").value = a.appliedAt || ""; $("#ap-follow").value = a.followUp || ""; $("#ap-interview").value = a.interviewAt || "";
   $("#ap-link").value = a.link || ""; $("#ap-contact").value = a.contact || ""; $("#ap-notes").value = a.notes || "";
@@ -1078,10 +1107,10 @@ function paintOffer(it) {
     const rowsDef = [["Base", r => num(r.offer.base), true], ["Bonus", r => ai.firstYearTotal({ base: r.offer.base, bonus: r.offer.bonus }) - num(r.offer.base), true],
       ["Equity / yr", r => num(r.offer.equity), true], ["Sign-on", r => num(r.offer.signon), true], ["First-year total", r => ai.firstYearTotal(r.offer), true],
       ["Time off", r => r.offer.pto || "–", false], ["Work setup", r => r.offer.remote || "–", false], ["Decide by", r => r.offer.deadline ? niceDate(r.offer.deadline) : "–", false]];
-    $("#of-compare").innerHTML = `<h3 class="offer-h" style="margin-top:18px">⚖️ Compare offers</h3><div class="cmp-wrap"><table class="in-tbl cmp"><thead><tr><th></th>${offers.map(r => `<th class="${r.id === it.id ? "cur" : ""}">${esc(r.company || r.title)}</th>`).join("")}</tr></thead><tbody>
+    $("#of-compare").innerHTML = `<h3 class="offer-h" style="margin-top:18px">${ic("scale")} Compare offers</h3><div class="cmp-wrap"><table class="in-tbl cmp"><thead><tr><th></th>${offers.map(r => `<th class="${r.id === it.id ? "cur" : ""}">${esc(r.company || r.title)}</th>`).join("")}</tr></thead><tbody>
       ${rowsDef.map(([label, get, numeric]) => { const vals = offers.map(get), best = numeric ? Math.max(...vals) : null;
-        return `<tr class="${label === "First-year total" ? "tot" : ""}"><td>${label}</td>${vals.map((v, i) => `<td class="${numeric && v && v === best ? "best" : ""} ${offers[i].id === it.id ? "cur" : ""}">${numeric ? fmtMoney(v, offers[i].offer.currency) : esc(v)}${numeric && v && v === best ? " ★" : ""}</td>`).join("")}</tr>`; }).join("")}
-      </tbody></table></div><p class="hint">★ marks the highest value in each row. Mark other jobs as Offer and enter their numbers to add them here.</p>`;
+        return `<tr class="${label === "First-year total" ? "tot" : ""}"><td>${label}</td>${vals.map((v, i) => `<td class="${numeric && v && v === best ? "best" : ""} ${offers[i].id === it.id ? "cur" : ""}">${numeric ? fmtMoney(v, offers[i].offer.currency) : esc(v)}${numeric && v && v === best ? " " + ic("star", "best-mark") : ""}</td>`).join("")}</tr>`; }).join("")}
+      </tbody></table></div><p class="hint">The star marks the highest value in each row. Mark other jobs as Offer and enter their numbers to add them here.</p>`;
   } else $("#of-compare").innerHTML = "";
   // negotiation kit options
   const kit = it.offerKit, ko = kit?.opts || {};
@@ -1092,16 +1121,16 @@ function paintOffer(it) {
   $("#of-priorities").innerHTML = ai.PRIORITIES.map(p => `<button class="chip ${pr.includes(p) ? "sel" : ""}" data-pr="${esc(p)}">${esc(p)}</button>`).join("");
   $$("#of-priorities [data-pr]").forEach(b => b.onclick = () => b.classList.toggle("sel"));
   $("#of-hint").textContent = useKey() ? `Written by ${provLabel()}.` : `You'll paste a prompt into ${chatbot().label}.`;
-  $("#btn-offer").innerHTML = kit ? "↻ Rewrite my negotiation kit" : "✨ Write my negotiation kit";
+  $("#btn-offer").innerHTML = kit ? `${ic("refresh")} Rewrite my negotiation kit` : `${ic("nib")} Write my negotiation kit`;
   $("#task-offer").className = "task";
   const k = kit?.data;
   const mail = (e, label) => `<div class="kit-mail"><div class="row" style="justify-content:space-between"><b>${label}</b><div class="row tight">
-      <button class="btn small" data-kcopy="${esc(e.subject + "\n\n" + e.body)}">📋 Copy</button>
-      <a class="btn small" href="mailto:?subject=${encodeURIComponent(e.subject)}&body=${encodeURIComponent(e.body)}">✉️ Email</a></div></div>
+      <button class="btn small" data-kcopy="${esc(e.subject + "\n\n" + e.body)}">${ic("copy")} Copy</button>
+      <a class="btn small" href="mailto:?subject=${encodeURIComponent(e.subject)}&body=${encodeURIComponent(e.body)}">${ic("mail")} Email</a></div></div>
       <div class="hint">Subject: ${esc(e.subject)}</div><pre class="kit-body">${esc(e.body)}</pre></div>`;
   $("#of-kit").innerHTML = k ? `${mail(k.counter_email, "Counter-offer email")}
-    ${k.call_script.length ? `<div class="px"><h3>📞 If they call</h3><ul>${k.call_script.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-    ${k.tips.length ? `<div class="px"><h3>💡 Tips for this offer</h3><ul>${k.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${k.call_script.length ? `<div class="px"><h3>${ic("phone")} If they call</h3><ul>${k.call_script.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${k.tips.length ? `<div class="px"><h3>${ic("bulb")} Tips for this offer</h3><ul>${k.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     <details class="adv"><summary>Acceptance and decline emails</summary>${mail(k.acceptance_email, "Accept the offer")}${mail(k.decline_email, "Decline politely")}</details>` : "";
   $$("#of-kit [data-kcopy]").forEach(b => b.onclick = () => copyText(b.dataset.kcopy, "Email"));
 }
@@ -1148,16 +1177,16 @@ function paintTracker() {
     + stat(n("interview"), "Interviewing", "c-interview") + stat(n("offer"), "Offers", "c-offer");
   const due = all.filter(followDue);
   $("#tr-due").hidden = !due.length;
-  $("#tr-due").innerHTML = `<b>⏰ ${due.length} follow-up${due.length > 1 ? "s" : ""} due</b>` + due.map(r =>
+  $("#tr-due").innerHTML = `<b>${ic("clock")} ${due.length} follow-up${due.length > 1 ? "s" : ""} due</b>` + due.map(r =>
     `<button class="chip" data-open="${r.id}">${esc(r.title)} · ${r.app.followUp < localDate() ? "overdue since " : "due "}${niceDate(r.app.followUp)}</button>`).join("");
   const card = r => {
     const a = appOf(r), meta = [];
-    if (followDue(r)) meta.push(`<span class="tag-due">⏰ Follow up</span>`);
-    if (r.fit) meta.push(`<span class="hint">🎯 ${r.fit.score} fit</span>`);
-    if (a.interviewAt && new Date(a.interviewAt) > new Date()) meta.push(`<span class="tag-int">🎤 ${niceDateTime(a.interviewAt)}</span>`);
+    if (followDue(r)) meta.push(`<span class="tag-due">${ic("clock")} Follow up</span>`);
+    if (r.fit) meta.push(`<span class="hint">${ic("target")} ${r.fit.score} fit</span>`);
+    if (a.interviewAt && new Date(a.interviewAt) > new Date()) meta.push(`<span class="tag-int">${ic("mic")} ${niceDateTime(a.interviewAt)}</span>`);
     if (a.appliedAt && a.status === "applied") meta.push(`<span class="hint">Applied ${daysSince(a.appliedAt) === 0 ? "today" : daysSince(a.appliedAt) + "d ago"}</span>`);
     if (["rejected", "withdrawn"].includes(a.status)) meta.push(`<span class="hint">${STATUS_LABEL[a.status]}</span>`);
-    if (r.prep?.data) meta.push(`<span class="hint">🎤 ${Object.values(r.prep.practiced || {}).filter(Boolean).length}/${r.prep.data.questions.length} practiced</span>`);
+    if (r.prep?.data) meta.push(`<span class="hint">${ic("mic")} ${Object.values(r.prep.practiced || {}).filter(Boolean).length}/${r.prep.data.questions.length} practiced</span>`);
     return `<div class="tcard ${followDue(r) ? "is-due" : ""}" draggable="true" data-id="${r.id}">
       <div class="tc-top"><div style="min-width:0"><b>${esc(r.role || r.title)}</b><div class="hint">${esc(r.company || "")}</div></div>${r.score != null ? mini(r.score) : ""}</div>
       ${meta.length ? `<div class="tc-meta">${meta.join("")}</div>` : ""}
@@ -1167,9 +1196,9 @@ function paintTracker() {
     const rs = all.filter(r => colOf(appOf(r).status) === k).sort((x, y) => (y.modified || y.created) - (x.modified || x.created));
     return `<div class="col c-${k}" data-col="${k}"><div class="col-h"><span>${label}</span><span class="count">${rs.length}</span></div>
       <div class="col-body">${rs.map(card).join("") || '<div class="col-empty">Drop here</div>'}</div></div>`;
-  }).join("") : `<div class="board-empty"><div class="ec-i">📋</div><b>No applications yet</b><p class="hint">Every tailored resume you create lands here as "Saved". Move it along as you apply.</p>
-      <button class="btn primary" data-goto2="job">＋ Tailor a resume</button></div>`;
-  fx.countAll($("#tr-stats")); fx.reveal($("#board"));
+  }).join("") : `<div class="board-empty"><div class="ec-i">${ic("clipboard")}</div><b>No applications yet</b><p class="hint">Every tailored resume you create lands here as "Saved". Move it along as you apply.</p>
+      <button class="btn primary" data-goto2="job">${ic("plus")} Tailor a resume</button></div>`;
+  fx.countAll($("#tr-stats"));
   $$("#tr-due [data-open]").forEach(b => b.onclick = () => openItem(b.dataset.open, "app"));
   $$("[data-goto2]").forEach(b => b.onclick = () => show(b.dataset.goto2));
   $$("#board .tcard").forEach(c => {
@@ -1206,7 +1235,7 @@ function paintPrep(it) {
   $("#ip-hint").textContent = hasKey() ? `Written by ${provLabel()}. Takes 1-2 minutes.` : `You'll paste a prompt into ${chatbot().label}.`;
   $("#task-prep").className = "task";
   const p = it.prep?.data;
-  $("#prep-result").hidden = !p; $("#btn-prep").innerHTML = p ? "↻ Regenerate questions" : "✨ Prepare me";
+  $("#prep-result").hidden = !p; $("#btn-prep").innerHTML = p ? `${ic("refresh")} Regenerate questions` : `${ic("nib")} Prepare me`;
   if (!p) return;
   it.prep.practiced ||= {}; it.prep.notes ||= {};
   const done = p.questions.filter((q, i) => it.prep.practiced[i]).length, pct = Math.round(100 * done / p.questions.length);
@@ -1223,41 +1252,41 @@ function paintPrep(it) {
         <label class="qdone" title="Mark as practiced"><input type="checkbox" ${it.prep.practiced[i] ? "checked" : ""}> Practiced</label></summary>
       <div class="qbody">
         ${q.why ? `<p class="why"><b>Why they ask:</b> ${esc(q.why)}</p>` : ""}
-        <button class="btn small reveal">👁 Show answer</button>
+        <button class="btn small reveal">${ic("eye")} Show answer</button>
         <div class="star">
           ${[["S", "Situation", q.answer.situation], ["T", "Task", q.answer.task], ["A", "Action", q.answer.action], ["R", "Result", q.answer.result]].filter(x => x[2])
             .map(([k, l, v]) => `<div class="sr"><span class="sk" title="${l}">${k}</span><div><b>${l}</b><p>${esc(v)}</p></div></div>`).join("")}
           ${q.talking_points.length ? `<ul class="tp">${q.talking_points.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-          ${q.has_evidence ? (q.evidence ? `<p class="ev">📌 From: ${esc(q.evidence)}</p>` : "") : `<p class="ev warn">⚠ Your profile has no direct evidence for this. Prepare an honest answer (adjacent experience, how you'd learn it), and don't invent a story.</p>`}
+          ${q.has_evidence ? (q.evidence ? `<p class="ev">${ic("pin")} From: ${esc(q.evidence)}</p>` : "") : `<p class="ev warn">${ic("alert")} Your profile has no direct evidence for this. Prepare an honest answer (adjacent experience, how you'd learn it), and don't invent a story.</p>`}
         </div>
         <label>My notes / my own answer</label><textarea rows="3" class="qnote" placeholder="Rehearse it in your own words…">${esc(it.prep.notes[i] || "")}</textarea>
-        <div class="pf-row"><button class="btn small primary practice-go">🎤 Get feedback on my answer</button><span class="hint">Write your answer above first. Nothing is saved until you ask.</span></div>
+        <div class="pf-row"><button class="btn small primary practice-go">${ic("mic")} Get feedback on my answer</button><span class="hint">Write your answer above first. Nothing is saved until you ask.</span></div>
         ${feedbackHtml(it.prep.feedback?.[i])}
       </div>
     </details>`).join("");
   $$("#ip-list .q").forEach(d => {
     const i = +d.dataset.i;
     $(".qdone", d).onclick = e => e.stopPropagation();
-    $(".qdone input", d).onchange = e => { it.prep.practiced[i] = e.target.checked; persist(); paintPrep(it); if (Object.values(it.prep.practiced).filter(Boolean).length === p.questions.length) { toast("Every question practiced. You're ready! 🎉"); fx.confetti(); } };
+    $(".qdone input", d).onchange = e => { it.prep.practiced[i] = e.target.checked; persist(); paintPrep(it); if (Object.values(it.prep.practiced).filter(Boolean).length === p.questions.length) { toast("Every question practiced. You're ready."); fx.celebrate(); } };
     $(".reveal", d).onclick = () => d.classList.add("revealed");
     $(".practice-go", d).onclick = () => practiceQ(it, p, i);
     let tm; $(".qnote", d).oninput = e => { clearTimeout(tm); tm = setTimeout(() => { it.prep.notes[i] = e.target.value; persist(); }, 400); };
   });
   if (openQ != null) $(`#ip-list .q[data-i="${openQ}"]`)?.setAttribute("open", "");
-  const sec = (h, xs, icon) => xs.length ? `<div class="px"><h3>${icon} ${h}</h3><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
-  $("#ip-extra").innerHTML = sec("Questions to ask them", p.ask_them, "🙋") + sec("Brush up on", p.focus_areas, "📚") + sec("Gaps to address honestly", p.gaps, "🧭");
+  const sec = (h, xs, icon) => xs.length ? `<div class="px"><h3>${ic(icon)} ${h}</h3><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  $("#ip-extra").innerHTML = sec("Questions to ask them", p.ask_them, "question") + sec("Brush up on", p.focus_areas, "book") + sec("Gaps to address honestly", p.gaps, "compass");
 }
 // interview practice: feedback on the candidate's own answer to one question
 let openQ = null; // keep the card the user is working on open when the list repaints
 function feedbackHtml(f) {
   if (!f) return "";
   const tone = f.score >= 8 ? "good" : f.score >= 6 ? "mid" : "bad";
-  const list = (h, xs, icon) => xs?.length ? `<p class="pf-l">${icon} <b>${h}</b></p><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  const list = (h, xs, icon) => xs?.length ? `<p class="pf-l">${ic(icon)} <b>${h}</b></p><ul>${xs.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
   return `<div class="pf ${tone}">
       <div class="pf-h"><span class="pf-score">${f.score}<small>/10</small></span><b>${esc(f.verdict || "Feedback on your answer")}</b></div>
-      ${list("Working well", f.strengths, "✓")}${list("Improve", f.improvements, "✎")}
-      <p class="pf-l">💬 <b>A tighter version</b></p><p class="pf-rw">${esc(f.rewrite)}</p>
-      ${f.follow_up ? `<p class="hint">❓ They might ask next: <i>${esc(f.follow_up)}</i></p>` : ""}
+      ${list("Working well", f.strengths, "check")}${list("Improve", f.improvements, "pencil")}
+      <p class="pf-l">${ic("chat")} <b>A tighter version</b></p><p class="pf-rw">${esc(f.rewrite)}</p>
+      ${f.follow_up ? `<p class="hint">${ic("question")} They might ask next: <i>${esc(f.follow_up)}</i></p>` : ""}
     </div>`;
 }
 async function practiceQ(it, p, i, force = false) {
@@ -1314,7 +1343,7 @@ function paintQuickFit() {
   box.innerHTML = `<div class="qf-h"><span class="mini ${scoreClass(m.pct)}" style="--p:${m.pct}"><b>${m.pct}</b></span>
       <div><b>Quick estimate (no AI): your profile already mentions ${m.pct}% of this posting's key terms</b>
       <div class="hint">A rough keyword check. Use <b>Check my fit first</b> for an honest assessment of experience, seniority, and gaps.</div></div></div>
-    <div class="kw-chips">${m.found.slice(0, 14).map((k, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(k)}</span>`).join("")}${m.missing.slice(0, 10).map((k, i) => `<span class="kw miss" style="--i:${i + 14}">${esc(k)}</span>`).join("")}</div>`;
+    <div class="kw-chips">${m.found.slice(0, 14).map((k, i) => `<span class="kw ok" style="--i:${i}">${ic("check")} ${esc(k)}</span>`).join("")}${m.missing.slice(0, 10).map((k, i) => `<span class="kw miss" style="--i:${i + 14}">${esc(k)}</span>`).join("")}</div>`;
   if (state.fit && state.fit.key !== jdKey(jd)) $("#fit-result").hidden = true; // result belongs to a different posting
 }
 let qfTimer;
@@ -1324,14 +1353,14 @@ function paintFit(f) {
   const list = (xs, icon) => xs.map(x => `<li>${icon ? icon + " " : ""}${esc(x)}</li>`).join("");
   box.hidden = false;
   box.innerHTML = `<div class="fit-top"><div class="ring-wrap" id="fit-ring">${ring(f.score)}</div>
-      <div><span class="verdict ${cls}">${esc(f.verdict)}</span><p class="fit-sum">${esc(f.summary)}</p>${f.recommendation ? `<p class="fit-rec">👉 ${esc(f.recommendation)}</p>` : ""}</div></div>
-    ${f.dealbreakers.length ? `<div class="fit-deal"><b>⛔ Possible deal-breakers</b><ul>${list(f.dealbreakers)}</ul></div>` : ""}
+      <div><span class="verdict ${cls}">${esc(f.verdict)}</span><p class="fit-sum">${esc(f.summary)}</p>${f.recommendation ? `<p class="fit-rec">${ic("arrow-right")} ${esc(f.recommendation)}</p>` : ""}</div></div>
+    ${f.dealbreakers.length ? `<div class="fit-deal"><b>${ic("alert")} Possible deal-breakers</b><ul>${list(f.dealbreakers)}</ul></div>` : ""}
     <div class="fit-grid">
-      <div class="px"><h3>💪 Strengths</h3><ul>${list(f.strengths) || "<li>None found</li>"}</ul></div>
-      <div class="px"><h3>🧩 Gaps</h3><ul>${f.gaps.map(g => `<li><span class="sev ${g.severity === "must-have" ? "must" : ""}">${g.severity}</span> <b>${esc(g.requirement)}</b>${g.how_to_address ? `<br><span class="hint">${esc(g.how_to_address)}</span>` : ""}</li>`).join("") || "<li>No notable gaps</li>"}</ul></div>
+      <div class="px"><h3>${ic("star")} Strengths</h3><ul>${list(f.strengths) || "<li>None found</li>"}</ul></div>
+      <div class="px"><h3>${ic("map")} Gaps</h3><ul>${f.gaps.map(g => `<li><span class="sev ${g.severity === "must-have" ? "must" : ""}">${g.severity}</span> <b>${esc(g.requirement)}</b>${g.how_to_address ? `<br><span class="hint">${esc(g.how_to_address)}</span>` : ""}</li>`).join("") || "<li>No notable gaps</li>"}</ul></div>
     </div>
-    ${f.tailoring_tips.length ? `<div class="px"><h3>✍️ What to emphasize</h3><ul>${list(f.tailoring_tips)}</ul><p class="hint">These tips are passed to the tailoring step automatically.</p></div>` : ""}
-    <div class="row" style="margin-top:12px"><button class="btn primary" id="fit-go">✨ Tailor my resume for this job</button><button class="btn ghost" id="fit-close">Hide</button></div>`;
+    ${f.tailoring_tips.length ? `<div class="px"><h3>${ic("pen")} What to emphasize</h3><ul>${list(f.tailoring_tips)}</ul><p class="hint">These tips are passed to the tailoring step automatically.</p></div>` : ""}
+    <div class="row" style="margin-top:12px"><button class="btn primary" id="fit-go">${ic("nib")} Tailor my resume for this job</button><button class="btn ghost" id="fit-close">Hide</button></div>`;
   animateRing($("#fit-ring"));
   $("#fit-go").onclick = () => $("#btn-gen").click();
   $("#fit-close").onclick = () => { box.hidden = true; };
@@ -1370,7 +1399,7 @@ function orCounts() {
 function paintOutreach(it) {
   const saved = it.outreach || {};
   $("#or-type").innerHTML = Object.entries(ai.OUTREACH_TYPES).map(([k, T]) => `<button class="otype ${k === orType ? "sel" : ""}" data-t="${k}">
-      <span class="oi">${T.icon}</span><span>${esc(T.label)}</span>${saved[k] ? '<i class="odot" title="Written"></i>' : ""}</button>`).join("");
+      <span class="oi">${ic(T.icon)}</span><span>${esc(T.label)}</span>${saved[k] ? '<i class="odot" title="Written"></i>' : ""}</button>`).join("");
   $$("#or-type [data-t]").forEach(b => b.onclick = () => { orType = b.dataset.t; paintOutreach(it); });
   const T = ai.OUTREACH_TYPES[orType], m = saved[orType], o = m?.opts || {};
   $("#or-recipient").value = o.recipient ?? (orType === "thankyou" || orType === "followup" ? (it.app?.contact || "") : "");
@@ -1378,7 +1407,7 @@ function paintOutreach(it) {
   $("#or-notes-hint").textContent = OR_NOTES_HINT[orType];
   $("#or-relation").closest("div").hidden = !["referral", "connect"].includes(orType);
   $("#or-hint").textContent = useKey() ? `Written by ${provLabel()}.` : `You'll paste a prompt into ${chatbot().label}.`;
-  $("#btn-outreach").innerHTML = m ? "↻ Rewrite message" : "✨ Write message";
+  $("#btn-outreach").innerHTML = m ? `${ic("refresh")} Rewrite message` : `${ic("nib")} Write message`;
   $("#task-outreach").className = "task";
   $("#or-result").hidden = !m;
   if (!m) return;
@@ -1480,31 +1509,31 @@ function paintLinkedin() {
   chipGroup("#li-tone", Object.keys(ai.LI_TONES).map(k => [k, k[0].toUpperCase() + k.slice(1)]), o.tone || "professional");
   $("#li-current-headline").value = o.headline || ""; $("#li-current-about").value = o.about || "";
   $("#li-hint").textContent = useKey() ? `Written by ${provLabel()}.` : `You'll paste a prompt into ${chatbot().label}.`;
-  $("#btn-li").innerHTML = L?.data ? "↻ Re-optimize" : "✨ Optimize my LinkedIn";
+  $("#btn-li").innerHTML = L?.data ? `${ic("refresh")} Re-optimize` : `${ic("nib")} Optimize my LinkedIn`;
   $("#task-li").className = "task";
   const d = L?.data, kws = liKeywords();
   const have = d ? [d.headlines[0] || "", d.about, d.skills.join(" "), ...d.experiences.map(e => e.description)].join(" ").toLowerCase() : "";
-  $("#li-keywords").innerHTML = kws.length ? kws.map((k, i) => `<span class="kw ${d && have.includes(k.toLowerCase()) ? "ok" : "miss"}" style="--i:${i}">${d && have.includes(k.toLowerCase()) ? "✓ " : ""}${esc(k)}</span>`).join("")
+  $("#li-keywords").innerHTML = kws.length ? kws.map((k, i) => `<span class="kw ${d && have.includes(k.toLowerCase()) ? "ok" : "miss"}" style="--i:${i}">${d && have.includes(k.toLowerCase()) ? ic("check") + " " : ""}${esc(k)}</span>`).join("")
     : '<span class="hint">Tailor a resume first to collect keywords.</span>';
   const res = $("#li-result"); res.hidden = !d;
   if (!d) return;
   const lim = ai.LI_LIMITS;
   res.innerHTML = `
-    <div class="card"><div class="card-h"><span class="ci">🏷️</span><div style="flex:1"><h2>Headline options</h2><p class="sub">Pick one. The headline is what recruiter search weighs most.</p></div></div>
+    <div class="card"><div class="card-h"><span class="ci">${ic("tag")}</span><div style="flex:1"><h2>Headline options</h2><p class="sub">Pick one. The headline is what recruiter search weighs most.</p></div></div>
       ${d.headlines.map((h, i) => `<div class="li-opt"><textarea rows="2" data-li="headline" data-i="${i}">${esc(h)}</textarea>
-        <div class="row"><span data-count="headline-${i}">${counter(h.length, lim.headline)}</span><button class="btn small" data-copy="headline-${i}">📋 Copy</button></div></div>`).join("")}</div>
-    <div class="card"><div class="card-h"><span class="ci">📝</span><div style="flex:1"><h2>About</h2><p class="sub">The first two lines show before "see more", so they carry the hook.</p></div></div>
+        <div class="row"><span data-count="headline-${i}">${counter(h.length, lim.headline)}</span><button class="btn small" data-copy="headline-${i}">${ic("copy")} Copy</button></div></div>`).join("")}</div>
+    <div class="card"><div class="card-h"><span class="ci">${ic("pen")}</span><div style="flex:1"><h2>About</h2><p class="sub">The first two lines show before "see more", so they carry the hook.</p></div></div>
       <textarea rows="12" data-li="about">${esc(d.about)}</textarea>
-      <div class="row"><span data-count="about">${counter(d.about.length, lim.about)}</span><button class="btn small" data-copy="about">📋 Copy</button></div></div>
-    ${d.experiences.length ? `<div class="card"><div class="card-h"><span class="ci">🏢</span><div><h2>Experience descriptions</h2><p class="sub">Paste each into the matching role on LinkedIn.</p></div></div>
+      <div class="row"><span data-count="about">${counter(d.about.length, lim.about)}</span><button class="btn small" data-copy="about">${ic("copy")} Copy</button></div></div>
+    ${d.experiences.length ? `<div class="card"><div class="card-h"><span class="ci">${ic("building")}</span><div><h2>Experience descriptions</h2><p class="sub">Paste each into the matching role on LinkedIn.</p></div></div>
       ${d.experiences.map((e, i) => `<div class="li-opt"><b>${esc(e.title)}${e.company ? ` · ${esc(e.company)}` : ""}</b><textarea rows="7" data-li="exp" data-i="${i}">${esc(e.description)}</textarea>
-        <div class="row"><span data-count="exp-${i}">${counter(e.description.length, lim.experience)}</span><button class="btn small" data-copy="exp-${i}">📋 Copy</button></div></div>`).join("")}</div>` : ""}
-    <div class="card"><div class="card-h"><span class="ci">⭐</span><div style="flex:1"><h2>Skills, in priority order</h2><p class="sub">Add these on LinkedIn and pin the top 3.</p></div><button class="btn small" data-copy="skills">📋 Copy all</button></div>
+        <div class="row"><span data-count="exp-${i}">${counter(e.description.length, lim.experience)}</span><button class="btn small" data-copy="exp-${i}">${ic("copy")} Copy</button></div></div>`).join("")}</div>` : ""}
+    <div class="card"><div class="card-h"><span class="ci">${ic("star")}</span><div style="flex:1"><h2>Skills, in priority order</h2><p class="sub">Add these on LinkedIn and pin the top 3.</p></div><button class="btn small" data-copy="skills">${ic("copy")} Copy all</button></div>
       <div class="li-skills">${d.skills.map((k, i) => `<span class="li-skill" style="--i:${i}"><i>${i + 1}</i>${esc(k)}</span>`).join("")}</div>
       ${d.open_to_work.length ? `<h3 class="li-h3">Titles for "Open to work"</h3><div class="kw-chips">${d.open_to_work.map(t => `<span class="kw ok">${esc(t)}</span>`).join("")}</div>` : ""}</div>
     <div class="prep-extra">
-      ${d.featured_ideas.length ? `<div class="px"><h3>📌 Featured section ideas</h3><ul>${d.featured_ideas.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
-      ${d.tips.length ? `<div class="px"><h3>🛠️ Profile improvements</h3><ul>${d.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${d.featured_ideas.length ? `<div class="px"><h3>${ic("pin")} Featured section ideas</h3><ul>${d.featured_ideas.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${d.tips.length ? `<div class="px"><h3>${ic("gear")} Profile improvements</h3><ul>${d.tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
     </div>`;
   const textOf = key => key === "about" ? d.about : key === "skills" ? d.skills.join(", ")
     : key.startsWith("headline-") ? d.headlines[+key.split("-")[1]] : d.experiences[+key.split("-")[1]].description;
@@ -1543,7 +1572,7 @@ function paintWins() {
   $("#wins-list").innerHTML = list.length ? list.slice(0, 12).map(w => `<div class="win-row">
       <span class="win-date">${w.date ? niceDate(w.date) : ""}</span>
       <div class="win-txt">${esc(w.text)}${w.role ? `<div class="hint">${esc(w.role)}</div>` : ""}</div>
-      <button class="btn ghost small" data-wdel="${w.id}" title="Remove this win">✕</button></div>`).join("") +
+      <button class="btn ghost small" data-wdel="${w.id}" title="Remove this win" aria-label="Remove this win">${ic("x")}</button></div>`).join("") +
       (list.length > 12 ? `<p class="hint">…and ${list.length - 12} more in your profile's Achievement log section.</p>` : "")
     : '<p class="hint">No wins logged yet. Shipped something, fixed something, got praise? Log it while the details (and numbers) are fresh.</p>';
   $$("#wins-list [data-wdel]").forEach(b => b.onclick = () => {
@@ -1562,8 +1591,8 @@ function openWin() {
 }
 $("#win-text").addEventListener("input", () => {
   const t = $("#win-text").value.trim();
-  $("#win-check").innerHTML = !t ? "" : hasMetric(t) ? '<span class="ok">✓ Has a number. Great, that\'s what makes it land.</span>'
-    : '<span class="nudge">💡 Add a number if you can: how many, how much, how fast, how often?</span>';
+  $("#win-check").innerHTML = !t ? "" : hasMetric(t) ? '<span class="ok">Has a number. Great, that\'s what makes it land.</span>'
+    : '<span class="nudge">Add a number if you can: how many, how much, how fast, how often?</span>';
 });
 $("#btn-win").onclick = openWin; $("#btn-win2").onclick = openWin;
 $("#btn-win-save").onclick = () => {
@@ -1572,7 +1601,7 @@ $("#btn-win-save").onclick = () => {
   (db.wins ||= []).push({ id: store.newId(), text, role: $("#win-role").value, date: $("#win-date").value || localDate(), at: Date.now() });
   db.profile = syncWins(db.profile, db.wins); persist();
   $("#win-dlg").close(); paintProfile(); paintWins();
-  toast("Win logged and added to your profile 🏆"); fx.confetti({ count: 70, ms: 1600 });
+  toast("Win logged and added to your profile"); fx.celebrate();
 };
 $("#btn-win-polish").onclick = async () => {
   const text = $("#win-text").value.trim();
@@ -1585,7 +1614,7 @@ $("#btn-win-polish").onclick = async () => {
     else w = await exchange("Polish a win with a chatbot", () => ai.copyPasteWin(ai.winPrompt(text, role)), ai.parseWin, ai.describeWin, false);
     t?.hide();
     $("#win-polish").hidden = false;
-    $("#win-polish").innerHTML = `<b>Suggested bullet</b><p>${esc(w.bullet)}</p>${w.question ? `<p class="hint">❓ ${esc(w.question)}</p>` : ""}
+    $("#win-polish").innerHTML = `<b>Suggested bullet</b><p>${esc(w.bullet)}</p>${w.question ? `<p class="hint">${ic("question")} ${esc(w.question)}</p>` : ""}
       <div class="row tight"><button class="btn small primary" id="win-use">Use this</button><span class="hint">You can still edit it above.</span></div>`;
     $("#win-use").onclick = () => { $("#win-text").value = w.bullet; $("#win-text").dispatchEvent(new Event("input")); $("#win-polish").hidden = true; };
   } catch (e) { if (e.message !== "cancelled") { t ? t.fail(e, again("#btn-win-polish")) : toast(e.message, true); } }
@@ -1611,7 +1640,7 @@ function paintInsights() {
     `<div class="stat ${a.coverage >= 70 ? "c-offer" : ""}"><b><span data-count-to="${a.coverage}">${a.coverage}</span>%</b><span>Must-have coverage</span></div>` +
     stat(a.gaps.length, "Gaps") + stat(esc(a.gaps[0]?.term || "None"), "Top gap", "c-interview", false);
   fx.countAll($("#in-stats"));
-  const empty = msg => `<div class="board-empty"><div class="ec-i">📈</div><b>${msg}</b><p class="hint">Insights come from the keywords of the jobs you tailor resumes for. They get useful after 3 or more.</p><button class="btn primary" data-goto3="job">＋ Tailor a resume</button></div>`;
+  const empty = msg => `<div class="board-empty"><div class="ec-i">${ic("chart")}</div><b>${msg}</b><p class="hint">Insights come from the keywords of the jobs you tailor resumes for. They get useful after 3 or more.</p><button class="btn primary" data-goto3="job">${ic("plus")} Tailor a resume</button></div>`;
   if (!n) {
     $("#in-chart").innerHTML = empty("No jobs analyzed yet"); $("#in-table").innerHTML = ""; $("#in-gaps").innerHTML = '<p class="hint">Nothing yet.</p>'; $("#in-strengths").innerHTML = "";
     $$("[data-goto3]").forEach(b => b.onclick = () => show("job")); return;
@@ -1620,14 +1649,14 @@ function paintInsights() {
   const top = a.rows.slice(0, 15);
   $("#in-chart").setAttribute("aria-label", `Bar chart of the ${top.length} most requested skills across ${n} jobs`);
   $("#in-chart").innerHTML = top.map((r, i) => `<div class="bar-row ${r.have ? "have" : "miss"}" data-i="${i}" tabindex="0">
-      <span class="bar-label">${r.have ? "✓" : "○"} ${esc(r.term)}</span>
+      <span class="bar-label">${ic(r.have ? "check" : "circle")} ${esc(r.term)}</span>
       <span class="bar-track"><i style="--w:${Math.max(4, Math.round(100 * r.jobs / n))}%; --d:${i * 40}ms"></i></span>
       <span class="bar-val">${r.jobs}<small>/${n}</small></span></div>`).join("");
   const tip = $("#in-tooltip");
   $$("#in-chart .bar-row").forEach(row => {
     const r = top[+row.dataset.i];
     const showTip = () => {
-      tip.innerHTML = `<b>${esc(r.term)}</b><div>${r.jobs} of ${n} jobs (${Math.round(100 * r.jobs / n)}%)${r.must ? ` · must-have in ${r.must}` : ""}</div><div>${r.have ? "✓ In your profile" : "○ Not in your profile"}</div>`;
+      tip.innerHTML = `<b>${esc(r.term)}</b><div>${r.jobs} of ${n} jobs (${Math.round(100 * r.jobs / n)}%)${r.must ? ` · must-have in ${r.must}` : ""}</div><div>${r.have ? "In your profile" : "Not in your profile"}</div>`;
       const b = row.getBoundingClientRect(); tip.hidden = false;
       tip.style.left = `${Math.min(innerWidth - tip.offsetWidth - 12, b.left + b.width * 0.45)}px`; tip.style.top = `${b.top - tip.offsetHeight - 8}px`;
     };
@@ -1635,28 +1664,27 @@ function paintInsights() {
     row.onmouseleave = row.onblur = () => { tip.hidden = true; };
   });
   $("#in-table").innerHTML = `<table class="in-tbl"><thead><tr><th>Skill</th><th>Jobs asking</th><th>Must-have in</th><th>In your profile</th></tr></thead><tbody>
-    ${a.rows.map(r => `<tr><td>${esc(r.term)}</td><td>${r.jobs} of ${n}</td><td>${r.must}</td><td>${r.have ? "✓ Yes" : "○ No"}</td></tr>`).join("")}</tbody></table>`;
+    ${a.rows.map(r => `<tr><td>${esc(r.term)}</td><td>${r.jobs} of ${n}</td><td>${r.must}</td><td>${r.have ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
   // gaps with one-click "I have this"
   $("#in-gaps").innerHTML = a.gaps.length ? a.gaps.slice(0, 8).map(g => `<div class="gap-row">
       <div><b>${esc(g.term)}</b><div class="hint">${g.jobs} of ${n} job${n > 1 ? "s" : ""}${g.must ? ` · must-have in ${g.must}` : ""}</div></div>
-      <button class="btn small" data-have="${esc(g.term)}" title="Adds it to the Skills section of your profile">✓ I have this</button></div>`).join("")
-    : '<p class="hint">No gaps. Your profile covers every skill your saved jobs ask for. 🎉</p>';
+      <button class="btn small" data-have="${esc(g.term)}" title="Adds it to the Skills section of your profile">${ic("check")} I have this</button></div>`).join("")
+    : '<p class="hint">No gaps. Your profile covers every skill your saved jobs ask for.</p>';
   $$("#in-gaps [data-have]").forEach(b => b.onclick = () => {
     db.profile = addSkillToProfile(db.profile, b.dataset.have); persist(); paintProfile(); paintInsights();
     toast(`Added ${b.dataset.have} to your profile. Revise a resume to use it, and add details (where, how much) in your profile.`);
   });
-  $("#in-strengths").innerHTML = a.strengths.slice(0, 16).map((r, i) => `<span class="kw ok" style="--i:${i}">✓ ${esc(r.term)} <small>${r.jobs}/${n}</small></span>`).join("") || '<span class="hint">None yet.</span>';
+  $("#in-strengths").innerHTML = a.strengths.slice(0, 16).map((r, i) => `<span class="kw ok" style="--i:${i}">${ic("check")} ${esc(r.term)} <small>${r.jobs}/${n}</small></span>`).join("") || '<span class="hint">None yet.</span>';
   // learning plan
   const P = db.insightsPlan?.data;
-  $("#btn-plan").innerHTML = P ? "↻ Update my plan" : "✨ Make my plan";
+  $("#btn-plan").innerHTML = P ? `${ic("refresh")} Update my plan` : `${ic("nib")} Make my plan`;
   $("#btn-plan").disabled = !a.gaps.length;
   $("#in-plan").innerHTML = P ? `${P.summary ? `<p class="plan-sum">${esc(P.summary)}</p>` : ""}<div class="plan-grid">${P.plan.map((p, i) => `<div class="px plan" style="--i:${i}">
-      <h3>${esc(p.skill)}</h3>${p.time ? `<span class="tag alt">⏱ ${esc(p.time)}</span>` : ""}
-      ${p.why ? `<p class="why">${esc(p.why)}</p>` : ""}${p.adjacent ? `<p class="hint">🔗 Head start: ${esc(p.adjacent)}</p>` : ""}
+      <h3>${esc(p.skill)}</h3>${p.time ? `<span class="tag alt">${ic("clock")} ${esc(p.time)}</span>` : ""}
+      ${p.why ? `<p class="why">${esc(p.why)}</p>` : ""}${p.adjacent ? `<p class="hint">${ic("link")} Head start: ${esc(p.adjacent)}</p>` : ""}
       ${p.steps.length ? `<ol>${p.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
       ${p.project ? `<p class="proj"><b>Prove it:</b> ${esc(p.project)}</p>` : ""}</div>`).join("")}</div>
       <p class="hint">Made ${new Date(db.insightsPlan.updated).toLocaleDateString()} for: ${esc(db.insightsPlan.gaps.join(", "))}</p>` : "";
-  fx.reveal($("#view-insights"));
 }
 $("#btn-plan").onclick = async () => {
   const a = analyze(profileResumes(), profileText()), gaps = a.gaps.slice(0, 5);
@@ -1878,7 +1906,7 @@ function buildEditor() {
 function bulletTool(it, bw) {
   const box = document.createElement("div"); box.className = "w6 bt";
   const ta = $("textarea", bw);
-  box.innerHTML = `<div class="bt-h"><b>✨ Improve one bullet</b><span class="hint">Pick a bullet, then how to change it. Nothing is added that isn't in your profile.</span></div>
+  box.innerHTML = `<div class="bt-h"><b>${ic("nib")} Improve one bullet</b><span class="hint">Pick a bullet, then how to change it. Nothing is added that isn't in your profile.</span></div>
     <div class="bt-row"><select data-b aria-label="Bullet to improve"></select>
       <input type="text" data-fig placeholder="Your own figure (optional), e.g. 40 analysts" aria-label="Your own figure"></div>
     <div class="bt-row">${Object.entries(ai.BULLET_MODES).map(([k, [label]]) => `<button class="btn small" data-m="${k}">${label}</button>`).join("")}</div>
@@ -1903,7 +1931,7 @@ function bulletTool(it, bw) {
       t?.hide();
       out.hidden = false;
       out.innerHTML = `<div class="bt-old"><span class="hint">Before</span><p>${esc(bullet)}</p></div><div class="bt-new"><span class="hint">After</span><p>${esc(r.bullet)}</p></div>
-        ${r.question ? `<p class="hint">❓ ${esc(r.question)}</p>` : ""}<div class="row tight"><button class="btn small primary" data-use>Use this</button><button class="btn small ghost" data-no>Keep mine</button></div>`;
+        ${r.question ? `<p class="hint">${ic("question")} ${esc(r.question)}</p>` : ""}<div class="row tight"><button class="btn small primary" data-use>Use this</button><button class="btn small ghost" data-no>Keep mine</button></div>`;
       $("[data-no]", out).onclick = () => { out.hidden = true; };
       $("[data-use]", out).onclick = () => {
         it.bullets[i] = r.bullet; ta.value = it.bullets.join("\n"); fill(); sel.value = String(i); out.hidden = true;
@@ -1921,8 +1949,8 @@ function listEditor(key, cfg) {
   arr.forEach((it, idx) => {
     const det = document.createElement("details"); det.className = "item"; det.open = key === "experience" && idx === 0;
     det.innerHTML = `<summary><span class="grow">${esc(cfg.summary(it) || "(new)")}</span>
-      <button class="btn small" data-a="up" title="Move up">↑</button><button class="btn small" data-a="down" title="Move down">↓</button>
-      <button class="btn small danger" data-a="del" title="Remove">✕</button></summary><div class="body f5"></div>`;
+      <button class="btn small" data-a="up" title="Move up" aria-label="Move up">${ic("arrow-up")}</button><button class="btn small" data-a="down" title="Move down" aria-label="Move down">${ic("arrow-down")}</button>
+      <button class="btn small danger" data-a="del" title="Remove" aria-label="Remove">${ic("x")}</button></summary><div class="body f5"></div>`;
     const body = $(".body", det), sum = $(".grow", det);
     for (const [f, label, cls] of cfg.fields)
       body.append(field(label, it[f], v => { it[f] = v; sum.textContent = cfg.summary(it) || "(new)"; }, { cls: cls || "" }));
@@ -1978,13 +2006,33 @@ const stripFade = () => {
 };
 sideStrip.addEventListener("scroll", stripFade, { passive: true }); addEventListener("resize", stripFade); new ResizeObserver(stripFade).observe(sideStrip);
 
+// ------------------------------------------------------------ keyboard shortcuts
+const typing = el => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+$("#btn-keys").onclick = () => $("#keys-dlg").showModal();
+addEventListener("keydown", e => {
+  if (e.defaultPrevented || document.querySelector(".tour")) return;
+  const mod = e.ctrlKey || e.metaKey, view = $("section.view.active")?.id.replace("view-", "");
+  if (mod && !e.altKey && e.key.toLowerCase() === "s") {
+    if (view === "review" && !$("#btn-save").disabled && !document.querySelector("dialog[open]")) { e.preventDefault(); $("#btn-save").click(); }
+    else if (view === "profile") { e.preventDefault(); clearTimeout(profileTimer); db.profile = $("#profile").value; persist(); toast("Profile saved"); }
+    return;
+  }
+  if (mod && e.key === "Enter" && e.target?.id === "j-jd") { e.preventDefault(); if (!$("#btn-gen").disabled) $("#btn-gen").click(); return; }
+  if (e.altKey && !mod && !document.querySelector("dialog[open]")) {
+    const to = { Digit1: "profile", Digit2: "job", Digit3: "review" }[e.code];
+    if (to && !(to === "review" && $("#tab-review").disabled)) { e.preventDefault(); show(to); return; }
+    if (e.code === "KeyN") { e.preventDefault(); $("#btn-new").click(); return; }
+  }
+  if (e.key === "?" && !mod && !typing(e.target) && !document.querySelector("dialog[open]")) { e.preventDefault(); $("#keys-dlg").showModal(); }
+});
+
 // ------------------------------------------------------------ init
 // theme: device setting (auto), or light / dark when chosen with the theme button
-const THEME_NAMES = { auto: "Follows your device", light: "Light", dark: "Dark" }, THEME_ICONS = { auto: "◐", light: "☀", dark: "☾" };
+const THEME_NAMES = { auto: "Follows your device", light: "Light", dark: "Dark" }, THEME_ICONS = { auto: "contrast", light: "sun", dark: "moon" };
 function applyTheme() {
   const t = db.settings.theme in THEME_NAMES ? db.settings.theme : "auto";
   if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
-  const b = $("#btn-theme"); b.textContent = THEME_ICONS[t]; b.title = `Theme: ${THEME_NAMES[t]} (click to change)`;
+  const b = $("#btn-theme"); b.innerHTML = ic(THEME_ICONS[t]); b.title = `Theme: ${THEME_NAMES[t]} (click to change)`;
 }
 $("#btn-theme").onclick = () => {
   const order = Object.keys(THEME_NAMES), cur = db.settings.theme in THEME_NAMES ? db.settings.theme : "auto";
@@ -2012,13 +2060,8 @@ $("#btn-ver").onclick = async () => {
 // once a day, mention follow-ups that are due
 if (dueCount() && db.settings.dueNotice !== localDate()) {
   db.settings.dueNotice = localDate(); persist();
-  setTimeout(() => toast(`⏰ ${dueCount()} follow-up${dueCount() > 1 ? "s" : ""} due. Open the Application tracker.`), 900);
+  setTimeout(() => toast(`${dueCount()} follow-up${dueCount() > 1 ? "s" : ""} due. Open the Application tracker.`), 900);
 }
-// page-wide motion (all skipped when the user prefers reduced motion)
-fx.spotlight(); fx.magnetic(); fx.ripple(); fx.parallax(); fx.words($(".hero h1"));
-// welcome-screen effects
-fx.rotate($("#rot-role"), ["Data Engineer", "Product Manager", "Nurse", "Software Engineer", "Marketing Manager", "Financial Analyst", "UX Designer", "Teacher"]);
-fx.tilt($(".hero-art"), $(".paper"));
 // first visit: show the welcome screen
 if (!db.settings.welcomed && !db.resumes.length && profileEmpty()) show("welcome");
 // ------------------------------------------------------------ installable app: service worker, install button, updates

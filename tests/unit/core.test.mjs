@@ -432,3 +432,33 @@ test("target keywords: suggestions by role, confirmed-only emphasis, and the lis
   t.removeKeyword(g, "terraform");
   assert.equal(g.keywords.length, 1);
 });
+
+// ------------------------------------------------------------ before you send
+test("before you send: required checks decide ready, optional ones never block it", async () => {
+  const { readiness } = await import("../../docs/js/sendcheck.js");
+  const good = { score: 92, honesty: 0, pages: 1, maxPages: 1, contact: { email: "a@b.co", phone: "(555) 123-4567" }, mustMissing: 0, cover: false, status: "saved" };
+  let r = readiness(good);
+  assert.equal(r.ready, true);
+  assert.equal(r.done, r.total);
+  assert.deepEqual(r.items.filter(i => i.optional).map(i => i.id), ["cover", "applied"]);
+  r = readiness({ ...good, score: 71, pages: 2, contact: { email: "a@b.co" } });
+  assert.equal(r.ready, false);
+  assert.deepEqual(r.items.filter(i => !i.ok && !i.optional).map(i => i.id), ["score", "pages", "contact"]);
+  assert.match(r.items.find(i => i.id === "contact").fix, /phone/);
+  r = readiness({ ...good, honesty: null, mustMissing: null, pages: null }); // checks that didn't run are left out, not failed
+  assert.deepEqual(r.items.map(i => i.id), ["score", "contact", "cover", "applied"]);
+  assert.equal(readiness({ ...good, status: "interview", cover: true }).items.every(i => i.ok), true);
+});
+
+// ------------------------------------------------------------ icons
+test("every icon the page asks for exists, and no emoji stand in for icons", async () => {
+  const fs = await import("node:fs"), path = await import("node:path");
+  const docs = path.resolve(import.meta.dirname, "../../docs");
+  const { ICONS } = await import("../../docs/js/icons.js");
+  const html = fs.readFileSync(path.join(docs, "index.html"), "utf8"), app = fs.readFileSync(path.join(docs, "js/app.js"), "utf8");
+  const used = new Set([...html.matchAll(/#i-([a-z-]+)/g)].map(m => m[1]));
+  for (const m of app.matchAll(/ic\("([a-z-]+)"/g)) used.add(m[1]);
+  assert.deepEqual([...used].filter(n => !ICONS.includes(n)), [], "icons used but not drawn");
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u;
+  for (const [name, text] of [["index.html", html], ["app.js", app]]) assert.ok(!emoji.test(text), `${name} contains an emoji`);
+});

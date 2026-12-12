@@ -740,15 +740,15 @@ function readJson(text, what) {
 // ---------------------------------------------------------------- outreach messages
 
 export const OUTREACH_TYPES = {
-  recruiter: { label: "Recruiter / hiring manager", icon: "💼", words: [90, 160], email: true,
+  recruiter: { label: "Recruiter / hiring manager", icon: "briefcase", words: [90, 160], email: true,
     brief: "A short, direct message to a recruiter or hiring manager about this role (LinkedIn InMail or email)." },
-  referral: { label: "Referral request", icon: "🤝", words: [80, 140], email: true,
+  referral: { label: "Referral request", icon: "users", words: [80, 140], email: true,
     brief: "Ask someone who works at the company for a referral or a quick chat. Make it easy to say yes; never pushy." },
-  connect: { label: "LinkedIn connection note", icon: "🔗", chars: 300, email: false,
+  connect: { label: "LinkedIn connection note", icon: "link", chars: 300, email: false,
     brief: "A LinkedIn connection request note. HARD LIMIT: 300 characters including spaces (aim for 200-280)." },
-  followup: { label: "Follow-up after applying", icon: "⏰", words: [70, 130], email: true,
+  followup: { label: "Follow-up after applying", icon: "clock", words: [70, 130], email: true,
     brief: "A polite follow-up about the application status, 1-2 weeks after applying. Restate fit in one line." },
-  thankyou: { label: "Thank-you after interview", icon: "🙏", words: [100, 180], email: true,
+  thankyou: { label: "Thank-you after interview", icon: "heart", words: [100, 180], email: true,
     brief: "A thank-you note within 24 hours of the interview. Reference something specific discussed, reinforce one strength." },
 };
 

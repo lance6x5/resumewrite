@@ -46,7 +46,7 @@ def main():
     ap.add_argument("part", choices=["patch", "minor", "major"])
     ap.add_argument("--dry-run", action="store_true", help="show what would change without writing anything")
     ap.add_argument("--no-commit", action="store_true", help="update files but don't commit or tag")
-    ap.add_argument("--trailer", action="append", default=[], help='line appended to the commit message, e.g. "Co-Authored-By: Name <email>"')
+    ap.add_argument("--trailer", action="append", default=[], help='line appended to the commit message, e.g. "Refs: #12"')
     args = ap.parse_args()
 
     js = VERSION_JS.read_text(encoding="utf-8")

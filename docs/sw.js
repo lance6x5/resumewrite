@@ -1,13 +1,15 @@
 // ResumeWrite service worker: offline support and clean updates.
 // CACHE changes with every release (scripts/release.py updates it), which installs a fresh copy and drops the old one.
-const CACHE = "resumewrite-1.37.0";
+const CACHE = "resumewrite-1.38.0";
 
 // the app shell; requests carry ?v= tags, so offline lookups ignore the query string
 const SHELL = ["./", "index.html", "app.css", "fx.css", "features.css", "motion.css", "manifest.webmanifest", "changelog.md",
   "js/app.js", "js/ai.js", "js/ats.js", "js/render.js", "js/extract.js", "js/store.js", "js/lexicon.js", "js/sample.js", "js/fx.js",
-  "js/version.js", "js/privacy.js", "js/autosave.js", "js/insights.js", "js/wins.js", "js/lazy.js", "js/tour.js", "js/honesty.js", "js/advice.js", "js/linkedin.js", "js/targets.js",
+  "js/version.js", "js/privacy.js", "js/autosave.js", "js/insights.js", "js/wins.js", "js/lazy.js", "js/tour.js", "js/honesty.js", "js/advice.js", "js/linkedin.js", "js/targets.js", "js/icons.js", "js/sendcheck.js",
   "vendor/jspdf.umd.min.js", "vendor/docx.iife.js", "vendor/mammoth.browser.min.js", "vendor/pdf.min.mjs", "vendor/pdf.worker.min.mjs",
-  "icons/icon-192.png", "icons/icon-512.png"];
+  "icons/icon-192.png", "icons/icon-512.png",
+  "fonts/geologica-latin-400-normal.woff2", "fonts/geologica-latin-500-normal.woff2", "fonts/geologica-latin-600-normal.woff2",
+  "fonts/newsreader-latin-600-normal.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).catch(() => {})); // best effort: a missing file shouldn't block install
@@ -34,7 +36,7 @@ self.addEventListener("fetch", e => {
     return;
   }
   // our own files and pinned CDN builds: cache first (URLs are versioned), fall back to any cached version offline
-  const ours = url.origin === location.origin, cdn = /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
+  const ours = url.origin === location.origin, cdn = /cdn\.jsdelivr\.net/.test(url.host);
   if (!ours && !cdn) return;
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(req);

@@ -50,12 +50,13 @@ from claude.ai plans and are billed pay-as-you-go (roughly $0.10 per resume on S
 - Contact info in the body, the exact target job title in the headline, and JD keywords in the JD's own wording placed
   in both Skills and Experience, without stuffing. The tailoring prompt forbids inventing experience, skills, or numbers.
 
-## What's new in v1.32.0
-- **Separate profiles for different kinds of work.** A Profile picker in the sidebar gives each profile its own
-  experience, uploads and achievement log, so a nurse and a data analyst don't share one profile. The AI only sees the
-  profile you're using, and each resume belongs to the profile it was made in. Add, rename or delete a profile with the
-  buttons beside the picker. Deleting a profile moves its resumes to another profile, so none are lost. Backups include all profiles.
-- Insights, the Application tracker and API keys still cover all profiles together.
+## What's new in v1.38.0
+- **A new look: executive stationery.** A navy leather portfolio with cream laid-paper sheets and fountain-pen blue for actions.
+  The dark theme is a night desk with ivory text. Fonts (Newsreader and Geologica) ship with the app, so nothing is fetched from
+  a font service. Motion is calm and only marks real changes.
+- **Before you send**: a short checklist under the score (ATS match, must-have keywords, honesty check, page target, contact
+  details) with a fix for each open item.
+- **Keyboard shortcuts**: Alt+1/2/3 for the steps, Ctrl+Enter to generate, Ctrl+S to save, ? for the full list.
 
 Earlier releases are listed in [CHANGELOG.md](CHANGELOG.md).
 
@@ -96,5 +97,7 @@ Then open http://localhost:8766.
 - `docs/`: the whole site (GitHub Pages serves this folder)
   - `js/app.js` (UI), `ai.js` (prompts and Claude calls), `render.js` (DOCX/PDF/TXT), `ats.js` (scoring),
     `extract.js` (reading PDF/DOCX), `store.js` (browser storage), `lexicon.js` (skill vocabulary), `sample.js` (example)
+  - `fonts/`: the self-hosted Newsreader and Geologica files (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md))
+  - `js/icons.js` (the line icon set), `js/sendcheck.js` (the Before you send checklist)
   - `vendor/`: pinned copies of jsPDF 4.2.1, docx 9.16.2, mammoth 1.13.0, and pdf.js 6.5.438. The Anthropic SDK
     (1.16.0) loads from jsDelivr, only in API-key mode.

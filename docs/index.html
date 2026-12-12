@@ -7,57 +7,54 @@
 try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").settings?.theme; if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <title>ResumeWrite: tailored, ATS-friendly resumes</title>
 <meta name="description" content="Create tailored, ATS-friendly resumes for any role. Runs entirely in your browser.">
-<meta name="theme-color" content="#4f46e5">
+<meta name="theme-color" content="#1c2a45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ResumeWrite">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f46e5'/%3E%3Cstop offset='1' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath d='M10 9h9l4 4v10H10z' fill='%23fff' opacity='.95'/%3E%3Cpath d='M13 17h7M13 20h5' stroke='%234f46e5' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
-<link rel="stylesheet" href="app.css?v=1.37.0">
-<link rel="stylesheet" href="fx.css?v=1.37.0">
-<link rel="stylesheet" href="features.css?v=1.37.0">
-<link rel="stylesheet" href="motion.css?v=1.37.0">
-<script type="module" src="js/app.js?v=1.37.0"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c2a45'/%3E%3Crect x='2.5' y='2.5' width='27' height='27' rx='5' fill='none' stroke='%23e8dcbe' stroke-opacity='.5' stroke-dasharray='2 1.6'/%3E%3Cpath d='M10 8h9l4 4v12H10z' fill='%23f8f3e7'/%3E%3Cpath d='M13 16h7M13 19.5h5' stroke='%23233f94' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/geologica-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=1.38.0">
+<link rel="stylesheet" href="fx.css?v=1.38.0">
+<link rel="stylesheet" href="features.css?v=1.38.0">
+<link rel="stylesheet" href="motion.css?v=1.38.0">
+<script type="module" src="js/app.js?v=1.38.0"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="topbar">
   <a class="brand" href="#" id="brand" title="Home">
-    <span class="logo" aria-hidden="true"></span>
-    <span class="name">Resume<b>Write</b></span>
+    <span class="logo" aria-hidden="true">RW</span>
+    <span class="name">ResumeWrite</span>
   </a>
   <nav class="tabs stepper" aria-label="Steps">
     <button data-view="profile" class="active"><span class="num">1</span><span class="lbl">Your profile</span></button>
     <span class="bar" aria-hidden="true"></span>
     <button data-view="job"><span class="num">2</span><span class="lbl">Target job</span></button>
     <span class="bar" aria-hidden="true"></span>
-    <button data-view="review" id="tab-review" disabled><span class="num">3</span><span class="lbl">Review &amp; download</span></button>
+    <button data-view="review" id="tab-review" disabled><span class="num">3</span><span class="lbl">Review<span class="lbl-x"> &amp; download</span></span></button>
   </nav>
   <button id="mode-pill" class="pill" title="AI settings">…</button>
-  <button id="btn-theme" class="pill theme-btn" title="Theme: follows your device (click to change)" aria-label="Change theme">◐</button>
+  <button id="btn-theme" class="pill theme-btn" title="Theme: follows your device (click to change)" aria-label="Change theme"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-contrast"></use></svg></button>
 </header>
 
 <div class="layout">
-  <aside class="sidebar">
-    <button class="btn primary block" id="btn-new"><span class="i">＋</span> New tailored resume</button>
-    <button class="btn ghost block tracker-btn" id="btn-tracker">📋 Application tracker <span class="badge" id="tracker-badge" hidden></span></button>
-    <button class="btn ghost block tracker-btn" id="btn-linkedin">💼 LinkedIn optimizer</button>
-    <button class="btn ghost block tracker-btn" id="btn-insights">📈 Insights</button>
-    <button class="btn ghost block tracker-btn win-btn" id="btn-win">🏆 Log a win</button>
-    <button class="btn ghost block tracker-btn install-btn" id="btn-install" hidden>⬇ Install app</button>
+  <aside class="sidebar" aria-label="Your workspace">
+    <button class="btn primary block" id="btn-new"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg> New tailored resume</button>
+    <button class="btn ghost block tracker-btn" id="btn-tracker"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg> Application tracker <span class="badge" id="tracker-badge" hidden></span></button>
+    <button class="btn ghost block tracker-btn" id="btn-linkedin"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-card"></use></svg> LinkedIn optimizer</button>
+    <button class="btn ghost block tracker-btn" id="btn-insights"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"></use></svg> Insights</button>
+    <button class="btn ghost block tracker-btn win-btn" id="btn-win"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-award"></use></svg> Log a win</button>
+    <button class="btn ghost block tracker-btn install-btn" id="btn-install" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Install app</button>
     <div class="prof-bar" title="Each profile keeps its own experience and uploads">
       <label for="profile-switch">Profile</label>
       <div class="prof-row">
         <select id="profile-switch" aria-label="Active profile"></select>
         <div class="prof-acts" role="group" aria-label="Profile actions">
-          <button class="btn ghost small" id="btn-profile-new" title="Add a profile" aria-label="Add a profile">＋</button>
-          <button class="btn ghost small" id="btn-profile-rename" title="Rename this profile" aria-label="Rename this profile">✎</button>
-          <button class="btn ghost small danger" id="btn-profile-delete" title="Delete this profile" aria-label="Delete this profile">🗑</button>
+          <button class="btn ghost small" id="btn-profile-new" title="Add a profile" aria-label="Add a profile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg></button>
+          <button class="btn ghost small" id="btn-profile-rename" title="Rename this profile" aria-label="Rename this profile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg></button>
+          <button class="btn ghost small danger" id="btn-profile-delete" title="Delete this profile" aria-label="Delete this profile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg></button>
         </div>
       </div>
     </div>
@@ -65,8 +62,8 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
     <ul class="hist" id="hist"></ul>
     <div class="aside-foot">
       <div class="row tight">
-        <button class="btn ghost small" id="btn-export" title="Download all your data as a JSON backup">⤓ Backup</button>
-        <button class="btn ghost small" id="btn-import" title="Restore from a backup file">⤒ Restore</button>
+        <button class="btn ghost small" id="btn-export" title="Download all your data as a JSON backup"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Backup</button>
+        <button class="btn ghost small" id="btn-import" title="Restore from a backup file"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg> Restore</button>
       </div>
       <input type="file" id="import-file" accept=".json" hidden>
       <div class="safety" id="safety">
@@ -74,9 +71,9 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
         <button class="autosave" id="autosave" hidden></button>
         <div class="storage" id="storage" title="Browser storage used by ResumeWrite"><div class="sbar"><i id="storage-bar"></i></div><span class="hint" id="storage-txt"></span></div>
       </div>
-      <p class="hint">🔒 Your data stays in this browser. Nothing is uploaded to a server.</p>
+      <p class="hint privacy-line"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Your data stays in this browser. Nothing is uploaded to a server.</p>
       <button class="ver" id="btn-ver" title="See what's new"><span id="ver-label">v…</span> · What's new<i class="new-dot" hidden></i></button>
-      <div class="tour-cta"><button class="tour-link" id="btn-tour">🧭 Take a quick tour</button><a class="tour-link" id="btn-report" target="_blank" rel="noopener" href="https://github.com/lance6x5/resumewrite/issues/new?template=bug_report.yml">🐞 Report a problem</a></div>
+      <div class="tour-cta"><button class="tour-link" id="btn-tour"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-compass"></use></svg> Take a quick tour</button><button class="tour-link" id="btn-keys"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-keyboard"></use></svg> Shortcuts</button><a class="tour-link" id="btn-report" target="_blank" rel="noopener" href="https://github.com/lance6x5/resumewrite/issues/new?template=bug_report.yml"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bug"></use></svg> Report a problem</a></div>
     </div>
   </aside>
 
@@ -85,37 +82,37 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
     <section class="view" id="view-welcome">
       <div class="hero">
         <div class="hero-text">
-          <span class="eyebrow">✨ Free · Private · Runs in your browser</span>
-          <h1>Land more interviews with a resume tailored to every <span class="rot-wrap"><span class="rot" id="rot-role">Data Engineer</span></span> <span class="grad">job</span></h1>
-          <p class="lead">Upload your current resume once. For each job you apply to, ResumeWrite uses AI (Claude, ChatGPT, Gemini and more) to rewrite it around that job's keywords, checks it the way applicant tracking systems do, and gives you a clean Word and PDF file.</p>
-          <div class="row">
-            <button class="btn primary lg" id="btn-start">Get started →</button>
+          <h1>A resume written for every job you apply&nbsp;to.</h1>
+          <p class="lead">Upload your current resume once. For each job, ResumeWrite uses AI (Claude, ChatGPT, Gemini and more) to rewrite it around that posting's keywords, checks it the way applicant tracking systems do, and hands you a clean Word and PDF file.</p>
+          <div class="row hero-acts">
+            <button class="btn primary lg" id="btn-start">Get started <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></button>
             <button class="btn lg" id="btn-example">See an example</button>
           </div>
-          <div class="trust">
-            <span><i>🔒</i> Private: stays in your browser</span>
-            <span><i>✅</i> ATS-safe Word &amp; PDF</span>
-            <span><i>🆓</i> Free with any chatbot</span>
-          </div>
-          <p class="hint" style="margin-top:14px">Works with free ChatGPT, Gemini, Copilot, Meta AI, or Claude accounts, or a free API key for one-click generation.</p>
+          <ul class="trust">
+            <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Private: stays in your browser</li>
+            <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg> ATS-safe Word &amp; PDF</li>
+            <li><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg> Free with any chatbot</li>
+          </ul>
+          <p class="hint hero-note">Works with free ChatGPT, Gemini, Copilot, Meta AI, or Claude accounts, or a free API key for one-click generation.</p>
         </div>
         <div class="hero-art" aria-hidden="true">
+          <div class="sheet-under"></div>
           <div class="paper">
-            <div class="pl w60 dark"></div><div class="pl w40"></div>
-            <div class="ph"></div><div class="pl"></div><div class="pl w80"></div>
-            <div class="ph"></div><div class="pl w90"></div><div class="pl"></div><div class="pl w70"></div>
-            <div class="ph"></div><div class="pl w80"></div><div class="pl w50"></div>
+            <div class="pp-name">Jordan Example</div>
+            <div class="pp-sub">Senior Data Engineer · Minneapolis, MN</div>
+            <div class="pp-h">Summary</div><div class="pl"></div><div class="pl w80"></div>
+            <div class="pp-h">Experience</div><div class="pp-role">Senior Data Engineer, Acme Health</div><div class="pl w90"></div><div class="pl"></div><div class="pl w70"></div>
+            <div class="pp-h">Skills</div><div class="pl w80"></div><div class="pl w50"></div>
           </div>
-          <div class="float f1"><b>ATS 92</b><span>keyword match</span></div>
-          <div class="float f2">✓ Python · SQL · Spark</div>
-          <div class="float f3">⬇ DOCX · PDF</div>
+          <div class="seal-mark"><b>92</b><span>ATS match</span></div>
+          <div class="slip">Python · SQL · Spark · Airflow</div>
         </div>
       </div>
-      <div class="features">
-        <div class="feature"><div class="fi">📄</div><h3>1. Add your history</h3><p>Drop in old resumes or a LinkedIn PDF, or just paste notes. AI organizes everything into one master profile.</p></div>
-        <div class="feature"><div class="fi">🎯</div><h3>2. Paste a job</h3><p>The AI picks the experience that matters for that role and mirrors the posting's exact keywords. It never invents anything.</p></div>
-        <div class="feature"><div class="fi">🚀</div><h3>3. Review &amp; download</h3><p>See your ATS score, fix gaps in a simple editor, and download files that applicant tracking systems read cleanly.</p></div>
-      </div>
+      <ol class="features">
+        <li class="feature"><span class="fi"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg></span><div><h3>Add your history</h3><p>Drop in old resumes or a LinkedIn PDF, or just paste notes. AI organizes everything into one master profile.</p></div></li>
+        <li class="feature"><span class="fi"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg></span><div><h3>Paste a job</h3><p>The AI picks the experience that matters for that role and mirrors the posting's exact keywords. It never invents anything.</p></div></li>
+        <li class="feature"><span class="fi"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg></span><div><h3>Review &amp; download</h3><p>See your ATS score, fix gaps in a simple editor, and download files that applicant tracking systems read cleanly.</p></div></li>
+      </ol>
     </section>
 
     <!-- ============ PROFILE ============ -->
@@ -126,9 +123,9 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <div class="grid2">
         <div class="stack">
           <div class="card">
-            <div class="card-h"><span class="ci">⬆</span><div><h2>Upload your resume</h2><p class="sub">PDF, Word, or text: old resumes, a LinkedIn PDF export, reviews. Read in your browser; never uploaded.</p></div></div>
-            <div class="drop" id="drop" role="button" tabindex="0">
-              <div class="drop-i">📂</div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-upload"></use></svg></span><div><h2>Upload your resume</h2><p class="sub">PDF, Word, or text: old resumes, a LinkedIn PDF export, reviews. Read in your browser; never uploaded.</p></div></div>
+            <div class="drop" id="drop" role="button" tabindex="0" aria-label="Add resume files: drop them here or press Enter to browse">
+              <div class="drop-i"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg></div>
               <div><b>Drop files here</b> or <u>browse</u></div>
               <div class="hint">.pdf · .docx · .txt</div>
               <input type="file" id="file" multiple accept=".pdf,.docx,.txt,.md" hidden>
@@ -136,10 +133,10 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             <ul class="files" id="uploads"></ul>
           </div>
           <div class="card li-import" id="li-card">
-          <div class="card-h"><span class="ci">in</span><div><h2>Import from LinkedIn</h2><p class="sub">Brings your LinkedIn history into your profile. Pick the way that suits you; nothing is uploaded to a server.</p></div></div>
+          <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-card"></use></svg></span><div><h2>Import from LinkedIn</h2><p class="sub">Brings your LinkedIn history into your profile. Pick the way that suits you; nothing is uploaded to a server.</p></div></div>
           <div class="li-tabs" role="tablist">
-            <button role="tab" data-lip="export" class="active" aria-selected="true">📦 Data export <span class="tag">exact</span></button>
-            <button role="tab" data-lip="paste" aria-selected="false">📋 Paste my profile text</button>
+            <button role="tab" data-lip="export" class="active" aria-selected="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"></use></svg> Data export <span class="tag">exact</span></button>
+            <button role="tab" data-lip="paste" aria-selected="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg> Paste my profile text</button>
           </div>
           <div data-lipane="export">
             <ol class="steps-mini">
@@ -148,21 +145,21 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <li>LinkedIn emails you a link (it can take a few minutes). Download the ZIP and unzip it.</li>
               <li>Select the CSV files here: <code>Profile.csv</code>, <code>Positions.csv</code>, <code>Education.csv</code>, <code>Skills.csv</code>, <code>Certifications.csv</code>. The others are ignored.</li>
             </ol>
-            <div class="row"><button class="btn primary" id="btn-li-csv">📂 Choose LinkedIn CSV files</button><span class="hint" id="li-csv-status"></span></div>
+            <div class="row"><button class="btn primary" id="btn-li-csv"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-folder"></use></svg> Choose LinkedIn CSV files</button><span class="hint" id="li-csv-status"></span></div>
             <input type="file" id="li-csv" accept=".csv,text/csv" multiple hidden>
           </div>
           <div data-lipane="paste" hidden>
             <ol class="steps-mini">
               <li>Open your LinkedIn profile and copy the sections you want: <b>About</b>, each <b>Experience</b> entry, <b>Education</b>, <b>Skills</b> and <b>Licenses &amp; certifications</b>.</li>
               <li>Paste them below, then let the AI sort them into your profile. Nothing is invented; you can review it afterwards.</li>
-              <li>Tip: on your profile, <i>More → Save to PDF</i> also works. Upload that PDF in the box on the left.</li>
+              <li>Tip: on your profile, <i>More → Save to PDF</i> also works. Upload that PDF in the box above.</li>
             </ol>
             <textarea id="li-paste" rows="6" aria-label="Text copied from your LinkedIn profile" placeholder="Paste your LinkedIn profile text here…"></textarea>
-            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-li-paste">✨ Add to my profile with AI</button></div>
+            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-li-paste"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Add to my profile with AI</button></div>
           </div>
         </div>
         <div class="card targets-card" id="targets-card">
-          <div class="card-h"><span class="ci">🎯</span><div><h2>Target role &amp; keywords</h2><p class="sub">Tell ResumeWrite what you're aiming for. Only keywords you confirm are used.</p></div></div>
+          <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg></span><div><h2>Target role &amp; keywords</h2><p class="sub">Tell ResumeWrite what you're aiming for. Only keywords you confirm are used.</p></div></div>
           <ol class="steps-mini">
             <li>Type the role you're aiming for, and pick the closest family to see suggested skills.</li>
             <li>Click a suggestion, or type your own keyword or skill.</li>
@@ -173,32 +170,32 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             <div class="w6"><label for="tg-family">Role family</label><select id="tg-family"></select></div>
           </div>
           <div class="tg-suggest" id="tg-suggest"></div>
-          <div class="row" style="margin-top:10px"><input type="text" id="tg-add" aria-label="Add a keyword or skill" placeholder="Add a keyword or skill…" style="flex:1 1 220px;min-width:0"><button class="btn" id="btn-tg-add">+ Add</button></div>
+          <div class="row" style="margin-top:10px"><input type="text" id="tg-add" aria-label="Add a keyword or skill" placeholder="Add a keyword or skill…" style="flex:1 1 220px;min-width:0"><button class="btn" id="btn-tg-add"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg> Add</button></div>
           <div class="tg-list" id="tg-list"></div>
         </div>
         <div class="card">
-            <div class="card-h"><span class="ci">✎</span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pen"></use></svg></span><div><h2>Or tell us in your own words</h2><p class="sub">Jobs, dates, what you did, numbers, tools. Rough notes are fine.</p></div></div>
             <textarea id="pasted" aria-label="Your experience in your own words" rows="7" placeholder="e.g. Data Analyst at Acme, 2021–present. Built Power BI dashboards used by 300 people, cut reporting time 50%…"></textarea>
             <div class="row" style="margin-top:12px">
-              <button class="btn primary" id="btn-build">✨ Build my profile with AI</button>
+              <button class="btn primary" id="btn-build"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Build my profile with AI</button>
               <span class="hint">Merges your uploads and notes. Nothing is invented.</span>
             </div>
             <div class="task" id="task-profile"></div>
           </div>
         </div>
         <div class="card profile-card">
-          <div class="card-h"><span class="ci">👤</span><div style="flex:1"><h2>Master profile</h2><p class="sub">Edit anything. It saves automatically. <span class="saved" id="profile-saved"></span></p></div></div>
+          <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg></span><div style="flex:1"><h2>Master profile</h2><p class="sub">Edit anything. It saves automatically. <span class="saved" id="profile-saved" aria-live="polite"></span></p></div></div>
           <div class="strength" id="strength"></div>
           <textarea id="profile" class="mono" aria-label="Your master career profile"></textarea>
         </div>
       </div>
       <div class="card wins-card">
-        <div class="card-h"><span class="ci">🏆</span><div style="flex:1"><h2>Achievement log <span class="hint" id="wins-count"></span></h2>
+        <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-award"></use></svg></span><div style="flex:1"><h2>Achievement log <span class="hint" id="wins-count"></span></h2>
           <p class="sub">Capture wins as they happen. They're added to your profile, so future resumes, cover letters, and interview answers can use them.</p></div>
-          <div class="row tight"><button class="btn small" id="btn-win-ics" title="A weekly calendar reminder to log your wins">📅 Weekly reminder</button><button class="btn primary small" id="btn-win2">＋ Log a win</button></div></div>
+          <div class="row tight"><button class="btn small" id="btn-win-ics" title="A weekly calendar reminder to log your wins"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> Weekly reminder</button><button class="btn primary small" id="btn-win2"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg> Log a win</button></div></div>
         <div id="wins-list"></div>
       </div>
-      <div class="next-bar"><span class="hint" id="profile-next-hint"></span><button class="btn primary" data-goto="job">Continue to target job →</button></div>
+      <div class="next-bar"><span class="hint" id="profile-next-hint"></span><button class="btn primary" data-goto="job">Continue to target job <svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></button></div>
     </section>
 
     <!-- ============ JOB ============ -->
@@ -216,7 +213,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div class="w6">
                 <details class="adv more"><summary>More options</summary>
                   <div class="f5">
-                    <div class="w6"><label for="j-url">Job posting link <span class="hint">(a Claude key reads it for you; otherwise use Read link)</span></label><div class="row tight"><input type="url" id="j-url" placeholder="https://…" style="flex:1 1 220px;min-width:0"><button class="btn" id="btn-readlink" type="button" title="Fetch the posting text through a free link reader and fill in the job description">📥 Read link</button></div></div>
+                    <div class="w6"><label for="j-url">Job posting link <span class="hint">(a Claude key reads it for you; otherwise use Read link)</span></label><div class="row tight"><input type="url" id="j-url" placeholder="https://…" style="flex:1 1 220px;min-width:0"><button class="btn" id="btn-readlink" type="button" title="Fetch the posting text through a free link reader and fill in the job description"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"></use></svg> Read link</button></div></div>
                     <div class="w1"><label for="j-pages">Max pages</label><select id="j-pages"><option>1</option><option>2</option></select></div>
                     <div style="grid-column:span 5"><label for="j-notes">Extra instructions</label><input type="text" id="j-notes" placeholder="e.g. emphasize leadership; leave out my 2012 internship"></div>
                   </div>
@@ -224,8 +221,8 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               </div>
             </div>
             <div class="gen-row">
-              <button class="btn primary lg glow" id="btn-gen">✨ Generate tailored resume</button>
-              <button class="btn lg" id="btn-fit" title="See how well you match before tailoring">🎯 Check my fit first</button>
+              <button class="btn primary lg" id="btn-gen"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Generate tailored resume</button>
+              <button class="btn lg" id="btn-fit" title="See how well you match before tailoring"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-target"></use></svg> Check my fit first</button>
               <span class="hint" id="gen-hint"></span>
             </div>
             <div class="quick-fit" id="quick-fit" hidden></div>
@@ -234,38 +231,38 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             <div class="task" id="task-gen"></div>
           </div>
           <details class="card fold" id="import-fold">
-            <summary><span class="ci">⚡</span><div><h2>One-click import from job sites</h2><p class="sub">Add a button to your browser that sends any job posting here, already filled in.</p></div></summary>
+            <summary><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg></span><div><h2>One-click import from job sites</h2><p class="sub">Add a button to your browser that sends any job posting here, already filled in.</p></div></summary>
             <ol class="howto">
               <li>Show your bookmarks bar (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>, or <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> on Mac).</li>
-              <li>Drag this button onto it: <a class="bookmarklet" id="bookmarklet" href="#" title="Drag me to your bookmarks bar">📥 Send to ResumeWrite</a></li>
+              <li>Drag this button onto it: <a class="bookmarklet" id="bookmarklet" href="#" title="Drag me to your bookmarks bar"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-inbox"></use></svg> Send to ResumeWrite</a></li>
               <li>On any job posting (LinkedIn, Indeed, Greenhouse, Lever, Workday…), click it. For the most accurate result, highlight the job description first.</li>
             </ol>
             <p class="hint">It reads the page in your browser and opens ResumeWrite in a new tab. Nothing is sent anywhere else. On some sites the button reads only what's visible on the page.</p>
           </details>
           <details class="card fold">
-            <summary><span class="ci">📊</span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No AI needed.</p></div></summary>
+            <summary><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"></use></svg></span><div><h2>Quick-score a resume you already have</h2><p class="sub">See how an uploaded resume matches this job as it is. No AI needed.</p></div></summary>
             <div class="row" style="margin-top:12px">
               <select id="qs-file" aria-label="Resume to score" style="max-width:340px"></select>
               <button class="btn" id="btn-qs">Score it</button>
-              <button class="btn ghost" id="btn-qs-file" title="Check any resume file without adding it to your profile">📎 Check another file…</button>
+              <button class="btn ghost" id="btn-qs-file" title="Check any resume file without adding it to your profile"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg> Check another file…</button>
               <input type="file" id="qs-upload" accept=".pdf,.docx,.txt,.md" hidden>
             </div>
             <div class="md" id="qs-report" style="margin-top:10px;max-height:none"></div>
           </details>
         </div>
         <aside class="card tips">
-          <h3>💡 Tips for the best match</h3>
+          <h3><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bulb"></use></svg> Tips for the best match</h3>
           <ul>
             <li><b>Paste the whole posting.</b> Qualifications sections hold the keywords ATS systems search for.</li>
             <li><b>One resume per job.</b> Tailoring is what lifts your match rate.</li>
             <li><b>Answer the AI's questions.</b> Real numbers ("cut costs 30%") make the biggest difference.</li>
             <li><b>Upload the DOCX</b> to application portals; send the PDF to people.</li>
+            <li><b>Shortcut:</b> press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> in the job description to generate.</li>
           </ul>
         </aside>
       </div>
     </section>
 
-    <!-- ============ REVIEW ============ -->
     <!-- ============ INSIGHTS ============ -->
     <section class="view" id="view-insights">
       <div class="page-head">
@@ -274,25 +271,25 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <div class="stats" id="in-stats"></div>
       <div class="in-grid">
         <div class="card">
-          <div class="card-h"><span class="ci">📊</span><div style="flex:1"><h2>Most requested skills</h2><p class="sub">How many of your saved jobs ask for each skill, most in demand first.</p></div></div>
-          <div class="in-legend" aria-hidden="true"><span><i class="lg-sw have"></i>✓ In your profile</span><span><i class="lg-sw miss"></i>○ Missing from your profile</span></div>
+          <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chart"></use></svg></span><div style="flex:1"><h2>Most requested skills</h2><p class="sub">How many of your saved jobs ask for each skill, most in demand first.</p></div></div>
+          <div class="in-legend" aria-hidden="true"><span><i class="lg-sw have"></i>In your profile</span><span><i class="lg-sw miss"></i>Missing from your profile</span></div>
           <div class="in-chart" id="in-chart" role="img"></div>
           <details class="adv"><summary>View as table</summary><div id="in-table"></div></details>
         </div>
         <div class="stack">
           <div class="card">
-            <div class="card-h"><span class="ci">🧩</span><div><h2>Your biggest gaps</h2><p class="sub">Skills employers keep asking for that your profile doesn't show. Have one? Add it.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-map"></use></svg></span><div><h2>Your biggest gaps</h2><p class="sub">Skills employers keep asking for that your profile doesn't show. Have one? Add it.</p></div></div>
             <div id="in-gaps"></div>
           </div>
           <div class="card">
-            <div class="card-h"><span class="ci">💪</span><div><h2>Lead with these</h2><p class="sub">In-demand skills you already have. Put them up front.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"></use></svg></span><div><h2>Lead with these</h2><p class="sub">In-demand skills you already have. Put them up front.</p></div></div>
             <div class="kw-chips" id="in-strengths"></div>
           </div>
         </div>
       </div>
       <div class="card" id="in-plan-card">
-        <div class="card-h"><span class="ci">🗺️</span><div style="flex:1"><h2>Learning plan</h2><p class="sub">A practical plan to close your top gaps: why each matters, how to learn it fast, and a project that proves it.</p></div>
-          <button class="btn primary" id="btn-plan">✨ Make my plan</button></div>
+        <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg></span><div style="flex:1"><h2>Learning plan</h2><p class="sub">A practical plan to close your top gaps: why each matters, how to learn it fast, and a project that proves it.</p></div>
+          <button class="btn primary" id="btn-plan"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Make my plan</button></div>
         <div class="task" id="task-plan"></div>
         <div id="in-plan"></div>
       </div>
@@ -307,7 +304,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <div class="li-grid">
         <div class="stack">
           <div class="card">
-            <div class="card-h"><span class="ci">💼</span><div><h2>What should LinkedIn find you for?</h2><p class="sub">Prefilled from the jobs you've tailored. Edit freely.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-card"></use></svg></span><div><h2>What should LinkedIn find you for?</h2><p class="sub">Prefilled from the jobs you've tailored. Edit freely.</p></div></div>
             <label for="li-roles">Target roles</label>
             <input type="text" id="li-roles" placeholder="e.g. Senior Data Engineer, Analytics Engineer">
             <label>Tone</label><div class="chips" id="li-tone"></div>
@@ -315,16 +312,16 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <label for="li-current-headline">Current headline</label><input type="text" id="li-current-headline">
               <label for="li-current-about">Current About</label><textarea id="li-current-about" rows="4"></textarea>
             </details>
-            <div class="row" style="margin-top:14px"><button class="btn primary lg" id="btn-li">✨ Optimize my LinkedIn</button><span class="hint" id="li-hint"></span></div>
+            <div class="row" style="margin-top:14px"><button class="btn primary lg" id="btn-li"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Optimize my LinkedIn</button><span class="hint" id="li-hint"></span></div>
             <div class="task" id="task-li"></div>
           </div>
           <div id="li-result" hidden class="stack"></div>
         </div>
         <aside class="card li-side">
-          <h3>🔎 Recruiter search keywords</h3>
+          <h3>Recruiter search keywords</h3>
           <p class="hint">Must-have keywords from the jobs you've tailored. Green ones appear in your optimized headline, About, or skills.</p>
           <div class="kw-chips" id="li-keywords"><span class="hint">Tailor a resume first to collect keywords.</span></div>
-          <h3 style="margin-top:18px">💡 LinkedIn tips</h3>
+          <h3 style="margin-top:18px">LinkedIn tips</h3>
           <ul class="li-tips">
             <li><b>Headline</b> is the most heavily weighted field in recruiter search. Put your target title first.</li>
             <li><b>Skills</b>: you can list up to 50; pin your top 3 to what you want to be hired for.</li>
@@ -338,45 +335,49 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
     <!-- ============ TRACKER ============ -->
     <section class="view" id="view-tracker">
       <div class="page-head">
-        <div><h1>Application tracker</h1><p>Drag cards between columns as things move. Due follow-ups are highlighted.</p></div>
-        <button class="btn primary" data-goto="job">＋ New application</button>
+        <div><h1>Application tracker</h1><p>Drag cards between columns as things move, or change the status on a card. Due follow-ups are highlighted.</p></div>
+        <button class="btn primary" data-goto="job"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg> New application</button>
       </div>
       <div class="stats" id="tr-stats"></div>
       <div class="due" id="tr-due" hidden></div>
       <div class="board" id="board"></div>
     </section>
 
+    <!-- ============ REVIEW ============ -->
     <section class="view" id="view-review">
       <div class="review-top card">
         <div class="ring-wrap" id="r-ring"></div>
         <div class="rt-text">
           <h1 id="r-title">—</h1>
-          <div class="rt-meta"><span class="score" id="r-score"></span><span class="hint" id="r-pages"></span><button class="btn small primary" id="btn-fix100" hidden title="Ask the AI to close the ATS gaps your profile supports">✨ Fix to 100</button></div>
+          <div class="rt-meta"><span class="score" id="r-score"></span><span class="hint" id="r-pages"></span><button class="btn small primary" id="btn-fix100" hidden title="Ask the AI to close the ATS gaps your profile supports"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Fix to 100</button></div>
           <ul class="print-notes" id="r-print" hidden></ul>
         </div>
         <div class="dl-group">
-          <button class="btn primary" data-dl="docx" title="Best for uploading to job portals">⬇ Word (.docx)</button>
-          <button class="btn" data-dl="pdf">⬇ PDF</button>
-          <button class="btn" data-dl="txt" title="For 'paste your resume' boxes">⬇ Text</button>
-          <button class="btn" id="btn-dup" title="Copy this resume as the starting point for a similar job">⧉ Duplicate</button>
-          <button class="btn" id="btn-history" title="See and compare earlier versions">🕘 History</button>
+          <div class="dl-set" role="group" aria-label="Download this resume">
+            <button class="btn primary" data-dl="docx" title="Best for uploading to job portals"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Word (.docx)</button>
+            <button class="btn" data-dl="pdf" title="Best for sending to people">PDF</button>
+            <button class="btn" data-dl="txt" title="For 'paste your resume' boxes">Text</button>
+          </div>
+          <button class="btn ghost" id="btn-dup" title="Copy this resume as the starting point for a similar job"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg> Duplicate</button>
+          <button class="btn ghost" id="btn-history" title="See and compare earlier versions"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-history"></use></svg> History</button>
           <span class="dl-sep" aria-hidden="true"></span>
-          <button class="btn danger del-btn" id="btn-del" title="Delete this tailored resume and its cover letter">🗑 Delete</button>
+          <button class="btn ghost danger del-btn" id="btn-del" title="Delete this tailored resume and its cover letter"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg> Delete</button>
         </div>
         <div class="kw-row" id="r-kw"></div>
         <div class="honest" id="r-honest" hidden></div>
+        <details class="ready" id="r-ready" hidden></details>
       </div>
       <div class="split">
         <div class="stack">
-          <div class="ltabs" id="ltabs" role="tablist">
-            <button data-l="resume" class="active">📄 Resume</button>
-            <button data-l="cover">✉️ Cover letter</button>
-            <button data-l="prep">🎤 Interview prep</button>
-            <button data-l="outreach">📨 Outreach</button>
-            <button data-l="app">📋 Application <i class="ltab-dot" id="ltab-app-dot" hidden></i></button>
+          <div class="ltabs" id="ltabs" role="tablist" aria-label="Resume tools">
+            <button data-l="resume" class="active"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-file"></use></svg> Resume</button>
+            <button data-l="cover"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg> Cover letter</button>
+            <button data-l="prep"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"></use></svg> Interview prep</button>
+            <button data-l="outreach"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg> Outreach</button>
+            <button data-l="app"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg> Application <i class="ltab-dot" id="ltab-app-dot" hidden></i></button>
           </div>
           <div class="card design-card" data-lpane="resume">
-            <div class="card-h"><span class="ci">🎨</span><div style="flex:1"><h2>Template</h2><p class="sub">Every template is ATS-safe: one column, real text, standard headings. Pick the look you like.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-layout"></use></svg></span><div style="flex:1"><h2>Template</h2><p class="sub">Every template is ATS-safe: one column, real text, standard headings. Pick the look you like.</p></div></div>
             <div class="tpl-grid" id="tpl-grid"></div>
             <div class="f5" style="margin-top:6px">
               <div class="w2"><label for="tpl-font">Font</label><select id="tpl-font"></select></div>
@@ -387,7 +388,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             <label class="check-l" style="margin-top:10px"><input type="checkbox" id="tpl-default"> Use this look for new resumes</label>
           </div>
           <div class="card" data-lpane="resume">
-            <div class="card-h"><span class="ci">✎</span><div style="flex:1"><h2>Edit content</h2><p class="sub">Change anything, then save. Files and score update instantly.</p></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-pencil"></use></svg></span><div style="flex:1"><h2>Edit content</h2><p class="sub">Change anything, then save (<kbd>Ctrl</kbd>+<kbd>S</kbd>). Files and score update instantly.</p></div>
               <button class="btn primary" id="btn-save">Save &amp; update</button></div>
             <div id="editor"></div>
             <details class="adv"><summary>Advanced: raw JSON</summary>
@@ -396,7 +397,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             </details>
           </div>
           <div class="card revise" data-lpane="resume">
-            <div class="card-h"><span class="ci">💬</span><div><h2>Ask the AI to revise</h2><p class="sub">Answer the questions in <b>Notes</b>, add missing numbers, or ask for changes.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg></span><div><h2>Ask the AI to revise</h2><p class="sub">Answer the questions in <b>Notes</b>, add missing numbers, or ask for changes.</p></div></div>
             <div class="chips" id="fb-chips">
               <button class="chip" data-fb="Make it more leadership-focused.">More leadership</button>
               <button class="chip" data-fb="Make the bullets shorter and punchier.">Shorter bullets</button>
@@ -404,11 +405,11 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <button class="chip" data-fb="Fit everything on one page.">Fit to 1 page</button>
             </div>
             <textarea id="feedback" aria-label="Your feedback or answers for the AI" rows="4" placeholder="e.g. I did use Tableau at Acme for 2 years. The migration saved about $200K a year."></textarea>
-            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev">✨ Revise with AI</button></div>
+            <div class="row" style="margin-top:10px"><button class="btn primary" id="btn-rev"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Revise with AI</button></div>
             <div class="task" id="task-rev"></div>
           </div>
           <div class="card cover-card" id="cover-card" data-lpane="cover" hidden>
-            <div class="card-h"><span class="ci">✉️</span><div style="flex:1"><h2>Cover letter</h2><p class="sub">A matching letter for this job, written from your resume. Nothing is invented about you or the company.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg></span><div style="flex:1"><h2>Cover letter</h2><p class="sub">A matching letter for this job, written from your resume. Nothing is invented about you or the company.</p></div></div>
             <div class="f5">
               <div class="w3"><label>Tone</label><div class="chips" id="cl-tone"></div></div>
               <div class="w3"><label>Length</label><div class="chips" id="cl-length"></div></div>
@@ -417,7 +418,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div class="w6"><label for="cl-why">Why this company? <span class="hint">(optional, but it makes the letter far stronger)</span></label>
                 <textarea id="cl-why" rows="2" placeholder="e.g. I use their app daily; their move into value-based care matches my claims-data work"></textarea></div>
             </div>
-            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-cover">✨ Write cover letter</button><span class="hint" id="cl-hint"></span></div>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-cover"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Write cover letter</button><span class="hint" id="cl-hint"></span></div>
             <div class="task" id="task-cover"></div>
             <div id="cl-result" hidden>
               <label for="cl-text" style="margin-top:16px">Your letter <span class="hint">edit freely, then save</span></label>
@@ -426,21 +427,21 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div class="md cl-questions" id="cl-questions"></div>
               <div class="row" style="margin-top:12px">
                 <button class="btn primary" id="btn-cover-save">Save &amp; update</button>
-                <button class="btn" data-cldl="docx">⬇ Word</button>
-                <button class="btn" data-cldl="pdf">⬇ PDF</button>
-                <button class="btn" data-cldl="txt">⬇ Text</button>
-                <button class="btn ghost" id="btn-cover-copy" title="Copy the letter (with subject line) to paste into an email">📋 Copy for email</button>
+                <button class="btn" data-cldl="docx"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Word</button>
+                <button class="btn" data-cldl="pdf"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> PDF</button>
+                <button class="btn" data-cldl="txt"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Text</button>
+                <button class="btn ghost" id="btn-cover-copy" title="Copy the letter (with subject line) to paste into an email"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg> Copy for email</button>
               </div>
             </div>
           </div>
           <div class="card prep-card" id="prep-card" data-lpane="prep" hidden>
-            <div class="card-h"><span class="ci">🎤</span><div style="flex:1"><h2>Interview prep</h2><p class="sub">Likely questions for this job, with STAR answers built from your real experience. Practice until you're ready.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mic"></use></svg></span><div style="flex:1"><h2>Interview prep</h2><p class="sub">Likely questions for this job, with STAR answers built from your real experience. Practice until you're ready.</p></div></div>
             <div class="f5" id="prep-opts">
               <div class="w6"><label>Interview type</label><div class="chips" id="ip-type"></div></div>
               <div class="w6"><label for="ip-notes">Anything you know about the interview? <span class="hint">(optional)</span></label>
                 <input type="text" id="ip-notes" placeholder="e.g. 45 min with the engineering manager; they mentioned a system design question"></div>
             </div>
-            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-prep">✨ Prepare me</button><span class="hint" id="ip-hint"></span></div>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-prep"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Prepare me</button><span class="hint" id="ip-hint"></span></div>
             <div class="task" id="task-prep"></div>
             <div id="prep-result" hidden>
               <div class="prep-bar">
@@ -451,14 +452,14 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div id="ip-list"></div>
               <div class="prep-extra" id="ip-extra"></div>
               <div class="row" style="margin-top:14px">
-                <button class="btn" id="btn-prep-docx">⬇ Word</button>
-                <button class="btn" id="btn-prep-txt">⬇ Text</button>
-                <button class="btn ghost" id="btn-prep-copy">📋 Copy all</button>
+                <button class="btn" id="btn-prep-docx"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Word</button>
+                <button class="btn" id="btn-prep-txt"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"></use></svg> Text</button>
+                <button class="btn ghost" id="btn-prep-copy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg> Copy all</button>
               </div>
             </div>
           </div>
           <div class="card outreach-card" id="outreach-card" data-lpane="outreach" hidden>
-            <div class="card-h"><span class="ci">📨</span><div style="flex:1"><h2>Outreach messages</h2><p class="sub">Messages people actually answer, written from your resume for this job. Copy, email, then log it as sent.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg></span><div style="flex:1"><h2>Outreach messages</h2><p class="sub">Messages people actually answer, written from your resume for this job. Copy, email, then log it as sent.</p></div></div>
             <label>Message</label>
             <div class="otypes" id="or-type"></div>
             <div class="f5">
@@ -466,7 +467,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div class="w3"><label for="or-relation">How you know them <span class="hint">(optional)</span></label><input type="text" id="or-relation" placeholder="e.g. former colleague at Acme; met at PyData"></div>
               <div class="w6"><label for="or-notes">Notes <span class="hint" id="or-notes-hint">(optional)</span></label><textarea id="or-notes" rows="2" placeholder="Anything to mention: what you discussed, a shared interest, a recent project…"></textarea></div>
             </div>
-            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-outreach">✨ Write message</button><span class="hint" id="or-hint"></span></div>
+            <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-outreach"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Write message</button><span class="hint" id="or-hint"></span></div>
             <div class="task" id="task-outreach"></div>
             <div id="or-result" hidden>
               <div id="or-subject-row"><label for="or-subject" style="margin-top:16px">Subject</label><input type="text" id="or-subject"></div>
@@ -475,16 +476,16 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div id="or-short-row"><label for="or-short" style="margin-top:12px">Short version <span class="hint">for LinkedIn or text</span> <span class="hint counter" id="or-short-count"></span></label>
                 <textarea id="or-short" rows="3"></textarea></div>
               <div class="row" style="margin-top:12px">
-                <button class="btn primary" id="btn-or-copy">📋 Copy message</button>
-                <button class="btn" id="btn-or-short">📋 Copy short version</button>
-                <a class="btn" id="btn-or-mail" href="#">✉️ Open in email</a>
-                <button class="btn ghost" id="btn-or-log">✓ Log as sent</button>
+                <button class="btn primary" id="btn-or-copy"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg> Copy message</button>
+                <button class="btn" id="btn-or-short"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg> Copy short version</button>
+                <a class="btn" id="btn-or-mail" href="#"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg> Open in email</a>
+                <button class="btn ghost" id="btn-or-log"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg> Log as sent</button>
               </div>
               <p class="hint" id="or-sent"></p>
             </div>
           </div>
           <div class="card app-card" id="app-card" data-lpane="app" hidden>
-            <div class="card-h"><span class="ci">📋</span><div style="flex:1"><h2>Application</h2><p class="sub">Track where this application stands. It shows up on your <a href="#" data-goto="tracker">tracker board</a>.</p></div></div>
+            <div class="card-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg></span><div style="flex:1"><h2>Application</h2><p class="sub">Track where this application stands. It shows up on your <a href="#" data-goto="tracker">tracker board</a>.</p></div></div>
             <label>Status</label>
             <div class="status-seg" id="ap-status"></div>
             <div class="f5">
@@ -492,9 +493,9 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
               <div class="w2"><label for="ap-follow">Follow up on</label><input type="date" id="ap-follow"></div>
               <div class="w2"><label for="ap-interview">Interview</label><input type="datetime-local" id="ap-interview"></div>
               <div class="w6 row tight" style="margin-top:8px">
-                <button class="btn small" id="ap-ics-follow">📅 Add follow-up to calendar</button>
-                <button class="btn small" id="ap-ics-interview">📅 Add interview to calendar</button>
-                <button class="btn small ghost" id="ap-followed">✓ I followed up</button>
+                <button class="btn small" id="ap-ics-follow"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> Add follow-up to calendar</button>
+                <button class="btn small" id="ap-ics-interview"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> Add interview to calendar</button>
+                <button class="btn small ghost" id="ap-followed"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg> I followed up</button>
               </div>
               <div class="w3"><label for="ap-link">Job posting link</label><input type="url" id="ap-link" placeholder="https://…"></div>
               <div class="w3"><label for="ap-contact">Contact</label><input type="text" id="ap-contact" placeholder="Recruiter name, email"></div>
@@ -503,9 +504,9 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
             <span class="hint saved" id="ap-saved"></span>
             <label style="margin-top:14px">Timeline</label>
             <ol class="timeline" id="ap-timeline"></ol>
-            <div class="offer-hint hint" id="offer-hint">🎉 Got an offer? Mark this job as <b>Offer</b> to compare offers and get a negotiation kit.</div>
+            <div class="offer-hint hint" id="offer-hint">Got an offer? Mark this job as <b>Offer</b> to compare offers and get a negotiation kit.</div>
             <div class="offer" id="offer" hidden>
-              <h3 class="offer-h">🎉 Offer details</h3>
+              <h3 class="offer-h">Offer details</h3>
               <div class="f5">
                 <div class="w2"><label for="of-base">Base salary</label><input type="text" id="of-base" inputmode="decimal" placeholder="e.g. 150000"></div>
                 <div class="w2"><label for="of-bonus">Bonus <span class="hint">(amount or %)</span></label><input type="text" id="of-bonus" placeholder="e.g. 15% or 20000"></div>
@@ -519,37 +520,37 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
                 <div class="w6"><label for="of-notes">Other details <span class="hint">(benefits, title, level, 401k match…)</span></label><input type="text" id="of-notes"></div>
               </div>
               <div class="offer-total" id="of-total"></div>
-              <div class="row tight" style="margin-top:8px"><button class="btn small" id="of-ics">📅 Add decision deadline to calendar</button></div>
+              <div class="row tight" style="margin-top:8px"><button class="btn small" id="of-ics"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-calendar"></use></svg> Add decision deadline to calendar</button></div>
               <div id="of-compare"></div>
-              <h3 class="offer-h" style="margin-top:18px">🤝 Negotiation kit</h3>
+              <h3 class="offer-h" style="margin-top:18px">Negotiation kit</h3>
               <div class="f5">
                 <div class="w3"><label for="of-target">Your target <span class="hint">(base or total)</span></label><input type="text" id="of-target" placeholder="e.g. 165000 base"></div>
                 <div class="w3"><label>What matters most</label><div class="chips" id="of-priorities"></div></div>
                 <div class="w6"><label for="of-market">Market data or reasons <span class="hint">(optional: only what you can back up)</span></label><input type="text" id="of-market" placeholder="e.g. levels.fyi median for this level is 162k; I'd be relocating"></div>
                 <div class="w6"><label class="check-l"><input type="checkbox" id="of-mention"> Mention my other offers (from the comparison above) as leverage</label></div>
               </div>
-              <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-offer">✨ Write my negotiation kit</button><span class="hint" id="of-hint"></span></div>
+              <div class="row" style="margin-top:12px"><button class="btn primary" id="btn-offer"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Write my negotiation kit</button><span class="hint" id="of-hint"></span></div>
               <div class="task" id="task-offer"></div>
               <div id="of-kit"></div>
             </div>
           </div>
         </div>
-        <div class="card sticky preview-card">
-          <div class="subtabs" id="rtabs" role="tablist">
+        <div class="sticky preview-card">
+          <div class="subtabs" id="rtabs" role="tablist" aria-label="Preview and reports">
             <button data-p="preview" class="active">Preview</button>
             <button data-p="report">ATS report</button>
             <button data-p="notes">Notes &amp; questions</button>
             <button data-p="cover">Cover letter</button>
             <button data-p="jd">Job posting</button>
           </div>
-          <div data-pane="preview"><iframe class="pdf" id="pdf" title="PDF preview"></iframe></div>
-          <div data-pane="report" class="md" id="p-report" hidden></div>
-          <div data-pane="notes" class="md" id="p-notes" hidden></div>
-          <div data-pane="cover" hidden>
+          <div data-pane="preview" class="sheet-pane"><iframe class="pdf" id="pdf" title="PDF preview"></iframe></div>
+          <div data-pane="report" class="md sheet" id="p-report" hidden></div>
+          <div data-pane="notes" class="md sheet" id="p-notes" hidden></div>
+          <div data-pane="cover" class="sheet-pane" hidden>
             <iframe class="pdf" id="cover-pdf" title="Cover letter preview" hidden></iframe>
-            <div class="empty-cover" id="cover-empty"><div class="ec-i">✉️</div><b>No cover letter yet</b><p class="hint">Use <b>Write cover letter</b> on the left to create one for this job.</p></div>
+            <div class="empty-cover sheet" id="cover-empty"><div class="ec-i"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg></div><b>No cover letter yet</b><p class="hint">Use <b>Write cover letter</b> on the left to create one for this job.</p></div>
           </div>
-          <div data-pane="jd" class="md" id="p-jd" hidden></div>
+          <div data-pane="jd" class="md sheet" id="p-jd" hidden></div>
         </div>
       </div>
     </section>
@@ -558,30 +559,29 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 
 <!-- Settings -->
 <dialog id="settings-dlg" class="wide" aria-labelledby="settings-title">
-  <div class="dh"><h2 id="settings-title">How should the AI write?</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="settings-title">How should the AI write?</h2><button class="btn ghost small" data-close aria-label="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
   <div class="db">
     <p class="sub">Editing, scoring, and downloads work either way. This only changes how the writing step runs.</p>
 
-
     <div class="opt privacy-opt">
-      <div class="opt-h"><span class="ci">🛡️</span><div><h3>Hide my personal details from the AI <span class="tag">Recommended</span></h3>
+      <div class="opt-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-shield"></use></svg></span><div><h3>Hide my personal details from the AI <span class="tag">Recommended</span></h3>
         <p class="hint">Your name, email, phone numbers, and profile links (LinkedIn, GitHub, portfolio) are replaced with placeholders like [[EMAIL_1]] before anything is sent to an AI, and put back automatically in the results. Works with every AI and copy/paste.</p></div></div>
       <label class="check-l" style="margin-top:10px"><input type="checkbox" id="s-redact"> Hide personal details (on by default)</label>
     </div>
 
     <div class="opt">
-      <div class="opt-h"><span class="ci">💬</span><div><h3>Copy/paste with a chatbot <span class="tag">Free · no setup</span></h3>
+      <div class="opt-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg></span><div><h3>Copy/paste with a chatbot <span class="tag">Free · no setup</span></h3>
         <p class="hint">Use the free account you already have. The app gives you a prompt to paste in, and you paste the reply back. Used whenever no API key is active.</p></div></div>
       <label>Preferred chatbot</label>
       <div class="chips" id="s-chat"></div>
     </div>
 
     <div class="opt">
-      <div class="opt-h"><span class="ci">⚡</span><div><h3>Automatic with an API key <span class="tag alt">One click</span></h3>
+      <div class="opt-h"><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bolt"></use></svg></span><div><h3>Automatic with an API key <span class="tag alt">One click</span></h3>
         <p class="hint">Paste a key once and Generate just works. Three providers have <b>free</b> keys. Keys stay in this browser and go only to that provider.</p></div></div>
       <div class="prov-grid" id="s-prov"></div>
       <p class="hint prov-note" id="s-note"></p>
-      <label for="s-key"><span id="s-key-label">API key</span> · <a href="#" target="_blank" rel="noopener" id="s-key-link">Get a key ↗</a></label>
+      <label for="s-key"><span id="s-key-label">API key</span> · <a href="#" target="_blank" rel="noopener" id="s-key-link">Get a key</a></label>
       <input type="password" id="s-key" autocomplete="off">
       <div class="f5">
         <div class="w6"><label for="s-model">Model</label><select id="s-model"></select></div>
@@ -590,10 +590,10 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <div class="row" style="margin-top:14px">
         <button class="btn primary" id="s-save">Save &amp; test key</button>
         <button class="btn" id="s-clear">Remove key</button>
-        <span class="hint" id="s-status"></span>
+        <span class="hint" id="s-status" aria-live="polite"></span>
       </div>
       <details class="setup-guide" id="setup-guide">
-        <summary><span>📘</span><div><b>Setup guide: get a free AI key in about 2 minutes</b><small>Step by step, with suggested free models</small></div></summary>
+        <summary><span class="ci"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-book"></use></svg></span><div><b>Setup guide: get a free AI key in about 2 minutes</b><small>Step by step, with suggested free models</small></div></summary>
         <ol class="steps">
           <li><b>No key at all?</b> Choose <i>Copy/paste</i> above and use any free chatbot you already have (ChatGPT, Gemini, Copilot, Meta AI or Claude). ResumeWrite builds the prompt, you paste it in and paste the reply back. Nothing to sign up for.</li>
           <li><b>Want one-click results? Pick a free provider:</b>
@@ -638,7 +638,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 
 <!-- Copy/paste exchange -->
 <dialog id="cp-dlg" aria-labelledby="cp-title">
-  <div class="dh"><h2 id="cp-title">Use your chatbot</h2><button class="btn ghost small" data-close aria-label="Cancel">✕</button></div>
+  <div class="dh"><h2 id="cp-title">Use your chatbot</h2><button class="btn ghost small" data-close aria-label="Cancel"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
   <div class="db">
     <div class="privacy-note" id="cp-privacy" hidden></div>
     <div class="free-note">
@@ -650,7 +650,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <li id="cp-s1"><div class="sh">Pick a chatbot, copy the prompt, and open it</div>
         <div class="chips" id="cp-chat" style="margin-top:8px"></div>
         <div class="row" style="margin-top:8px">
-          <button class="btn primary" id="cp-copy">Copy prompt &amp; open ↗</button>
+          <button class="btn primary" id="cp-copy">Copy prompt &amp; open</button>
           <button class="btn small" id="cp-copy-only">Copy only</button>
           <span class="hint" id="cp-size"></span>
         </div>
@@ -661,9 +661,9 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       </li>
       <li id="cp-s3"><div class="sh">Copy the reply and come back</div>
         <p class="hint">When the chatbot finishes, click the <b>copy</b> button on its code block and return here. The reply is picked up automatically, or use the button below.</p>
-        <div class="row" style="margin:8px 0"><button class="btn" id="cp-read">📋 Paste from clipboard</button><span class="hint">or paste below</span></div>
+        <div class="row" style="margin:8px 0"><button class="btn" id="cp-read"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clipboard"></use></svg> Paste from clipboard</button><span class="hint">or paste below</span></div>
         <textarea id="cp-reply" class="mono" rows="5" placeholder="Paste the chatbot's reply…"></textarea>
-        <div id="cp-check" class="check"></div>
+        <div id="cp-check" class="check" aria-live="polite"></div>
       </li>
     </ol>
     <div class="row end"><button class="btn primary lg" id="cp-apply" disabled>Apply reply</button></div>
@@ -672,7 +672,7 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 
 <!-- Duplicate / re-target -->
 <dialog id="dup-dlg" class="wide" aria-labelledby="dup-title">
-  <div class="dh"><h2 id="dup-title">Duplicate this resume</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="dup-title">Duplicate this resume</h2><button class="btn ghost small" data-close aria-label="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
   <div class="db">
     <p class="sub">Start a similar application from this resume instead of from scratch. Paste the new job and the AI re-targets the copy; leave it empty to just make a copy.</p>
     <div class="f5">
@@ -680,13 +680,13 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
       <div class="w3"><label for="dup-role">Role title</label><input type="text" id="dup-role"></div>
       <div class="w6"><label for="dup-jd">New job description <span class="hint">(optional)</span></label><textarea id="dup-jd" rows="8" placeholder="Paste the new posting to re-target the copy…"></textarea></div>
     </div>
-    <div class="row end" style="margin-top:14px"><button class="btn" id="dup-plain">Just duplicate</button><button class="btn primary" id="dup-go">✨ Duplicate &amp; re-target</button></div>
+    <div class="row end" style="margin-top:14px"><button class="btn" id="dup-plain">Just duplicate</button><button class="btn primary" id="dup-go"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Duplicate &amp; re-target</button></div>
   </div>
 </dialog>
 
 <!-- Version history -->
 <dialog id="ver-dlg" class="xwide" aria-labelledby="ver-title">
-  <div class="dh"><h2 id="ver-title">Version history</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="ver-title">Version history</h2><button class="btn ghost small" data-close aria-label="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
   <div class="db ver-db">
     <div class="ver-list" id="ver-list"></div>
     <div class="ver-diff">
@@ -698,28 +698,44 @@ try { var t = JSON.parse(localStorage.getItem("resumewrite.v1") || "{}").setting
 
 <!-- Log a win -->
 <dialog id="win-dlg" aria-labelledby="win-title">
-  <div class="dh"><h2 id="win-title">🏆 Log a win</h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="win-title">Log a win</h2><button class="btn ghost small" data-close aria-label="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
   <div class="db">
     <label for="win-text">What did you accomplish?</label>
     <textarea id="win-text" rows="4" placeholder="e.g. Rebuilt the nightly ETL so reports land by 7am instead of noon; 40 analysts use them"></textarea>
-    <div class="win-check" id="win-check"></div>
+    <div class="win-check" id="win-check" aria-live="polite"></div>
     <div class="f5">
       <div class="w4"><label for="win-role">Which role?</label><select id="win-role"></select></div>
       <div class="w2"><label for="win-date">When</label><input type="date" id="win-date"></div>
     </div>
     <div class="win-polish" id="win-polish" hidden></div>
     <div class="task" id="task-win"></div>
-    <div class="row end" style="margin-top:14px"><button class="btn" id="btn-win-polish">✨ Polish into a resume bullet</button><button class="btn primary" id="btn-win-save">Save win</button></div>
+    <div class="row end" style="margin-top:14px"><button class="btn" id="btn-win-polish"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-nib"></use></svg> Polish into a resume bullet</button><button class="btn primary" id="btn-win-save">Save win</button></div>
+  </div>
+</dialog>
+
+<!-- Keyboard shortcuts -->
+<dialog id="keys-dlg" aria-labelledby="keys-title">
+  <div class="dh"><h2 id="keys-title">Keyboard shortcuts</h2><button class="btn ghost small" data-close aria-label="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
+  <div class="db">
+    <dl class="keys">
+      <dt><kbd>Alt</kbd>+<kbd>1</kbd> · <kbd>2</kbd> · <kbd>3</kbd></dt><dd>Go to Your profile, Target job, or Review &amp; download</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Generate the tailored resume (in the job description)</dd>
+      <dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save &amp; update the resume you're editing, or save your profile</dd>
+      <dt><kbd>Alt</kbd>+<kbd>N</kbd></dt><dd>Start a new tailored resume</dd>
+      <dt><kbd>?</kbd></dt><dd>Show this list (when you're not typing)</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close a dialog or the tour</dd>
+    </dl>
+    <p class="hint">On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>.</p>
   </div>
 </dialog>
 
 <!-- What's new -->
 <dialog id="whatsnew-dlg" class="wide" aria-labelledby="wn-title">
-  <div class="dh"><h2 id="wn-title">What's new <span class="hint" id="wn-ver"></span></h2><button class="btn ghost small" data-close aria-label="Close">✕</button></div>
+  <div class="dh"><h2 id="wn-title">What's new <span class="hint" id="wn-ver"></span></h2><button class="btn ghost small" data-close aria-label="Close"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg></button></div>
   <div class="db md changelog" id="wn-body"><p class="hint">Loading…</p></div>
 </dialog>
 
-<div class="update-bar" id="update-bar" hidden><span>✨ A new version of ResumeWrite is ready.</span><button class="btn small primary" id="btn-update">Reload</button><button class="btn ghost small" id="btn-update-later">Later</button></div>
+<div class="update-bar" id="update-bar" hidden><span>A new version of ResumeWrite is ready.</span><button class="btn small primary" id="btn-update">Reload</button><button class="btn ghost small" id="btn-update-later">Later</button></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

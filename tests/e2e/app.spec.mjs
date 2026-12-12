@@ -684,3 +684,34 @@ test("works offline after the first visit", async ({ page, context }) => {
   await expect(page.locator("#r-ring [data-n]")).toHaveAttribute("data-n", "100"); // scoring + rendering work offline
   await context.setOffline(false);
 });
+
+test("Before you send: the example gets one checklist, and Mark as Applied ticks it off", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.click("#load-sample");
+  const box = page.locator("#r-ready");
+  await expect(box).toBeVisible();
+  await expect(box.locator("summary")).toContainText("checks done");
+  await box.locator("summary").click();
+  await box.locator('[data-ready="applied"]').click();
+  await expect(page.locator(".toast")).toContainText("Marked as Applied");
+  await expect(box.locator('[data-ready="applied"]')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__rw.db.resumes[0].app.status)).toBe("applied");
+  expect(errors).toEqual([]);
+});
+
+test("keyboard shortcuts move between steps and list themselves", async ({ page }) => {
+  const errors = watchErrors(page);
+  await seed(page);
+  await page.goto("./");
+  await page.keyboard.press("Alt+2");
+  await expect(page.locator("#view-job")).toHaveClass(/active/);
+  await page.keyboard.press("Alt+1");
+  await expect(page.locator("#view-profile")).toHaveClass(/active/);
+  await page.keyboard.press("?");
+  await expect(page.locator("#keys-dlg")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#keys-dlg")).toBeHidden();
+  expect(errors).toEqual([]);
+});

@@ -12,6 +12,31 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 
 ## [Unreleased]
 
+## [1.38.0] - 2026-12-11
+### Added
+- **Before you send**, a one-line checklist under the score on every tailored resume: ATS match of 80 or more, every must-have
+  keyword present, everything traced back to your profile, within the page target, and email and phone on it. Open it to see
+  what's left, with a button to fix each item (Fix to 100, Write a cover letter, Mark as Applied). It runs on your device; no AI.
+- **Keyboard shortcuts**: Alt+1, 2 and 3 switch steps, Ctrl+Enter in the job description generates, Ctrl+S saves the resume
+  you're editing (or your profile), Alt+N starts a new resume, and ? lists them all. There's also a Shortcuts link in the sidebar.
+### Changed
+- **A new look: executive stationery.** The app is now a navy leather portfolio with stitched edges, and your work sits on cream
+  laid paper with fountain-pen blue for actions and links. The dark theme is a night desk: deep navy with ivory text. Headings
+  use Newsreader and the interface uses Geologica, both stored with the app, so no fonts are fetched from the internet any more.
+- The resume preview now lies on the portfolio like a loose sheet, and the reports beside it are sheets of their own.
+- Every emoji icon is replaced by one set of drawn line icons; small embossed marks head each section.
+- Motion is calmer and only shows that something happened: scores fill, steps tick off. The confetti, tilting, drifting
+  background, cursor glow, magnetic buttons, ripples and rotating headline are gone. A strong match, an offer, or a fully
+  practiced interview now gets a quiet embossed seal instead. With reduced motion turned on, nothing moves.
+- Downloads are grouped (Word, PDF, Text) and set apart from Duplicate, History and Delete.
+- The Continue bar on the profile page sits on its own strip, so it no longer covers the cards as you scroll.
+- Larger touch targets on phones and tablets, and stronger contrast for field borders and focus rings in both themes.
+- New app icon to match.
+### Fixed
+- Cards below the fold no longer start blurred and invisible until you scroll to them.
+- The sidebar version button and the Version history list shared a style; each now looks like itself.
+- Tooling: a plainer example in the release script's help text.
+
 ## [1.37.0] - 2026-12-03
 ### Added
 - **Target role and keywords**, saved per profile. Type the role you're aiming for, pick a role family for suggested skills, and add your own.
@@ -443,7 +468,8 @@ Release with `python scripts/release.py patch|minor|major` (see the README).
 - **0.2.0**: Local web UI (FastAPI) driving Claude Code headlessly.
 - **0.1.0**: Claude Code skill with Python renderer (DOCX/PDF/TXT) and ATS checker.
 
-[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.37.0...HEAD
+[Unreleased]: https://github.com/lance6x5/resumewrite/compare/v1.38.0...HEAD
+[1.38.0]: https://github.com/lance6x5/resumewrite/compare/v1.37.0...v1.38.0
 [1.37.0]: https://github.com/lance6x5/resumewrite/compare/v1.36.2...v1.37.0
 [1.36.2]: https://github.com/lance6x5/resumewrite/compare/v1.36.1...v1.36.2
 [1.36.1]: https://github.com/lance6x5/resumewrite/compare/v1.36.0...v1.36.1
